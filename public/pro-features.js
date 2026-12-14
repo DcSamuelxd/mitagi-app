@@ -6,7 +6,7 @@
 function mitagiAvatar(name, seed = '') {
   const parts = String(name || 'U').trim().split(/\s+/);
   const ini = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'U';
-  const colors = ['bg-blue-600', 'bg-emerald-600', 'bg-amber-600', 'bg-rose-600', 'bg-indigo-600', 'bg-teal-600'];
+  const colors = ['bg-slate-900', 'bg-blue-800', 'bg-orange-700', 'bg-rose-900'];
   let h = 0;
   for (const ch of String(seed || name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full ${colors[h % colors.length]} text-white text-[11px] font-bold shrink-0">${esc(ini)}</span>`;
@@ -277,7 +277,7 @@ function renderSidebarProfileCard() {
   if (!box || !s) return;
   const avatarHtml = s.avatarUrl
     ? `<img src="${esc(s.avatarUrl)}" alt="Foto" class="w-14 h-14 rounded-full object-cover border-2 border-white/30 mx-auto">`
-    : `<div class="flex justify-center">${mitagiAvatar(s.name, s.email).replace('w-7 h-7', 'w-14 h-14 text-lg')}</div>`;
+    : `<div class="flex justify-center"><span class="inline-flex items-center justify-center w-14 h-14 rounded-full text-white text-lg font-bold shadow-md" style="background: var(--uni-primary, #0f172a)">${esc(((s.name || 'U').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('') || 'U').toUpperCase())}</span></div>`;
   box.innerHTML = `
     <div class="text-center space-y-1.5">
       ${avatarHtml}
