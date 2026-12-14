@@ -1312,3 +1312,56 @@ thead th.sticky-stu-col {
 .att-pill-mobile.active-T { background: #b45309; color: #ffffff; border-color: #b45309; }
 .att-pill-mobile.active-J { background: #0369a1; color: #ffffff; border-color: #0369a1; }
 .att-pill-mobile.active-F { background: #be123c; color: #ffffff; border-color: #be123c; }
+
+
+/* ==================== ANIMACIONES FLUIDAS DE INTERFAZ ==================== */
+@keyframes mitagiDeployIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+button:not(:disabled), a.rounded-full {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.18s ease, background-color 0.18s ease;
+}
+button:not(:disabled):hover, a.rounded-full:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.25);
+}
+button:not(:disabled):active, a.rounded-full:active {
+  transform: scale(0.97);
+}
+
+.mitagi-card {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.mitagi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px -16px rgba(15, 23, 42, 0.2);
+}
+
+#tabHub:not(.hidden),
+#tabClassroom:not(.hidden),
+#classroomWorkspaceView:not(.hidden),
+#tabSchedule:not(.hidden),
+#tabGrades:not(.hidden),
+#tabAttendance:not(.hidden),
+#tabLibrary:not(.hidden),
+#tabSupport:not(.hidden) {
+  animation: mitagiDeployIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mitagi-stagger > * {
+  animation: mitagiDeployIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled), a.rounded-full, .mitagi-card,
+  #tabHub:not(.hidden), #tabClassroom:not(.hidden), #classroomWorkspaceView:not(.hidden),
+  #tabSchedule:not(.hidden), #tabGrades:not(.hidden), #tabAttendance:not(.hidden),
+  #tabLibrary:not(.hidden), #tabSupport:not(.hidden), .mitagi-stagger > * {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -392,7 +392,7 @@ async function submitChangePassword() {
 function completeSignIn(sess) {
   saveSession(sess);
   uiState.uniFilter = sess.role === 'student' && sess.uni ? sess.uni : 'TODAS';
-  uiState.tab = 'hub';
+  uiState.tab = sess.role === 'admin' ? 'support' : 'hub';
   renderAppMode();
   showMitagiToast(`Bienvenido, ${sess.name}`);
 }
@@ -770,7 +770,7 @@ function renderHubTab() {
             </div>
           </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mitagi-stagger">
           ${myCourses.map((c, idx) => {
             const gSum = computeUniversityGrade(c, stu?.id);
             const aSum = computeStudentAttendanceSummary(c, stu?.id);
@@ -1166,7 +1166,7 @@ function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOver
             <h3 class="font-display font-bold text-base text-slate-900">${esc(u.code)} — ${esc(u.shortName)}</h3>
           </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mitagi-stagger">
           ${uCourses.map((c, idx) => {
             const roster = getCourseRosterStudents(c.id);
             const cNorm = normalizeCourseMetadata(c);
@@ -2454,16 +2454,6 @@ function renderStudentAttendancePanel() {
 
 // ==================== TAB 6: SOPORTE ADMIN (DC CORP) ====================
 function renderSupportTab() {
-  const tbl = document.getElementById('supportAuthLogsTable');
-  if (!tbl) return;
-  tbl.innerHTML = `
-    <table class="w-full text-left border-collapse text-xs">
-      <thead><tr class="bg-[#0a1628] text-white"><th class="py-2 px-3">Usuario</th><th class="py-2 px-3">Correo</th><th class="py-2 px-3">Perfil</th><th class="py-2 px-3">Proveedor</th><th class="py-2 px-3">Fecha</th></tr></thead>
-      <tbody class="divide-y divide-slate-200 bg-white">
-        ${(db.authLogs || []).slice(0, 15).map(l => `
-          <tr><td class="py-2 px-3 font-bold">${esc(l.name)}</td><td class="py-2 px-3 font-mono-tech">${esc(l.email)}</td><td class="py-2 px-3">${esc(l.role)}</td><td class="py-2 px-3 font-bold text-[#1d4ed8]">${esc(l.provider)}</td><td class="py-2 px-3 font-mono-tech text-slate-500">${esc(l.date)}</td></tr>`).join('')}
-      </tbody>
-    </table>`;
   loadAdminMetrics();
   loadManagedUsers();
   loadAuditLog();
@@ -2515,17 +2505,48 @@ function renderAdminSparkline() {
   box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-14">${line('ram', '#1d4ed8')}${line('cpu', '#059669')}</svg><span class="ml-2 text-[11px] font-mono-tech text-slate-600 whitespace-nowrap">RAM ${last.ram}% · CPU ${last.cpu}%</span>`;
 }
 
-async function loadAdminMetrics() {
+let adminLiveTimer = null;
+
+function healthBar(pct) {
+  const cls = pct > 85 ? 'bg-rose-500' : (pct >= 65 ? 'bg-amber-500' : 'bg-emerald-500');
+  return `<div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1.5"><div class="h-full ${cls} transition-all duration-500" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div>`;
+}
+
+function toggleAdminLiveMonitor() {
+  const btn = document.getElementById('adminLiveToggle');
+  if (adminLiveTimer) {
+    clearInterval(adminLiveTimer);
+    adminLiveTimer = null;
+    if (btn) btn.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>En vivo (10s)</span>';
+    return;
+  }
+  loadAdminMetrics();
+  adminLiveTimer = setInterval(() => {
+    const tab = document.getElementById('tabSupport');
+    if (!tab || tab.classList.contains('hidden')) {
+      clearInterval(adminLiveTimer);
+      adminLiveTimer = null;
+      if (btn) btn.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>En vivo (10s)</span>';
+      return;
+    }
+    loadAdminMetrics();
+  }, 10000);
+  if (btn) btn.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>En vivo (ON)</span>';
+}
+
+async function loadAdminMetrics(btn) {
   const sec = document.getElementById('adminMetricsSection');
   if (!sec) return;
   if (uiState.session?.role !== 'admin') { sec.classList.add('hidden'); return; }
   sec.classList.remove('hidden');
+  const icon = btn?.querySelector('i');
+  if (icon) icon.classList.add('fa-spin');
   try {
     const res = await apiFetch('/api/admin/metrics');
     if (!res.ok) return;
     const m = await res.json();
-    document.getElementById('kpiCpu').innerHTML = `${m.loadPct}% <span class="text-xs font-normal text-slate-500">(${m.cpus} núcleos · ${m.loadavg[0].toFixed(2)})</span>`;
-    document.getElementById('kpiRam').innerHTML = `${m.usedPct}% <span class="text-xs font-normal text-slate-500">(${fmtBytes(m.usedBytes)} / ${fmtBytes(m.totalBytes)} · Node ${fmtBytes(m.nodeRssBytes)})</span>`;
+    document.getElementById('kpiCpu').innerHTML = `${m.loadPct}% <span class="text-xs font-normal text-slate-500">(${m.cpus} núcleos · ${m.loadavg[0].toFixed(2)})</span>${healthBar(m.loadPct)}`;
+    document.getElementById('kpiRam').innerHTML = `${m.usedPct}% <span class="text-xs font-normal text-slate-500">(${fmtBytes(m.usedBytes)} / ${fmtBytes(m.totalBytes)} · Node ${fmtBytes(m.nodeRssBytes)})</span>${healthBar(m.usedPct)}`;
     document.getElementById('kpiDb').innerHTML = `${fmtBytes(m.db.fileBytes)} <span class="text-xs font-normal text-slate-500">(${m.db.counts.users} cuentas · ${(db.courses || []).length} cursos)</span>`;
     document.getElementById('kpiUptime').innerHTML = `${fmtUptime(m.uptimeSec)} <span class="text-xs font-normal text-slate-500">(Node ${m.nodeVersion})</span>`;
 
@@ -2545,26 +2566,36 @@ async function loadAdminMetrics() {
           <a href="/api/admin/backups/${encodeURIComponent(b.name)}" class="px-2.5 py-0.5 rounded-full bg-[#1d4ed8] text-white font-bold">Descargar</a>
         </div>`).join('') || '<p class="text-slate-500">Sin backups aún.</p>';
     }
-  } catch {}
+  } catch {} finally {
+    if (icon) icon.classList.remove('fa-spin');
+  }
 }
 
-async function triggerAdminBackup() {
+async function triggerAdminBackup(btn) {
+  const orig = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Creando...'; }
   try {
     const res = await apiFetch('/api/admin/backup', { method: 'POST' });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { showMitagiToast(data.error || 'Error al crear backup.'); return; }
     showMitagiToast(`Backup creado: ${data.file}`);
     loadAdminMetrics();
-  } catch { showMitagiToast('Error de conexión.'); }
+  } catch { showMitagiToast('Error de conexión.'); } finally {
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+  }
 }
 
-async function triggerAdminVacuum() {
+async function triggerAdminVacuum(btn) {
+  const orig = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Optimizando...'; }
   try {
     const res = await apiFetch('/api/admin/db/vacuum', { method: 'POST' });
     if (!res.ok) { showMitagiToast('No se pudo optimizar la BD.'); return; }
     showMitagiToast('Base de datos optimizada (VACUUM).');
     loadAdminMetrics();
-  } catch { showMitagiToast('Error de conexión.'); }
+  } catch { showMitagiToast('Error de conexión.'); } finally {
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+  }
 }
 
 function renderFilteredManagedUsers() {
@@ -2786,6 +2817,26 @@ function renderFilteredAuditLogs() {
         <span><strong>${esc(l.action)}</strong> ${esc(l.username || '')} <span class="text-slate-500">${esc(l.details || '')}</span></span>
         <span class="text-slate-400 whitespace-nowrap">${esc(l.ip || '')} · ${esc(l.created_at || '')}</span>
       </div>`).join('') || '<p class="text-slate-500">Sin registros.</p>';
+}
+
+function exportAuditCsv() {
+  const f = document.getElementById('auditFilterSelect')?.value || 'ALL';
+  const list = cachedAuditLogs.filter(l => {
+    const a = String(l.action || '');
+    if (f === 'FAILS') return /FAIL|LOCKED|UNLOCKED/.test(a);
+    if (f === '2FA') return /2FA|TOTP/.test(a);
+    if (f === 'USERS') return /USER_|BULK_|PASSWORD_|CREDENTIALS/.test(a);
+    return true;
+  });
+  if (!list.length) { showMitagiToast('Sin registros para exportar.'); return; }
+  const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = ['fecha,accion,usuario,detalles,ip']
+    .concat(list.map(l => [l.created_at, l.action, l.username || '', l.details || '', l.ip || ''].map(escCsv).join(',')))
+    .join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `auditoria_mitagi_${f.toLowerCase()}.csv`;
+  a.click();
 }
 
 async function loadAuditLog() {

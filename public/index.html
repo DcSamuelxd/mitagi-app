@@ -452,7 +452,7 @@
           <button type="button" onclick="goToPublicLanding()" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold">
             Web
           </button>
-          <span id="syncStatusBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-mono-tech text-slate-200">Sincronizado</span>
+          <span id="syncStatusBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-slate-900/10 text-slate-800 text-[11px] font-mono-tech font-bold">Sincronizado</span>
           <button type="button" onclick="openChangePassword(false)" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
             <i class="fa-solid fa-key"></i> Clave
           </button>
@@ -1284,9 +1284,14 @@
                 <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">TELEMETRÍA &amp; BASE DE DATOS</span>
                 <h2 class="font-display font-bold text-xl text-slate-900">Rendimiento del Servidor y SQLite</h2>
               </div>
-              <button type="button" onclick="loadAdminMetrics()" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold inline-flex items-center gap-1.5">
-                <i class="fa-solid fa-rotate"></i><span>Actualizar</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="adminLiveToggle" onclick="toggleAdminLiveMonitor()" class="px-3.5 py-2 rounded-full bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span><span>En vivo (10s)</span>
+                </button>
+                <button type="button" id="btnRefreshMetrics" onclick="loadAdminMetrics(this)" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-rotate"></i><span>Actualizar</span>
+                </button>
+              </div>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div class="mitagi-card p-4 space-y-1"><span class="text-xs font-bold text-slate-500">CPU &amp; Carga</span><div id="kpiCpu" class="font-display font-bold text-lg text-slate-900">—</div></div>
@@ -1303,8 +1308,8 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="font-display font-bold text-sm text-slate-900">Base de Datos &amp; Backups</span>
                   <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="triggerAdminBackup()" class="px-3.5 py-1.5 rounded-full bg-emerald-700 text-white text-xs font-bold">Crear Backup ahora</button>
-                    <button type="button" onclick="triggerAdminVacuum()" class="px-3.5 py-1.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">Optimizar BD (VACUUM)</button>
+                    <button type="button" onclick="triggerAdminBackup(this)" class="px-3.5 py-1.5 rounded-full bg-emerald-700 text-white text-xs font-bold">Crear Backup ahora</button>
+                    <button type="button" onclick="triggerAdminVacuum(this)" class="px-3.5 py-1.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">Optimizar BD (VACUUM)</button>
                   </div>
                 </div>
                 <div id="adminDbTables" class="text-xs text-slate-700 font-mono-tech"></div>
@@ -1313,40 +1318,7 @@
             </div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div class="lg:col-span-7 mitagi-card p-6 space-y-4">
-              <div class="flex items-center justify-between">
-                <div>
-                  <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">SOPORTE DC CORP</span>
-                  <h3 class="font-display font-bold text-lg text-slate-900">Accesos Registrados (Google / Outlook / Local)</h3>
-                </div>
-              </div>
-              <div id="supportAuthLogsTable" class="overflow-x-auto"></div>
-            </div>
-
-            <div class="lg:col-span-5 space-y-5">
-              <div class="mitagi-card p-6 space-y-3">
-                <h3 class="font-display font-bold text-lg text-slate-900">Publicar Aviso</h3>
-                <form onsubmit="event.preventDefault(); addAdminNotice();" class="space-y-2.5 text-xs">
-                  <select id="noticeUniInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
-                    <option value="TODAS">Todas las universidades</option><option value="UNMSM">UNMSM</option><option value="UNFV">UNFV</option><option value="UCV">UCV</option>
-                  </select>
-                  <input type="text" id="noticeTitleInput" required placeholder="Título del aviso" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
-                  <textarea id="noticeBodyInput" rows="2" required placeholder="Mensaje..." class="w-full rounded-xl border border-slate-300 px-3 py-2 resize-none"></textarea>
-                  <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Publicar</button>
-                </form>
-              </div>
-
-              <div class="mitagi-card p-6 space-y-3">
-                <h3 class="font-display font-bold text-lg text-slate-900">Respaldo Total (JSON)</h3>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="exportMitagiBackupJson()" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">Exportar JSON</button>
-                  <label class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold cursor-pointer">
-                    Importar JSON<input type="file" accept=".json" class="hidden" onchange="importMitagiBackupJson(event)">
-                  </label>
-                  <button type="button" onclick="clearAcademicState()" class="px-4 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Vaciar cursos/alumnos</button>
-                </div>
-              </div>
-
+            <div class="lg:col-span-7 space-y-5">
               <div class="mitagi-card p-6 space-y-3">
                 <h3 class="font-display font-bold text-lg text-slate-900">Gestión de Cuentas Reales</h3>
                 <form onsubmit="event.preventDefault(); createManagedUser();" class="space-y-2 text-xs">
@@ -1384,19 +1356,48 @@
                     <option value="admin">Administradores</option>
                   </select>
                 </div>
-                <div id="managedUsersList" class="space-y-1.5 pt-1 text-xs max-h-72 overflow-y-auto"></div>
+                <div id="managedUsersList" class="space-y-1.5 pt-1 text-xs max-h-80 overflow-y-auto"></div>
               </div>
-              <div class="mitagi-card p-6 space-y-2">
-                <div class="flex items-center justify-between gap-2">
+
+              <div class="mitagi-card p-6 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <h3 class="font-display font-bold text-lg text-slate-900">Accesos Reales (Auditoría)</h3>
-                  <select id="auditFilterSelect" onchange="renderFilteredAuditLogs()" class="rounded-xl border border-slate-300 px-2.5 py-1 text-xs font-bold">
-                    <option value="ALL">Todos</option>
-                    <option value="FAILS">Fallos y Bloqueos</option>
-                    <option value="2FA">2FA</option>
-                    <option value="USERS">Gestión de cuentas</option>
-                  </select>
+                  <div class="flex items-center gap-2">
+                    <select id="auditFilterSelect" onchange="renderFilteredAuditLogs()" class="rounded-xl border border-slate-300 px-2.5 py-1 text-xs font-bold">
+                      <option value="ALL">Todos</option>
+                      <option value="FAILS">Fallos y Bloqueos</option>
+                      <option value="2FA">2FA</option>
+                      <option value="USERS">Gestión de cuentas</option>
+                    </select>
+                    <button type="button" onclick="exportAuditCsv()" class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold">Exportar CSV</button>
+                  </div>
                 </div>
-                <div id="auditLogList" class="space-y-1 text-[11px] font-mono-tech max-h-64 overflow-y-auto"></div>
+                <div id="auditLogList" class="space-y-1 text-[11px] font-mono-tech max-h-72 overflow-y-auto"></div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-5">
+              <div class="mitagi-card p-6 space-y-3">
+                <h3 class="font-display font-bold text-lg text-slate-900">Respaldo Total (JSON)</h3>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="exportMitagiBackupJson()" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">Exportar JSON</button>
+                  <label class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold cursor-pointer">
+                    Importar JSON<input type="file" accept=".json" class="hidden" onchange="importMitagiBackupJson(event)">
+                  </label>
+                  <button type="button" onclick="clearAcademicState()" class="px-4 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Vaciar cursos/alumnos</button>
+                </div>
+              </div>
+
+              <div class="mitagi-card p-6 space-y-3">
+                <h3 class="font-display font-bold text-lg text-slate-900">Publicar Aviso</h3>
+                <form onsubmit="event.preventDefault(); addAdminNotice();" class="space-y-2.5 text-xs">
+                  <select id="noticeUniInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                    <option value="TODAS">Todas las universidades</option><option value="UNMSM">UNMSM</option><option value="UNFV">UNFV</option><option value="UCV">UCV</option>
+                  </select>
+                  <input type="text" id="noticeTitleInput" required placeholder="Título del aviso" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
+                  <textarea id="noticeBodyInput" rows="2" required placeholder="Mensaje..." class="w-full rounded-xl border border-slate-300 px-3 py-2 resize-none"></textarea>
+                  <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Publicar</button>
+                </form>
               </div>
             </div>
           </div>
