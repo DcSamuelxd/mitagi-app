@@ -1219,7 +1219,7 @@ function renderEmptyCoursesState(containerId, uniCode) {
         <p class="text-xs text-slate-600">Las plantillas oficiales están listas. Crea tu primer curso o descarga una plantilla vacía.</p>
       </div>
       <div class="flex flex-wrap justify-center gap-2 pt-1">
-        ${isStaffRole() ? `<button type="button" onclick="openCourseCreatorDrawer()" class="px-5 py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold">+ Crear primer curso</button>` : ''}
+        ${isStaffRole() ? `<button type="button" onclick="openCourseCreatorDrawer('', '${esc(uniCode)}')" class="px-5 py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold">+ Crear primer curso</button>` : ''}
         <a href="/templates/plantilla_unfv_1ses.xlsx" download class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Plantilla 16 ses.</a>
         <a href="/templates/plantilla_unfv_2ses.xlsx" download class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Plantilla 32 ses.</a>
         <a href="/templates/plantilla_unfv_rubrica_expo.xlsx" download class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Rúbrica Expo</a>
@@ -1371,7 +1371,34 @@ function toggleCourseCreatorDrawer() {
   document.getElementById('courseCreatorDrawer')?.classList.toggle('hidden');
 }
 
-function openCourseCreatorDrawer(editCourseId = '') {
+function updateUnfvHeaderPreview() {
+  const box = document.getElementById('unfvHeaderPreview');
+  if (!box) return;
+  const uni = document.getElementById('ncUni')?.value || 'UNFV';
+  const fac = document.getElementById('ncFacultad')?.value.trim() || '—';
+  const escu = document.getElementById('ncEscuela')?.value.trim() || '—';
+  const cod = document.getElementById('ncCode')?.value.trim().toUpperCase() || '—';
+  const nom = document.getElementById('ncName')?.value.trim() || '—';
+  const sec = document.getElementById('ncSection')?.value.trim() || 'A';
+  const sem = document.getElementById('ncSemestre')?.value.trim() || '2026-2';
+  const cic = document.getElementById('ncCiclo')?.value.trim() || 'II';
+  const hor = document.getElementById('ncHorario')?.value.trim() || 'Por definir';
+  const ep = Number(document.getElementById('ncPesoEP')?.value || 0);
+  const ef = Number(document.getElementById('ncPesoEF')?.value || 0);
+  const pp = Number(document.getElementById('ncPesoPP')?.value || 0);
+  const pa = Number(document.getElementById('ncPesoPA')?.value || 0);
+  const sum = ep + ef + pp + pa;
+  const sumCls = sum === 100 ? 'text-emerald-700' : 'text-rose-700';
+  box.innerHTML = `
+    <div class="flex flex-wrap justify-between gap-2 mb-1">
+      <span class="font-bold text-slate-900">Cabecera Excel (${esc(uni)} · Datos!C5:C16)</span>
+      <span class="font-bold ${sumCls}">Pesos: ${ep}+${ef}+${pp}+${pa} = ${sum}%</span>
+    </div>
+    <div>${esc(fac)} · ${esc(escu)}</div>
+    <div><strong>${esc(cod)}</strong> — ${esc(nom)} (Sec. ${esc(sec)} · ${esc(sem)} · Ciclo ${esc(cic)}) · ${esc(hor)}</div>`;
+}
+
+function openCourseCreatorDrawer(editCourseId = '', defaultUni = '') {
   if (!isStaffRole()) {
     showMitagiToast('Acción reservada solo para docentes.');
     return;
@@ -1386,7 +1413,7 @@ function openCourseCreatorDrawer(editCourseId = '') {
   if (editInp) editInp.value = existing ? existing.id : '';
   if (titleEl) titleEl.textContent = existing ? `Editar Aula: ${existing.name}` : 'Crear Nueva Aula / Curso';
 
-  const uni = existing ? existing.university : (uiState.teacherUniTab || 'UNFV');
+  const uni = existing ? existing.university : (['UNFV', 'UNMSM', 'UCV'].includes(defaultUni) ? defaultUni : (uiState.teacherUniTab || 'UNFV'));
   const def = DEFAULT_FACULTIES[uni] || DEFAULT_FACULTIES.UNFV;
   document.getElementById('ncUni').value = uni;
   document.getElementById('ncFacultad').value = existing ? existing.facultad : def.facultad;
@@ -1475,6 +1502,11 @@ function saveNewCourseFromDrawer() {
     showMitagiToast('Completa Universidad, Facultad, Escuela, Código y Asignatura.');
     return;
   }
+  const sumPesos = Math.round((pesos.ep + pesos.ef + pesos.pp + pesos.pa) * 100);
+  if (sumPesos !== 100) {
+    showMitagiToast(`Los pesos EP+EF+PP+PA deben sumar 100% (actual: ${sumPesos}%).`);
+    return;
+  }
 
   const unitPrefix = university === 'UNFV' ? 'Semana' : 'Tema';
   if (editId) {
@@ -1550,9 +1582,11 @@ function duplicateCourse(courseId) {
   copy.id = makeId('crs');
   copy.section = `${copy.section || 'A'} (Copia)`;
   db.courses.push(normalizeCourseMetadata(copy));
+  db.grades[copy.id] = {};
+  db.attendance[copy.id] = {};
   saveAcademyState();
   renderAuthenticatedShell();
-  showMitagiToast(`Aula "${src.name}" duplicada.`);
+  showMitagiToast(`Aula "${src.name}" duplicada (sin alumnos).`);
 }
 
 function deleteCourse(courseId) {

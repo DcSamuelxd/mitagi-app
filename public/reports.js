@@ -387,6 +387,18 @@ async function exportCourseOfficialUnfvExcel(courseId, silent = false, triggerBt
     showMitagiToast('Librería JSZip aún cargando. Intenta en un segundo.');
     return;
   }
+  if (!silent) {
+    const missing = [];
+    if (!course.facultad) missing.push('Facultad');
+    if (!course.escuela) missing.push('Escuela');
+    if (!course.code) missing.push('Código');
+    if (!course.horario || course.horario === 'Por definir') missing.push('Horario');
+    const sumPesos = Math.round(((course.pesos?.ep ?? 0.3) + (course.pesos?.ef ?? 0.3) + (course.pesos?.pp ?? 0.3) + (course.pesos?.pa ?? 0.1)) * 100);
+    if (sumPesos !== 100) missing.push(`Pesos suman ${sumPesos}% (deben ser 100%)`);
+    if (missing.length && !confirm(`Faltan datos para la plantilla UNFV:\n- ${missing.join('\n- ')}\n\n¿Exportar de todas formas?`)) {
+      return;
+    }
+  }
 
   const origHtml = triggerBtn ? triggerBtn.innerHTML : '';
   if (triggerBtn) {

@@ -572,7 +572,7 @@
             </div>
 
             <!-- Creador / Editor completo de aulas (Docente / Admin) -->
-            <form id="courseCreatorDrawer" onsubmit="event.preventDefault(); saveNewCourseFromDrawer();" class="hidden mitagi-card p-6 space-y-4">
+            <form id="courseCreatorDrawer" oninput="updateUnfvHeaderPreview()" onchange="updateUnfvHeaderPreview()" onsubmit="event.preventDefault(); saveNewCourseFromDrawer();" class="hidden mitagi-card p-6 space-y-4">
               <input type="hidden" id="ncEditId" value="">
               <div class="flex items-center justify-between">
                 <div>
@@ -644,6 +644,7 @@
                 </div>
                 <span class="text-slate-600 font-semibold" id="ncEvalHint">Evaluación: 30% EP · 30% EF · 30% PP · 10% PA</span>
               </div>
+              <div id="unfvHeaderPreview" class="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-[11px] font-mono-tech text-slate-700"></div>
             </form>
 
             <div id="classroomGroupedCards" class="space-y-6"></div>
