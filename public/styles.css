@@ -1440,23 +1440,27 @@ body.dark-mode .text-slate-600 {
 
 
 /* ==================== PALETA INSTITUCIONAL UNFV / UNMSM / UCV ==================== */
-body[data-uni="UNFV"] {
+body[data-uni-theme="UNFV"] {
   --uni-primary: #ea580c;
   --uni-primary-dark: #c2410c;
 }
-body[data-uni="UNMSM"] {
+body[data-uni-theme="UNMSM"] {
   --uni-primary: #881337;
   --uni-primary-dark: #991b1b;
 }
-body[data-uni="UCV"] {
+body[data-uni-theme="UCV"] {
   --uni-primary: #1d4ed8;
   --uni-primary-dark: #1e3a8a;
 }
-body[data-uni] .mitagi-sidebar-btn.is-active {
+body[data-uni-theme="TODAS"] {
+  --uni-primary: #0f172a;
+  --uni-primary-dark: #1e293b;
+}
+body[data-uni-theme] .mitagi-sidebar-btn.is-active {
   background-color: var(--uni-primary) !important;
   color: #ffffff !important;
 }
-body[data-uni] #sidebarProfileCard {
+body[data-uni-theme] #sidebarProfileCard {
   border-color: color-mix(in srgb, var(--uni-primary) 35%, transparent);
 }
 
