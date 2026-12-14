@@ -342,19 +342,49 @@ function setSyncStatus(text) {
   if (el) el.textContent = text;
 }
 
+let hasPendingServerSave = false;
+
 function pushServerState() {
   if (!uiState.session || (uiState.session.role !== 'teacher' && uiState.session.role !== 'admin')) return;
+  hasPendingServerSave = true;
   setSyncStatus('Guardando...');
   clearTimeout(serverStateTimer);
   serverStateTimer = setTimeout(async () => {
     try {
       const res = await apiFetch('/api/academic/state', { method: 'PUT', body: JSON.stringify({ state: db }) });
-      setSyncStatus(res.ok ? 'Guardado en servidor' : 'Error al guardar');
+      if (res.ok) {
+        hasPendingServerSave = false;
+        setSyncStatus('Guardado en servidor');
+      } else {
+        setSyncStatus('Error al guardar');
+        showMitagiToast('No se pudo guardar en el servidor.');
+      }
     } catch {
       setSyncStatus('Sin conexión');
     }
-  }, 1200);
+  }, 400);
 }
+
+function flushServerState() {
+  if (!hasPendingServerSave || !uiState.session) return;
+  if (uiState.session.role !== 'teacher' && uiState.session.role !== 'admin') return;
+  clearTimeout(serverStateTimer);
+  hasPendingServerSave = false;
+  try {
+    fetch('/api/academic/state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'mitagi' },
+      credentials: 'include',
+      keepalive: true,
+      body: JSON.stringify({ state: db })
+    });
+  } catch {}
+}
+
+window.addEventListener('pagehide', flushServerState);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushServerState();
+});
 
 // ---- Cambio de contraseña ----
 function openChangePassword(forced) {
@@ -1722,10 +1752,34 @@ function setScheduleViewMode(mode) {
   renderScheduleTab();
 }
 
+function syncCourseHorarioText(course) {
+  if (!course) return;
+  const order = { Lunes: 1, Martes: 2, Miércoles: 3, Jueves: 4, Viernes: 5, Sábado: 6 };
+  const slots = (course.scheduleSlots || []).slice().sort((a, b) => {
+    const da = order[a.day] || 9, dbb = order[b.day] || 9;
+    return da !== dbb ? da - dbb : String(a.start || '').localeCompare(String(b.start || ''));
+  });
+  course.horario = slots.length
+    ? slots.map(s => `${s.day} (${s.start} - ${s.end})`).join(', ')
+    : 'Por definir';
+}
+
 function renderScheduleTab() {
   document.getElementById('btnToggleScheduleForm')?.classList.toggle('hidden', !isStaffRole());
+  const board = document.getElementById('scheduleGridBoard');
+  if (!db.courses.length) {
+    document.getElementById('scheduleSlotForm')?.classList.add('hidden');
+    if (board) {
+      board.className = 'block';
+      renderEmptyCoursesState('scheduleGridBoard', uiState.uniFilter);
+    }
+    return;
+  }
   const cSel = document.getElementById('schCourseSelect');
-  if (cSel && !cSel.value && db.courses[0]) cSel.value = db.courses[0].id;
+  if (cSel) {
+    cSel.innerHTML = db.courses.map(c => `<option value="${esc(c.id)}">${esc(c.code)} — ${esc(c.name)}</option>`).join('');
+    if (!db.courses.some(c => c.id === cSel.value)) cSel.value = db.courses[0].id;
+  }
   if (typeof createGlassDropdown === 'function') {
     createGlassDropdown('schCourseDropdown', {
       searchable: true,
@@ -1747,7 +1801,6 @@ function renderScheduleTab() {
   }
 
   const courses = getFilteredCourses();
-  const board = document.getElementById('scheduleGridBoard');
   if (!board) return;
 
   if (uiState.scheduleViewMode === 'calendar' && typeof renderScheduleCalendarGrid === 'function') {
@@ -1798,18 +1851,17 @@ function renderScheduleTab() {
 function toggleScheduleSlotForm() { document.getElementById('scheduleSlotForm')?.classList.toggle('hidden'); }
 
 function addScheduleSlot() {
-  const cId = document.getElementById('schCourseSelect').value;
+  const cId = document.getElementById('schCourseSelect')?.value;
   const kind = document.getElementById('schTypeSelect')?.value || 'Teoría';
   const days = Array.from(document.querySelectorAll('input[name="schDays"]:checked')).map(el => el.value);
-  const start = document.getElementById('schStartInput').value;
-  const end = document.getElementById('schEndInput').value;
-  const room = document.getElementById('schRoomInput').value.trim();
+  const start = document.getElementById('schStartInput')?.value;
+  const end = document.getElementById('schEndInput')?.value;
+  const room = document.getElementById('schRoomInput')?.value.trim();
   const c = db.courses.find(x => x.id === cId);
-  if (!c || !room) return;
-  if (!days.length) {
-    showMitagiToast('Selecciona al menos un día de la semana.');
-    return;
-  }
+  if (!c) { showMitagiToast('Selecciona un curso válido.'); return; }
+  if (!days.length) { showMitagiToast('Selecciona al menos un día de la semana.'); return; }
+  if (!start || !end || start >= end) { showMitagiToast('La hora de fin debe ser mayor a la hora de inicio.'); return; }
+  if (!room) { showMitagiToast('Ingresa el aula o ambiente.'); return; }
 
   let hasConflict = false;
   if (!c.scheduleSlots) c.scheduleSlots = [];
@@ -1820,10 +1872,13 @@ function addScheduleSlot() {
     if (conflict) hasConflict = true;
     c.scheduleSlots.push({ id: makeId('sl'), day, kind, start, end, room });
   });
+  syncCourseHorarioText(c);
 
   if (hasConflict) showMitagiToast('Aviso: cruce de horario detectado con otra cátedra.');
   else showMitagiToast(`${days.length} bloque(s) de horario guardados (${kind}).`);
 
+  document.querySelectorAll('input[name="schDays"]:checked').forEach(el => { el.checked = false; });
+  if (document.getElementById('schRoomInput')) document.getElementById('schRoomInput').value = '';
   saveAcademyState();
   toggleScheduleSlotForm();
   renderScheduleTab();
@@ -1833,6 +1888,7 @@ function removeScheduleSlot(courseId, slotId) {
   const c = db.courses.find(x => x.id === courseId);
   if (!c) return;
   c.scheduleSlots = (c.scheduleSlots || []).filter(s => s.id !== slotId);
+  syncCourseHorarioText(c);
   saveAcademyState();
   renderScheduleTab();
 }
