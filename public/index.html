@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MITAGI — Academia de Matematicas Universitarias</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+    <div id="login-view" class="view active">
+        <div class="login-card">
+            <div class="login-header">
+                <i data-lucide="calculator" class="login-icon"></i>
+                <h1>MITAGI</h1>
+                <p>Academia de Matematicas Universitarias</p>
+            </div>
+            <form id="login-form">
+                <div class="input-group">
+                    <label for="login-user">Usuario</label>
+                    <input type="text" id="login-user" name="user" required autocomplete="username" placeholder="Ingrese su usuario">
+                </div>
+                <div class="input-group">
+                    <label for="login-pass">Contraseña</label>
+                    <input type="password" id="login-pass" name="pass" required autocomplete="current-password" placeholder="Ingrese su contraseña">
+                </div>
+                <button type="submit" id="btn-login" class="btn-primary btn-full">Iniciar Sesión</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-shell" class="view hidden">
+        <aside id="sidebar" style="width: 232px; background-color: #F7F7F5; height: 100vh; display: flex; flex-direction: column;">
+            <div class="sidebar-header" style="padding: 16px; border-bottom: 1px solid #E8E8E5;">
+                <h2 style="font-size: 1.25rem; font-weight: 700; color: #1A1A1A;">MITAGI</h2>
+            </div>
+            <div class="sidebar-section" style="padding: 16px; border-bottom: 1px solid #E8E8E5;">
+                <label for="university-select" style="display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #6B6B6B; margin-bottom: 8px;">Universidad</label>
+                <select id="university-select" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #D9D9D6; background: white; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem;">
+                    <option value="UNMSM">UNMSM</option>
+                    <option value="UNFV">UNFV</option>
+                    <option value="UCV">UCV</option>
+                </select>
+            </div>
+            <div class="sidebar-section" style="padding: 16px; border-bottom: 1px solid #E8E8E5;">
+                <label for="course-list" style="display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #6B6B6B; margin-bottom: 8px;">Curso</label>
+                <select id="course-list" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #D9D9D6; background: white; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem;">
+                    <option value="">Seleccione un curso</option>
+                </select>
+            </div>
+            <button id="btn-search-open" class="btn-search" style="margin: 16px; padding: 10px 12px; background: white; border: 1px solid #D9D9D6; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; color: #6B6B6B; cursor: pointer; width: calc(100% - 32px); justify-content: space-between;" title="Buscar (Cmd+K)">
+                <span style="display: flex; align-items: center; gap: 8px;"><i data-lucide="search" style="width: 16px; height: 16px;"></i> Buscar...</span>
+                <kbd style="background: #F0F0EF; padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #333;">Cmd+K</kbd>
+            </button>
+            <nav id="main-nav" style="flex: 1; padding: 0 8px; overflow-y: auto;">
+                <ul style="list-style: none; padding: 0; margin: 0;">
+                    <li style="margin-bottom: 4px;"><a href="#" data-view="overview" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: #333; text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 500;"><i data-lucide="layout-dashboard" style="width: 20px; height: 20px;"></i> Resumen</a></li>
+                    <li style="margin-bottom: 4px;"><a href="#" data-view="attendance" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: #333; text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 500;"><i data-lucide="clipboard-check" style="width: 20px; height: 20px;"></i> Asistencia Oficial</a></li>
+                    <li style="margin-bottom: 4px;"><a href="#" data-view="grades" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: #333; text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 500;"><i data-lucide="file-text" style="width: 20px; height: 20px;"></i> Registro de Notas</a></li>
+                    <li style="margin-bottom: 4px;"><a href="#" data-view="ranking" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: #333; text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 500;"><i data-lucide="bar-chart-2" style="width: 20px; height: 20px;"></i> Ranking y Estadisticas</a></li>
+                    <li style="margin-bottom: 4px;"><a href="#" data-view="library" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: #333; text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 500;"><i data-lucide="book-open" style="width: 20px; height: 20px;"></i> Biblioteca LaTeX</a></li>
+                    <li style="margin-bottom: 4px;"><a href="#" data-view="portal" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: #333; text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 500;"><i data-lucide="graduation-cap" style="width: 20px; height: 20px;"></i> Portal Estudiante</a></li>
+                </ul>
+            </nav>
+            <div id="profile" class="sidebar-footer" style="padding: 16px; border-top: 1px solid #E8E8E5; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                <div class="profile-info" style="min-width: 0;">
+                    <strong style="display: block; font-size: 0.875rem; color: #1A1A1A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Mg. Miguel Angel Tarazona Giraldo</strong>
+                    <small style="font-size: 0.75rem; color: #6B6B6B;">Docente Principal</small>
+                </div>
+                <button id="btn-logout" class="btn-icon" style="background: none; border: none; padding: 8px; border-radius: 8px; cursor: pointer; color: #6B6B6B; display: flex; align-items: center; justify-content: center;" title="Cerrar Sesión">
+                    <i data-lucide="log-out" style="width: 20px; height: 20px;"></i>
+                </button>
+            </div>
+        </aside>
+        <main id="main-content" style="flex: 1; display: flex; flex-direction: column; background: #FAFAFA; min-height: 100vh;">
+            <header id="topbar" style="height: 48px; background: white; border-bottom: 1px solid #E8E8E5; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 10;">
+                <div class="topbar-left" style="display: flex; gap: 12px;">
+                    <button id="btn-open-new-course" class="btn-primary" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: #1A1A1A; color: white; border: none; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer;"><i data-lucide="plus" style="width: 18px; height: 18px;"></i> Nuevo Curso</button>
+                    <button id="btn-open-import" class="btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: white; color: #1A1A1A; border: 1px solid #D9D9D6; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer;"><i data-lucide="upload" style="width: 18px; height: 18px;"></i> Importar</button>
+                </div>
+                <div class="topbar-right" style="display: flex; align-items: center; gap: 12px;">
+                    <button id="btn-export-excel-unfv" class="btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: white; color: #1A1A1A; border: 1px solid #D9D9D6; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer;"><i data-lucide="download" style="width: 18px; height: 18px;"></i> Exportar Excel Oficial UNFV</button>
+                    <button id="btn-install-pwa" class="btn-ghost" style="display: none; align-items: center; gap: 8px; padding: 8px 16px; background: transparent; color: #1A1A1A; border: none; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer;"><i data-lucide="monitor-smartphone" style="width: 18px; height: 18px;"></i> Instalar App</button>
+                </div>
+            </header>
+            <div id="views-container" style="flex: 1; padding: 24px; overflow-y: auto;">
+                <section id="overview-kpi" class="view-section hidden"></section>
+                <section id="overview-segment" class="view-section hidden"></section>
+                <section id="overview-top5" class="view-section hidden"></section>
+                <button id="btn-marcar-todos-p" class="btn-primary view-section hidden" style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px;"><i data-lucide="check-square" style="width: 18px; height: 18px;"></i> Marcar Todos Presentes</button>
+                <section id="attendance-table" class="view-section hidden"></section>
+                <section id="grades-table" class="view-section hidden"></section>
+                <section id="grades-sustituto" class="view-section hidden"></section>
+                <section id="grades-aplazados" class="view-section hidden"></section>
+                <section id="grades-nota" class="view-section hidden"></section>
+                <section id="ranking-podium" class="view-section hidden"></section>
+                <section id="ranking-distribution" class="view-section hidden"></section>
+                <form id="material-form" class="view-section hidden" style="display: flex; flex-direction: column; gap: 16px; max-width: 800px;">
+                    <input type="hidden" id="material-id">
+                    <div class="form-group" style="display: flex; flex-direction: column; gap: 6px;">
+                        <label for="material-title" style="font-weight: 600; font-size: 0.875rem;">Título</label>
+                        <input type="text" id="material-title" required style="padding: 10px 12px; border: 1px solid #D9D9D6; border-radius: 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem;">
+                    </div>
+                    <div class="form-group" style="display: flex; flex-direction: column; gap: 6px;">
+                        <label for="material-content" style="font-weight: 600; font-size: 0.875rem;">Contenido (LaTeX)</label>
+                        <textarea id="material-content" required style="min-height: 300px; padding: 12px; border: 1px solid #D9D9D6; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; resize: vertical;"></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary" style="align-self: flex-start;">Guardar Material</button>
+                </form>
+                <section id="materials-list" class="view-section hidden"></section>
+                <section id="portal-university" class="view-section hidden" style="max-width: 400px;">
+                    <label for="portal-university-select" style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 8px;">Universidad</label>
+                    <select id="portal-university-select" style="width: 100%; padding: 10px 12px; border: 1px solid #D9D9D6; border-radius: 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem;">
+                        <option value="UNMSM">UNMSM</option>
+                        <option value="UNFV">UNFV</option>
+                        <option value="UCV">UCV</option>
+                    </select>
+                </section>
+                <section id="portal-code" class="view-section hidden" style="max-width: 400px;">
+                    <label for="portal-code-input" style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 8px;">Código de Estudiante</label>
+                    <input type="text" id="portal-code-input" placeholder="Ingrese código" style="width: 100%; padding: 10px 12px; border: 1px solid #D9D9D6; border-radius: 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem;">
+                </section>
+                <section id="portal-search" class="view-section hidden" style="max-width: 400px; margin-top: 16px;">
+                    <button id="btn-portal-search" class="btn-primary btn-full" style="padding: 10px;">Buscar</button>
+                </section>
+                <section id="portal-result" class="view-section hidden"></section>
+            </div>
+        </main>
+    </div>
+
+    <dialog id="form-new-course" style="border: none; border-radius: 12px; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); padding: 0; max-width: 420px; width: 90%; font-family: 'Plus Jakarta Sans', sans-serif;">
+        <form method="dialog" style="padding: 24px; display: flex; flex-direction: column; gap: 20px;">
+            <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Nuevo Curso</h3>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label for="new-course-name" style="font-weight: 600; font-size: 0.875rem;">Nombre del Curso</label>
+                <input type="text" id="new-course-name" required style="padding: 10px 12px; border: 1px solid #D9D9D6; border-radius: 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem;">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label for="new-course-code" style="font-weight: 600; font-size: 0.875rem;">Código</label>
+                <input type="text" id="new-course-code" required style="padding: 10px 12px; border: 1px solid #D9D9D6; border-radius: 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem;">
+            </div>
+            <div class="dialog-actions" style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px;">
+                <button value="cancel" class="btn-secondary" style="padding: 10px 20px; background: white; color: #1A1A1A; border: 1px solid #D9D9D6; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer;">Cancelar</button>
+                <button id="btn-save-new-course" value="default" class="btn-primary" style="padding: 10px 20px; background: #1A1A1A; color: white; border: none; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer;">Crear</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="import-modal" style="border: none; border-radius: 12px; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); padding: 0; max-width: 520px; width: 90%; font-family: 'Plus Jakarta Sans', sans-serif;">
+        <form method="dialog" style="padding: 24px; display: flex; flex-direction: column; gap: 20px;">
+            <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Importar Datos</h3>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label for="import-paste" style="font-weight: 600; font-size: 0.875rem;">Pegar datos (CSV/Excel)</label>
+                <textarea id="import-paste" rows="10" placeholder="Pegue aquí los datos copiados de Excel o CSV..." style="padding: 12px; border: 1px solid #D9D9D6; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; resize: vertical;"></textarea>
+            </div>
+            <div class="dialog-actions" style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px;">
+                <button value="cancel" class="btn-secondary" style="padding: 10px 20px; background: white; color: #1A1A1A; border: 1px solid #D9D9D6; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer;">Cancelar</button>
+                <button id="btn-import-confirm" value="default" class="btn-primary" style="padding: 10px 20px; background: #1A1A1A; color: white; border: none; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer;">Importar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script>
+        lucide.createIcons();
+    </script>
+    <script src="excel-import.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
