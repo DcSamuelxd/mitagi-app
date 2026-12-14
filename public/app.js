@@ -30,48 +30,17 @@ function loadAcademyState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.courses) && parsed.courses.length) {
+      if (parsed && Array.isArray(parsed.courses)) {
         const seed = getInitialSeedData();
         if (!parsed.grades) parsed.grades = {};
+        if (!parsed.attendance) parsed.attendance = {};
+        if (!parsed.students) parsed.students = [];
         if (!parsed.notices) parsed.notices = [];
         if (!parsed.authLogs) parsed.authLogs = [];
         if (!parsed.reportConfig) parsed.reportConfig = seed.reportConfig;
         if (!Array.isArray(parsed.generalLibrary)) parsed.generalLibrary = seed.generalLibrary;
         if (!parsed.uniLibrary) parsed.uniLibrary = seed.uniLibrary;
         if (!Array.isArray(parsed.teacherBoxLatex)) parsed.teacherBoxLatex = seed.teacherBoxLatex;
-        // Sincronizar nuevos cursos semilla sin perder datos guardados
-        const movedToUnmsm = new Set(['unfv-edo', 'unfv-edp']);
-        seed.courses.forEach(sc => {
-          const existing = parsed.courses.find(c => c.id === sc.id);
-          if (!existing) {
-            parsed.courses.push(sc);
-            if (seed.grades[sc.id]) parsed.grades[sc.id] = seed.grades[sc.id];
-            if (seed.attendance[sc.id]) parsed.attendance[sc.id] = seed.attendance[sc.id];
-            seed.students.forEach(ss => {
-              if (ss.courses.includes(sc.id)) {
-                const target = (parsed.students || []).find(ps => ps.id === ss.id);
-                if (target && Array.isArray(target.courses) && !target.courses.includes(sc.id)) {
-                  target.courses.push(sc.id);
-                }
-              }
-            });
-          } else if (movedToUnmsm.has(sc.id) && existing.university !== 'UNMSM') {
-            existing.university = 'UNMSM';
-            existing.weekPrefix = 'Tema';
-            existing.code = sc.code;
-            (parsed.students || []).forEach(ps => {
-              if (!Array.isArray(ps.courses)) return;
-              if (ps.uni === 'UNFV') {
-                ps.courses = ps.courses.filter(cid => cid !== sc.id);
-              } else if (ps.uni === 'UNMSM') {
-                const ss = seed.students.find(s => s.id === ps.id);
-                if (ss && ss.courses.includes(sc.id) && !ps.courses.includes(sc.id)) {
-                  ps.courses.push(sc.id);
-                }
-              }
-            });
-          }
-        });
         parsed.courses = parsed.courses.map(c => normalizeCourseMetadata(c));
         return parsed;
       }
@@ -368,11 +337,22 @@ async function loadServerState() {
   } catch {}
 }
 
+function setSyncStatus(text) {
+  const el = document.getElementById('syncStatusBadge');
+  if (el) el.textContent = text;
+}
+
 function pushServerState() {
   if (!uiState.session || (uiState.session.role !== 'teacher' && uiState.session.role !== 'admin')) return;
+  setSyncStatus('Guardando...');
   clearTimeout(serverStateTimer);
-  serverStateTimer = setTimeout(() => {
-    apiFetch('/api/academic/state', { method: 'PUT', body: JSON.stringify({ state: db }) }).catch(() => {});
+  serverStateTimer = setTimeout(async () => {
+    try {
+      const res = await apiFetch('/api/academic/state', { method: 'PUT', body: JSON.stringify({ state: db }) });
+      setSyncStatus(res.ok ? 'Guardado en servidor' : 'Error al guardar');
+    } catch {
+      setSyncStatus('Sin conexión');
+    }
   }, 1200);
 }
 
@@ -1155,15 +1135,20 @@ function onCourseCreatorUniChange() {
   }
 }
 
-function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOverride = null) {
+function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOverride = null, searchQuery = '') {
   const box = document.getElementById(containerId);
   if (!box) return;
   let courses = getFilteredCourses();
   if (filterUniOverride && isStaffRole()) {
     courses = courses.filter(c => c.university === filterUniOverride);
   }
+  if (searchQuery) {
+    courses = courses.filter(c =>
+      `${c.name || ''} ${c.code || ''} ${c.semestre || ''}`.toLowerCase().includes(searchQuery)
+    );
+  }
   if (!courses.length) {
-    box.innerHTML = '<div class="mitagi-card p-6 text-xs text-slate-600">No hay cursos registrados en esta universidad. Usa <strong>+ Crear Curso</strong> para agregar uno.</div>';
+    renderEmptyCoursesState(containerId, filterUniOverride || uiState.uniFilter);
     return;
   }
 
@@ -1220,22 +1205,50 @@ function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOver
   }).join('');
 }
 
+function renderEmptyCoursesState(containerId, uniCode) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const uniLabel = uniCode && uniCode !== 'TODAS' ? uniCode : 'la academia';
+  el.innerHTML = `
+    <div class="mitagi-card p-8 text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-50 text-[#1d4ed8] flex items-center justify-center text-xl">
+        <i class="fa-solid fa-folder-open"></i>
+      </div>
+      <div class="space-y-1">
+        <h3 class="font-display font-bold text-lg text-slate-900">Sin cursos en ${esc(uniLabel)}</h3>
+        <p class="text-xs text-slate-600">Las plantillas oficiales están listas. Crea tu primer curso o descarga una plantilla vacía.</p>
+      </div>
+      <div class="flex flex-wrap justify-center gap-2 pt-1">
+        ${isStaffRole() ? `<button type="button" onclick="openCourseCreatorDrawer()" class="px-5 py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold">+ Crear primer curso</button>` : ''}
+        <a href="/templates/plantilla_unfv_1ses.xlsx" download class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Plantilla 16 ses.</a>
+        <a href="/templates/plantilla_unfv_2ses.xlsx" download class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Plantilla 32 ses.</a>
+        <a href="/templates/plantilla_unfv_rubrica_expo.xlsx" download class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Rúbrica Expo</a>
+      </div>
+    </div>`;
+}
+
 // ==================== TAB 2: AULAS, CURSOS & TEMAS ====================
 function renderClassroomTab() {
   const courses = getFilteredCourses();
-  if (!courses.length) return;
-  if (!courses.some(c => c.id === uiState.classroomCourseId)) uiState.classroomCourseId = courses[0].id;
-
   const picker = document.getElementById('classroomPickerView');
   const workspace = document.getElementById('classroomWorkspaceView');
   document.getElementById('classroomManageBtns')?.classList.toggle('hidden', !isStaffRole());
   document.getElementById('btnAddWeekInsideWorkspace')?.classList.toggle('hidden', !isStaffRole());
   document.getElementById('teacherUniTabsWrap')?.classList.toggle('hidden', !isStaffRole());
 
+  if (!courses.length) {
+    picker?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    renderEmptyCoursesState('classroomGroupedCards', isStaffRole() ? uiState.teacherUniTab : uiState.uniFilter);
+    return;
+  }
+  if (!courses.some(c => c.id === uiState.classroomCourseId)) uiState.classroomCourseId = courses[0]?.id || '';
+
   if (!uiState.classroomSelected) {
     picker?.classList.remove('hidden');
     workspace?.classList.add('hidden');
-    renderGroupedCourseCards('classroomGroupedCards', 'selectClassroomCourse', 'classroom', isStaffRole() ? uiState.teacherUniTab : null);
+    const q = (document.getElementById('aulaCourseSearch')?.value || '').trim().toLowerCase();
+    renderGroupedCourseCards('classroomGroupedCards', 'selectClassroomCourse', 'classroom', isStaffRole() ? uiState.teacherUniTab : null, q);
     return;
   }
 
@@ -1801,11 +1814,16 @@ function renderGradesTab() {
 
 function renderTeacherGradesPanel() {
   const courses = getFilteredCourses();
-  if (!courses.length) return;
-  if (!courses.some(c => c.id === uiState.gradeCourseId)) uiState.gradeCourseId = courses[0].id;
-
   const picker = document.getElementById('gradePickerView');
   const workspace = document.getElementById('gradeWorkspaceView');
+  if (!courses.length) {
+    picker?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    renderEmptyCoursesState('gradeGroupedCards', uiState.uniFilter);
+    return;
+  }
+  if (!courses.some(c => c.id === uiState.gradeCourseId)) uiState.gradeCourseId = courses[0]?.id || '';
+
   if (!uiState.gradeSelected) {
     picker?.classList.remove('hidden');
     workspace?.classList.add('hidden');
@@ -2147,11 +2165,17 @@ function renderAttendanceTab() {
 function renderTeacherAttendancePanel() {
   const courses = getFilteredCourses();
   const wSel = document.getElementById('attWeekSelect');
-  if (!wSel || !courses.length) return;
-  if (!courses.some(c => c.id === uiState.attCourseId)) uiState.attCourseId = courses[0].id;
-
   const picker = document.getElementById('attPickerView');
   const workspace = document.getElementById('attWorkspaceView');
+  if (!courses.length) {
+    picker?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    renderEmptyCoursesState('attGroupedCards', uiState.uniFilter);
+    return;
+  }
+  if (!wSel) return;
+  if (!courses.some(c => c.id === uiState.attCourseId)) uiState.attCourseId = courses[0]?.id || '';
+
   if (!uiState.attSelected) {
     picker?.classList.remove('hidden');
     workspace?.classList.add('hidden');
@@ -2536,6 +2560,56 @@ function downloadBulkCredentials() {
   lastBulkCredentials = [];
   document.getElementById('bulkDownloadBtn')?.classList.add('hidden');
   showAccountResult('');
+}
+
+async function clearAcademicState() {
+  if (!confirm('¿Vaciar todos los cursos, alumnos, notas y asistencia guardados? (Los usuarios y auditoría no se borran)')) return;
+  db.courses = [];
+  db.students = [];
+  db.grades = {};
+  db.attendance = {};
+  db.notices = [];
+  uiState.classroomCourseId = '';
+  uiState.gradeCourseId = '';
+  uiState.attCourseId = '';
+  uiState.classroomSelected = false;
+  uiState.gradeSelected = false;
+  uiState.attSelected = false;
+  saveAcademyState();
+  try {
+    await apiFetch('/api/academic/state', { method: 'PUT', body: JSON.stringify({ state: db }) });
+    setSyncStatus('Guardado en servidor');
+  } catch {}
+  renderAuthenticatedShell();
+  showMitagiToast('Cursos y alumnos vaciados. Plantillas listas.');
+}
+
+async function createAccountsForActiveCourse() {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  if (!c) return;
+  const roster = getCourseRosterStudents(c.id);
+  if (!roster.length) {
+    showMitagiToast('No hay alumnos inscritos en este curso.');
+    return;
+  }
+  const students = roster.map(s => ({ code: s.code, name: s.name, email: s.email || '' }));
+  try {
+    const res = await apiFetch('/api/auth/users/bulk', { method: 'POST', body: JSON.stringify({ students }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showMitagiToast(data.error || 'No se pudieron crear las cuentas.');
+      return;
+    }
+    lastBulkCredentials = data.created || [];
+    if (lastBulkCredentials.length) {
+      downloadBulkCredentials();
+      showMitagiToast(`${lastBulkCredentials.length} cuentas creadas y CSV descargado.`);
+    } else {
+      showMitagiToast(`Todos los alumnos (${(data.skipped || []).length}) ya tenían cuenta.`);
+    }
+  } catch {
+    showMitagiToast('Error de conexión al crear cuentas.');
+  }
 }
 
 async function loadAuditLog() {
