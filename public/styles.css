@@ -1381,29 +1381,29 @@ button:not(:disabled):active, a.rounded-full:active {
 
 
 /* ==================== MEJORAS PRO: MODO OSCURO, SKELETON, DENSIDAD & MÓVIL ==================== */
-body.dark-mode .mitagi-card,
-body.dark-mode #noticesDrawer {
+body.theme-dark .mitagi-card,
+body.theme-dark #noticesDrawer {
   background: rgba(15, 23, 42, 0.92);
   color: #e2e8f0;
   border-color: rgba(148, 163, 184, 0.22);
 }
-body.dark-mode input,
-body.dark-mode select,
-body.dark-mode textarea {
+body.theme-dark input,
+body.theme-dark select,
+body.theme-dark textarea {
   background-color: #0f172a !important;
   color: #f8fafc !important;
   border-color: rgba(148, 163, 184, 0.35) !important;
 }
-body.dark-mode table tbody {
+body.theme-dark table tbody {
   background-color: #0f172a;
   color: #e2e8f0;
 }
-body.dark-mode .text-slate-900,
-body.dark-mode .text-slate-800 {
+body.theme-dark .text-slate-900,
+body.theme-dark .text-slate-800 {
   color: #f1f5f9;
 }
-body.dark-mode .text-slate-700,
-body.dark-mode .text-slate-600 {
+body.theme-dark .text-slate-700,
+body.theme-dark .text-slate-600 {
   color: #cbd5e1;
 }
 
@@ -1485,12 +1485,18 @@ body[data-uni-theme] #sidebarProfileCard {
   background-color: var(--uni-primary, #ea580c) !important;
   color: #ffffff !important;
 }
-body.dark-mode #teacherUniTabsWrap,
-html.dark #teacherUniTabsWrap {
-  background-color: rgba(15, 23, 42, 0.85) !important;
+body.theme-dark #teacherUniTabsWrap,
+body.theme-dark #teacherUniTabsWrap > div,
+body.theme-dark #classroomWorkspaceView .bg-white {
+  background-color: rgba(15, 23, 42, 0.88) !important;
   border-color: rgba(148, 163, 184, 0.25) !important;
 }
-body.dark-mode #teacherUniTabsWrap button:not(.is-active),
-html.dark #teacherUniTabsWrap button:not(.is-active) {
+body.theme-dark #teacherUniTabsWrap button:not(.is-active),
+body.theme-dark #classroomWorkspaceView .bg-white button:not(.is-active) {
   color: #cbd5e1 !important;
+  background-color: transparent !important;
+}
+#classroomWorkspaceView button.is-active {
+  background-color: var(--uni-primary, #ea580c) !important;
+  color: #ffffff !important;
 }
