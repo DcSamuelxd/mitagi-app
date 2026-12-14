@@ -1,0 +1,3186 @@
+// ============================================================================
+// MITAGI v3.0 — Controlador Principal (Auth Google/Outlook, 3 Roles, Hub,
+// Horarios, Notas 40/30/30 + Sustitutorio, Asistencia Excel y Animaciones)
+// ============================================================================
+function safeIcons() {
+  if (window.lucide?.createIcons) {
+    try { window.lucide.createIcons(); } catch {}
+  }
+}
+
+let db = loadAcademyState();
+
+const SESSION_KEY = 'mitagi_uni_session_v3';
+const uiState = {
+  session: loadSession(),
+  uniFilter: 'TODAS',
+  teacherUniTab: 'UNFV',
+  tab: 'hub',
+  classroomCourseId: db.courses[0]?.id || '',
+  classroomWeekIdx: 0,
+  gradeCourseId: db.courses[0]?.id || '',
+  attCourseId: db.courses[0]?.id || '',
+  attWeekIdx: 0,
+  oauthProvider: 'google',
+  lastSustStudentId: null
+};
+
+function loadAcademyState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.courses) && parsed.courses.length) {
+        const seed = getInitialSeedData();
+        if (!parsed.grades) parsed.grades = {};
+        if (!parsed.notices) parsed.notices = [];
+        if (!parsed.authLogs) parsed.authLogs = [];
+        if (!parsed.reportConfig) parsed.reportConfig = seed.reportConfig;
+        if (!Array.isArray(parsed.generalLibrary)) parsed.generalLibrary = seed.generalLibrary;
+        if (!parsed.uniLibrary) parsed.uniLibrary = seed.uniLibrary;
+        if (!Array.isArray(parsed.teacherBoxLatex)) parsed.teacherBoxLatex = seed.teacherBoxLatex;
+        // Sincronizar nuevos cursos semilla sin perder datos guardados
+        const movedToUnmsm = new Set(['unfv-edo', 'unfv-edp']);
+        seed.courses.forEach(sc => {
+          const existing = parsed.courses.find(c => c.id === sc.id);
+          if (!existing) {
+            parsed.courses.push(sc);
+            if (seed.grades[sc.id]) parsed.grades[sc.id] = seed.grades[sc.id];
+            if (seed.attendance[sc.id]) parsed.attendance[sc.id] = seed.attendance[sc.id];
+            seed.students.forEach(ss => {
+              if (ss.courses.includes(sc.id)) {
+                const target = (parsed.students || []).find(ps => ps.id === ss.id);
+                if (target && Array.isArray(target.courses) && !target.courses.includes(sc.id)) {
+                  target.courses.push(sc.id);
+                }
+              }
+            });
+          } else if (movedToUnmsm.has(sc.id) && existing.university !== 'UNMSM') {
+            existing.university = 'UNMSM';
+            existing.weekPrefix = 'Tema';
+            existing.code = sc.code;
+            (parsed.students || []).forEach(ps => {
+              if (!Array.isArray(ps.courses)) return;
+              if (ps.uni === 'UNFV') {
+                ps.courses = ps.courses.filter(cid => cid !== sc.id);
+              } else if (ps.uni === 'UNMSM') {
+                const ss = seed.students.find(s => s.id === ps.id);
+                if (ss && ss.courses.includes(sc.id) && !ps.courses.includes(sc.id)) {
+                  ps.courses.push(sc.id);
+                }
+              }
+            });
+          }
+        });
+        parsed.courses = parsed.courses.map(c => normalizeCourseMetadata(c));
+        return parsed;
+      }
+    }
+  } catch {}
+  const fresh = getInitialSeedData();
+  fresh.courses = fresh.courses.map(c => normalizeCourseMetadata(c));
+  return fresh;
+}
+
+function saveAcademyState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+  catch { showMitagiToast('Archivo muy grande para caché local; usa enlace Drive.'); }
+}
+
+function loadSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return null;
+}
+
+function saveSession(sess) {
+  uiState.session = sess;
+  try {
+    if (sess) localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {}
+}
+
+function isStaffRole() {
+  return uiState.session?.role === 'teacher' || uiState.session?.role === 'admin';
+}
+
+function showMitagiToast(msg) {
+  const el = document.getElementById('mitagiToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(showMitagiToast._t);
+  showMitagiToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+}
+
+function triggerCardReveal(elOrId) {
+  const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+  if (!el) return;
+  el.classList.remove('card-reveal-enter');
+  void el.offsetWidth;
+  el.classList.add('card-reveal-enter');
+}
+
+// ==================== PALETA INTERACTIVA POR MOMENTO DEL DÍA ====================
+function getHourDayPhase() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 9) return 'amanecer';
+  if (h >= 9 && h < 17) return 'dia';
+  if (h >= 17 && h < 20) return 'atardecer';
+  return 'noche';
+}
+
+function applyMitagiTheme() {
+  const pref = localStorage.getItem('mitagi_day_phase') || 'auto';
+  const activePhase = pref === 'auto' ? getHourDayPhase() : pref;
+  document.body.setAttribute('data-day-phase', activePhase);
+  document.body.classList.toggle('theme-dark', activePhase === 'noche');
+
+  const labels = {
+    auto: `Auto (${activePhase[0].toUpperCase() + activePhase.slice(1)})`,
+    amanecer: 'Amanecer',
+    dia: 'Día',
+    atardecer: 'Atardecer',
+    noche: 'Noche'
+  };
+  document.querySelectorAll('.day-phase-label').forEach(el => {
+    el.textContent = labels[pref] || 'Paleta';
+  });
+  document.querySelectorAll('.day-phase-opt').forEach(btn => {
+    const isSel = btn.getAttribute('data-phase-opt') === pref;
+    btn.classList.toggle('ring-2', isSel);
+    btn.classList.toggle('ring-[#1d4ed8]', isSel);
+  });
+}
+
+function setDayPhase(phase) {
+  localStorage.setItem('mitagi_day_phase', phase);
+  applyMitagiTheme();
+  closeDayPalettePopover();
+  const names = { auto: 'Automático según la hora', amanecer: 'Paleta Amanecer', dia: 'Paleta Día', atardecer: 'Paleta Atardecer', noche: 'Paleta Noche' };
+  showMitagiToast(names[phase] || 'Paleta actualizada');
+}
+
+function toggleDayPalettePopover(e) {
+  if (e) e.stopPropagation();
+  const pop = document.getElementById('dayPalettePopover');
+  if (pop) pop.classList.toggle('hidden');
+}
+
+function closeDayPalettePopover() {
+  document.getElementById('dayPalettePopover')?.classList.add('hidden');
+}
+
+function cycleMitagiTheme() {
+  toggleDayPalettePopover();
+}
+
+document.addEventListener('click', (e) => {
+  const pop = document.getElementById('dayPalettePopover');
+  if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('[onclick*="toggleDayPalettePopover"]')) {
+    closeDayPalettePopover();
+  }
+});
+
+function syncMitagiFocusBtns() {
+  const collapsed = document.body.classList.contains('sidebar-collapsed');
+  document.querySelectorAll('.toggle-focus-btn').forEach(btn => {
+    btn.innerHTML = collapsed
+      ? '<i class="fa-solid fa-compress text-sky-300"></i><span>Mostrar menú</span>'
+      : '<i class="fa-solid fa-expand text-sky-300"></i><span>Ancho completo</span>';
+  });
+}
+
+function toggleMitagiSidebarFocus() {
+  document.body.classList.toggle('sidebar-collapsed');
+  try { localStorage.setItem('dc_mitagi_sidebar_collapsed', document.body.classList.contains('sidebar-collapsed') ? '1' : '0'); } catch {}
+  syncMitagiFocusBtns();
+}
+
+// ==================== AUTENTICACIÓN (GOOGLE / OUTLOOK / LOCAL) ====================
+function renderAuthScreen() {
+  const row = document.getElementById('authUniLogosRow');
+  if (row) {
+    row.innerHTML = ['UNMSM', 'UNFV', 'UCV'].map(code => {
+      const u = UNIVERSITIES[code];
+      return `
+        <div class="p-3 rounded-2xl bg-white/[0.06] border border-white/10 flex flex-col items-center text-center gap-2">
+          ${getUniLogoSvg(code, 42)}
+          <div>
+            <span class="font-display text-xs font-bold text-white block">${u.code}</span>
+            <span class="text-xs text-slate-300 block truncate max-w-[100px]">${u.shortName}</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+}
+
+function openOAuthModal(provider) {
+  uiState.oauthProvider = provider;
+  const isGoogle = provider === 'google';
+  document.getElementById('oauthProviderBadge').textContent = isGoogle ? 'Google OAuth' : 'Outlook / Microsoft';
+  document.getElementById('oauthProviderBadge').className = isGoogle
+    ? 'px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold uppercase'
+    : 'px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-bold uppercase';
+  document.getElementById('oauthModalTitle').textContent = isGoogle ? 'Continuar con Google' : 'Continuar con Outlook';
+  document.getElementById('oauthEmailInput').value = isGoogle ? 'estudiante@unmsm.edu.pe' : 'estudiante@unfv.edu.pe';
+  document.getElementById('oauthNameInput').value = '';
+  autoDetectUniFromEmail(document.getElementById('oauthEmailInput').value);
+  document.getElementById('oauthModal')?.classList.remove('hidden');
+}
+
+function closeOAuthModal() {
+  document.getElementById('oauthModal')?.classList.add('hidden');
+}
+
+function autoDetectUniFromEmail(email) {
+  const e = String(email || '').toLowerCase();
+  const sel = document.getElementById('oauthUniSelect');
+  if (!sel) return;
+  if (e.includes('unfv')) sel.value = 'UNFV';
+  else if (e.includes('ucv')) sel.value = 'UCV';
+  else if (e.includes('unmsm')) sel.value = 'UNMSM';
+}
+
+function submitOAuthSignIn() {
+  const name = document.getElementById('oauthNameInput').value.trim();
+  const email = document.getElementById('oauthEmailInput').value.trim().toLowerCase();
+  const uni = document.getElementById('oauthUniSelect').value || 'UNMSM';
+  const role = document.getElementById('oauthRoleSelect').value || 'student';
+  if (!name || !email) return;
+
+  let studentId = null;
+  if (role === 'student') {
+    let stu = db.students.find(s => (s.email || '').toLowerCase() === email);
+    if (!stu) {
+      const uniCourses = db.courses.filter(c => c.university === uni).map(c => c.id);
+      stu = {
+        id: makeId('st'),
+        name,
+        code: String(Math.floor(20260000 + Math.random() * 8999)),
+        uni,
+        email,
+        provider: uiState.oauthProvider,
+        courses: uniCourses
+      };
+      db.students.unshift(stu);
+    }
+    studentId = stu.id;
+  }
+
+  db.authLogs.unshift({
+    name,
+    email,
+    role: role === 'teacher' ? 'Docente' : (role === 'admin' ? 'Admin' : 'Estudiante'),
+    provider: uiState.oauthProvider === 'google' ? 'Google' : 'Outlook',
+    date: new Date().toISOString().slice(0, 16).replace('T', ' ')
+  });
+  saveAcademyState();
+
+  completeSignIn({ name, email, role, uni, studentId, provider: uiState.oauthProvider });
+  closeOAuthModal();
+}
+
+function submitLocalLogin() {
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value.trim();
+  const err = document.getElementById('loginErrorMsg');
+
+  const matchAcc = Object.values(CONFIG.accounts).find(a =>
+    a.email.toLowerCase() === email && (a.pass === pass || (a.role === 'teacher' && pass === 'MITAGI2026'))
+  );
+  if (matchAcc) {
+    err.classList.add('hidden');
+    completeSignIn({ ...matchAcc, uni: matchAcc.university === 'TODAS' ? 'TODAS' : matchAcc.university });
+    return;
+  }
+  const stu = db.students.find(s => (s.email || '').toLowerCase() === email);
+  if (stu && (pass === 'MITAGI2026' || pass === 'ESTUDIANTE')) {
+    err.classList.add('hidden');
+    completeSignIn({ name: stu.name, email: stu.email, role: 'student', studentId: stu.id, uni: stu.uni, provider: stu.provider || 'local' });
+    return;
+  }
+  err.textContent = 'Credenciales inválidas. Prueba prof.tarazona@mitagi.edu.pe / TARAZONA2026 o un botón de 1 clic.';
+  err.classList.remove('hidden');
+}
+
+function quickDemoLogin(role) {
+  if (role === 'random_student') {
+    const pool = db.students || [];
+    const stu = pool[Math.floor(Math.random() * pool.length)];
+    if (!stu) return;
+    completeSignIn({
+      name: stu.name,
+      email: stu.email,
+      role: 'student',
+      studentId: stu.id,
+      uni: stu.uni,
+      provider: stu.provider || 'google'
+    });
+    return;
+  }
+  const acc = CONFIG.accounts[role];
+  if (!acc) return;
+  completeSignIn({ ...acc, uni: acc.university === 'TODAS' ? 'TODAS' : acc.university });
+}
+
+function completeSignIn(sess) {
+  saveSession(sess);
+  uiState.uniFilter = sess.role === 'student' && sess.uni ? sess.uni : 'TODAS';
+  uiState.tab = 'hub';
+  renderAppMode();
+  showMitagiToast(`Bienvenido, ${sess.name}`);
+}
+
+function logoutMitagi() {
+  saveSession(null);
+  uiState.publicView = 'auth';
+  renderAppMode();
+}
+
+function openAuthView(uniCode) {
+  if (uniCode && ['UNMSM', 'UNFV', 'UCV'].includes(uniCode)) {
+    uiState.uniFilter = uniCode;
+  }
+  if (uiState.session) {
+    renderAppMode();
+    return;
+  }
+  uiState.publicView = 'auth';
+  renderAppMode();
+}
+
+function goToPublicLanding() {
+  uiState.publicView = 'landing';
+  document.getElementById('viewLanding')?.classList.remove('hidden');
+  document.getElementById('viewAuth')?.classList.add('hidden');
+  document.getElementById('appShell')?.classList.add('hidden');
+  renderPublicLanding();
+  updateMitagiGuide('landing');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const LANDING_FORMULAS = [
+  "\\text{Prom} = 0.40\\,\\text{PP} + 0.30\\,\\text{EP} + 0.30\\,\\text{EF}",
+  "\\int_a^b f'(x)\\,dx = f(b) - f(a)",
+  "\\lim_{x\\to 0}\\frac{\\sin x}{x} = 1 \\quad\\cdot\\quad \\det(A-\\lambda I)=0"
+];
+
+function cycleLandingFormula() {
+  uiState.landingFormulaIdx = ((uiState.landingFormulaIdx || 0) + 1) % LANDING_FORMULAS.length;
+  renderLatexInto(document.getElementById('landingMathPreview'), LANDING_FORMULAS[uiState.landingFormulaIdx]);
+}
+
+function setLandingCourseFilter(code) {
+  uiState.landingFilter = code;
+  renderPublicLanding();
+}
+
+function renderPublicLanding() {
+  const kpis = document.getElementById('landingKpis');
+  const totalWeeks = db.courses.reduce((s, c) => s + (c.weeks?.length || 0), 0);
+  if (kpis) {
+    kpis.innerHTML = `
+      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-white block">${db.courses.length}</span><span class="text-xs text-slate-200">Cátedras</span></div>
+      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-sky-300 block">${totalWeeks}</span><span class="text-xs text-slate-200">Semanas</span></div>
+      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-emerald-300 block">${db.students.length}</span><span class="text-xs text-slate-200">Alumnos</span></div>
+      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-amber-300 block">3</span><span class="text-xs text-slate-200">Universidades</span></div>
+    `;
+  }
+  renderLatexInto(document.getElementById('landingMathPreview'), LANDING_FORMULAS[uiState.landingFormulaIdx || 0]);
+
+  const uniCards = document.getElementById('landingUniCards');
+  if (uniCards) {
+    uniCards.innerHTML = ['UNMSM', 'UNFV', 'UCV'].map((code, idx) => {
+      const u = UNIVERSITIES[code];
+      const count = db.courses.filter(c => c.university === code).length;
+      return `
+        <article class="stagger-item mitagi-card mitagi-card-hover p-5 flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
+          <div class="flex items-center gap-3.5">
+            ${getUniLogoSvg(code, 52)}
+            <div class="min-w-0">
+              <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(u.code)}</span>
+              <h3 class="font-display font-bold text-lg text-slate-900 truncate">${esc(u.shortName)}</h3>
+              <p class="text-xs text-slate-600 truncate">${esc(u.founded)}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
+            <span class="font-bold text-slate-700">${count} cátedra(s) activas</span>
+            <button type="button" onclick="openAuthView('${code}')" class="px-4 py-2 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white font-bold transition">
+              Entrar →
+            </button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  const filter = uiState.landingFilter || 'TODAS';
+  const fBar = document.getElementById('landingCourseFilterBar');
+  if (fBar) {
+    fBar.innerHTML = ['TODAS', 'UNMSM', 'UNFV', 'UCV'].map(c => `
+      <button type="button" onclick="setLandingCourseFilter('${c}')"
+        class="px-3.5 py-1.5 rounded-full text-xs font-bold border ${filter === c ? 'bg-[#1d4ed8] text-white border-[#1d4ed8]' : 'bg-white text-slate-800 border-slate-300'}">${c === 'TODAS' ? 'Todas' : c}</button>`).join('');
+  }
+
+  const list = filter === 'TODAS' ? db.courses : db.courses.filter(c => c.university === filter);
+  const cGrid = document.getElementById('landingCoursesGrid');
+  if (cGrid) {
+    cGrid.innerHTML = list.map(c => {
+      const u = UNIVERSITIES[c.university] || UNIVERSITIES.UNMSM;
+      return `
+        <article class="mitagi-card p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.badgeClass}">${esc(c.university)} · ${esc(c.code)}</span>
+              <span class="font-mono-tech text-xs text-slate-600">${c.weeks?.length || 0} sem.</span>
+            </div>
+            <h3 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h3>
+            <p class="text-xs text-slate-600">${esc(c.description)}</p>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
+            <span class="text-slate-600 font-semibold">${esc(c.section || '')}</span>
+            <button type="button" onclick="openAuthView('${esc(c.university)}')" class="font-bold text-[#1d4ed8] hover:underline">Acceder en Intranet →</button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+}
+
+function renderAppMode() {
+  const logged = Boolean(uiState.session);
+  const landingEl = document.getElementById('viewLanding');
+  const authEl = document.getElementById('viewAuth');
+  const shellEl = document.getElementById('appShell');
+
+  if (logged) {
+    landingEl?.classList.add('hidden');
+    authEl?.classList.add('hidden');
+    shellEl?.classList.remove('hidden');
+    renderAuthenticatedShell();
+    return;
+  }
+
+  shellEl?.classList.add('hidden');
+  if (uiState.publicView === 'auth') {
+    landingEl?.classList.add('hidden');
+    authEl?.classList.remove('hidden');
+    renderAuthScreen();
+    updateMitagiGuide('auth');
+  } else {
+    authEl?.classList.add('hidden');
+    landingEl?.classList.remove('hidden');
+    renderPublicLanding();
+    updateMitagiGuide('landing');
+  }
+}
+
+// ==================== FILTRO UNIVERSIDAD & SHELL ====================
+function getFilteredCourses() {
+  let list = db.courses || [];
+  if (uiState.session?.role === 'student') {
+    const stu = db.students.find(s => s.id === uiState.session.studentId);
+    const stuUni = stu?.uni || uiState.session.uni;
+    if (stu) {
+      return list.filter(c => c.university === stuUni && stu.courses.includes(c.id));
+    }
+    return stuUni ? list.filter(c => c.university === stuUni) : list;
+  }
+  if (uiState.uniFilter !== 'TODAS') {
+    list = list.filter(c => c.university === uiState.uniFilter);
+  }
+  return list;
+}
+
+function setGlobalUniFilter(uniCode) {
+  if (uiState.session?.role === 'student') return;
+  uiState.uniFilter = uniCode;
+  const avail = getFilteredCourses();
+  if (avail.length && !avail.some(c => c.id === uiState.classroomCourseId)) uiState.classroomCourseId = avail[0].id;
+  if (avail.length && !avail.some(c => c.id === uiState.gradeCourseId)) uiState.gradeCourseId = avail[0].id;
+  if (avail.length && !avail.some(c => c.id === uiState.attCourseId)) uiState.attCourseId = avail[0].id;
+  renderAuthenticatedShell();
+}
+
+function renderUniFilterBars() {
+  const isStudent = uiState.session?.role === 'student';
+  const bar = document.getElementById('globalUniFilterBar');
+  const mobBar = document.getElementById('hubMobileUniFilter');
+  if (isStudent) {
+    bar?.classList.add('hidden');
+    mobBar?.classList.add('hidden');
+    return;
+  }
+
+  const options = [
+    { code: 'TODAS', label: 'Todas' },
+    { code: 'UNMSM', label: 'UNMSM' },
+    { code: 'UNFV', label: 'UNFV' },
+    { code: 'UCV', label: 'UCV' }
+  ];
+  const clickFn = (code) => code === 'TODAS'
+    ? `setGlobalUniFilter('TODAS')`
+    : `openUniFlipPortal('${code}', this)`;
+
+  if (bar) {
+    bar.classList.remove('hidden');
+    bar.innerHTML = options.map(o => {
+      const act = uiState.uniFilter === o.code;
+      return `<button type="button" onclick="${clickFn(o.code)}"
+        class="px-3 py-1 rounded-full transition ${act ? 'bg-[#1d4ed8] text-white' : 'text-slate-200 hover:bg-white/10'}">${o.label}</button>`;
+    }).join('');
+  }
+
+  if (mobBar) {
+    mobBar.classList.remove('hidden');
+    mobBar.innerHTML = options.map(o => {
+      const act = uiState.uniFilter === o.code;
+      return `<button type="button" onclick="${clickFn(o.code)}"
+        class="px-3 py-1 rounded-full text-xs font-bold border ${act ? 'bg-[#1d4ed8] text-white border-[#1d4ed8]' : 'bg-white text-slate-800 border-slate-300'}">${o.label}</button>`;
+    }).join('');
+  }
+}
+
+function toggleIntranetLightDark() {
+  const isDark = document.body.classList.toggle('theme-dark');
+  try { localStorage.setItem('mitagi_intranet_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+  const icon = document.getElementById('intranetThemeIcon');
+  const label = document.getElementById('intranetThemeLabel');
+  if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-300' : 'fa-solid fa-moon text-sky-600';
+  if (label) label.textContent = isDark ? 'Claro' : 'Oscuro';
+}
+
+function renderAuthenticatedShell() {
+  document.body.classList.add('in-intranet');
+  const savedTheme = (() => { try { return localStorage.getItem('mitagi_intranet_theme'); } catch (_) { return null; } })();
+  const isDark = savedTheme === 'dark';
+  document.body.classList.toggle('theme-dark', isDark);
+  const icon = document.getElementById('intranetThemeIcon');
+  const label = document.getElementById('intranetThemeLabel');
+  if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-300' : 'fa-solid fa-moon text-sky-600';
+  if (label) label.textContent = isDark ? 'Claro' : 'Oscuro';
+  if (typeof applyUniversityAtmosphere === 'function') {
+    applyUniversityAtmosphere(uiState.uniFilter === 'TODAS' ? (uiState.teacherUniTab || 'UNFV') : uiState.uniFilter);
+  }
+  const s = uiState.session;
+  if (!s) return;
+  const roleLabel = s.role === 'teacher' ? 'DOCENTE PRINCIPAL' : (s.role === 'admin' ? 'ADMIN SOPORTE' : 'ESTUDIANTE');
+  document.getElementById('sidebarRoleTag').textContent = roleLabel;
+  document.getElementById('sidebarUserName').textContent = s.name;
+  document.getElementById('sidebarUserSub').textContent = `${s.email} (${s.provider || 'local'})`;
+  document.getElementById('sessionUserBadge').textContent = `${roleLabel} · ${s.uni || 'TODAS'}`;
+
+  const isAdmin = s.role === 'admin';
+  const staff = isStaffRole();
+  const showSupport = isAdmin || s.role === 'teacher';
+  document.getElementById('navTabHub')?.classList.remove('hidden');
+  document.getElementById('navTabGrades')?.classList.toggle('hidden', staff);
+  document.getElementById('navTabAttendance')?.classList.toggle('hidden', staff);
+  document.getElementById('navTabSupport')?.classList.toggle('hidden', !showSupport);
+  document.getElementById('vigTileSupport')?.classList.toggle('hidden', !showSupport);
+
+  const gradesNavSpan = document.querySelector('#navTabGrades span');
+  const attNavSpan = document.querySelector('#navTabAttendance span');
+  if (gradesNavSpan) gradesNavSpan.textContent = staff ? 'Notas & Registro' : 'Mis Notas';
+  if (attNavSpan) attNavSpan.textContent = staff ? 'Asistencia & Excel' : 'Mi Asistencia';
+
+  if (staff && (uiState.tab === 'grades' || uiState.tab === 'attendance')) {
+    uiState.tab = 'classroom';
+  }
+  renderUniFilterBars();
+  switchWorkspaceTab(uiState.tab || 'hub');
+}
+
+function switchWorkspaceTab(tab) {
+  uiState.tab = tab;
+  const tabs = ['hub', 'classroom', 'schedule', 'grades', 'attendance', 'library', 'support'];
+  tabs.forEach(t => {
+    const cap = t[0].toUpperCase() + t.slice(1);
+    const sec = document.getElementById(`tab${cap}`);
+    if (sec) {
+      sec.classList.toggle('hidden', t !== tab);
+      if (t === tab) {
+        sec.classList.remove('tab-panel-reveal');
+        void sec.offsetWidth;
+        sec.classList.add('tab-panel-reveal');
+      }
+    }
+    document.getElementById(`navTab${cap}`)?.classList.toggle('is-active', t === tab);
+  });
+  document.querySelectorAll('#mobileBottomDock .mob-dock-btn').forEach(btn => {
+    btn.classList.toggle('is-active', btn.getAttribute('data-mobtab') === tab);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (tab === 'hub') renderHubTab();
+  if (tab === 'classroom') {
+    if (isStaffRole()) renderTeacherGlobalKpis();
+    renderClassroomTab();
+  }
+  if (tab === 'schedule') renderScheduleTab();
+  if (tab === 'grades') renderGradesTab();
+  if (tab === 'attendance') renderAttendanceTab();
+  if (tab === 'library') renderLibraryTab();
+  if (tab === 'support') renderSupportTab();
+  updateMitagiGuide(tab);
+}
+
+function animateCountUp(el, target, opts = {}) {
+  const decimals = opts.decimals ?? 0;
+  const suffix = opts.suffix ?? '';
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = Number(target).toFixed(decimals) + suffix;
+    return;
+  }
+  const duration = 480;
+  const start = performance.now();
+  function frame(now) {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = (target * eased).toFixed(decimals) + suffix;
+    if (p < 1) requestAnimationFrame(frame);
+    else el.textContent = Number(target).toFixed(decimals) + suffix;
+  }
+  requestAnimationFrame(frame);
+}
+
+// ==================== TAB 1: HUB UNIVERSITARIO CON LOGOS ====================
+function renderHubTab() {
+  const s = uiState.session;
+  const isStudent = s.role === 'student';
+  document.getElementById('hubRoleBanner').textContent =
+    s.role === 'teacher' ? 'VISTA DOCENTE · CÁTEDRAS UNFV / UNMSM / UCV'
+    : s.role === 'admin' ? 'VISTA ADMIN SOPORTE · DC CORP'
+    : `PORTAL DEL ESTUDIANTE · ${s.uni || 'MITAGI'}`;
+  document.getElementById('hubWelcomeTitle').textContent = `Bienvenido, ${s.name}`;
+
+  const cardsBox = document.getElementById('hubUniversityCards');
+  if (cardsBox) {
+    if (isStudent) {
+      const stu = db.students.find(x => x.id === s.studentId);
+      const myUni = stu?.uni || s.uni || 'UNMSM';
+      const u = UNIVERSITIES[myUni] || UNIVERSITIES.UNMSM;
+      const myCourses = getFilteredCourses();
+
+      cardsBox.className = 'space-y-5';
+      cardsBox.innerHTML = `
+        <div class="mitagi-card overflow-hidden">
+          <div class="p-6 ${u.headerBg} text-white flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              ${getUniLogoSvg(myUni, 56)}
+              <div>
+                <span class="font-mono-tech text-xs font-bold opacity-90">${esc(u.code)} · ${esc(stu?.code || '')}</span>
+                <h2 class="font-display text-xl sm:text-2xl font-bold">${esc(u.fullName)}</h2>
+                <p class="text-xs text-white/85">${esc(u.founded)} • Solo tus cursos matriculados</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${myCourses.map((c, idx) => {
+            const gSum = computeUniversityGrade(c, stu?.id);
+            const aSum = computeStudentAttendanceSummary(c, stu?.id);
+            return `
+              <article class="stagger-item mitagi-card mitagi-card-hover p-5 flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.badgeClass}">${esc(c.code)}</span>
+                    <span class="font-mono-tech text-xs text-slate-600">${c.weeks?.length || 0} sem.</span>
+                  </div>
+                  <h3 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h3>
+                  <p class="text-xs text-slate-600">Prom: <strong>${gSum.average ?? '—'}</strong> · Asist: <strong>${aSum.pct === null ? '—' : `${aSum.pct}%`}</strong></p>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
+                  <button type="button" onclick="uniFlipJump('${esc(c.id)}','classroom')" class="px-4 py-2 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white font-bold transition">Ir al Aula →</button>
+                  <button type="button" onclick="uniFlipJump('${esc(c.id)}','grades')" class="font-bold text-[#1d4ed8] hover:underline">Mis Notas</button>
+                </div>
+              </article>`;
+          }).join('')}
+        </div>`;
+    } else {
+      cardsBox.className = 'grid grid-cols-1 md:grid-cols-3 gap-5';
+      cardsBox.innerHTML = ['UNMSM', 'UNFV', 'UCV'].map((code, idx) => {
+        const u = UNIVERSITIES[code];
+        const uCourses = db.courses.filter(c => c.university === code);
+        const uStudents = db.students.filter(st => st.uni === code);
+        const active = uiState.uniFilter === code;
+
+        return `
+          <article class="stagger-item mitagi-card mitagi-card-hover overflow-hidden flex flex-col justify-between ${active ? 'ring-2 ring-[#1d4ed8]' : ''}" style="--stagger-i:${idx}">
+            <div class="p-5 ${u.headerBg} text-white flex items-center gap-3.5">
+              ${getUniLogoSvg(code, 48)}
+              <div class="min-w-0">
+                <span class="font-mono-tech text-xs font-bold opacity-90">${esc(u.code)}</span>
+                <h3 class="font-display font-bold text-lg leading-tight truncate">${esc(u.shortName)}</h3>
+                <p class="text-xs text-white/85 truncate">${esc(u.founded)}</p>
+              </div>
+            </div>
+            <div class="p-5 space-y-4">
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div><span class="block text-slate-500">Cursos</span><strong class="font-mono-tech text-lg text-slate-900">${uCourses.length}</strong></div>
+                <div><span class="block text-slate-500">Alumnos</span><strong class="font-mono-tech text-lg text-slate-900">${uStudents.length}</strong></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                <button type="button" onclick="openUniFlipPortal('${code}', this)" class="px-4 py-2 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white text-xs font-bold transition">
+                  Desplegar ${code} →
+                </button>
+                <button type="button" onclick="enterUniversityHub('${code}', 'grades')" class="text-xs font-bold text-[#1d4ed8] hover:underline">
+                  Notas
+                </button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+    }
+  }
+
+  const courses = getFilteredCourses();
+
+  if (isStudent) {
+    let attSum = 0, attCount = 0, gradeSum = 0, gradeCount = 0, approvedCount = 0, minMargin = null;
+    const myCourseRows = courses.map(c => {
+      const aSum = computeStudentAttendanceSummary(c, s.studentId);
+      const gSum = computeUniversityGrade(c, s.studentId);
+      if (aSum.pct !== null) { attSum += aSum.pct; attCount++; }
+      const totalSes = Number(c.frecuenciaSemanal) === 2 ? 32 : 16;
+      const maxFaltas = Math.floor(totalSes * Number(c.maxInasistencia ?? 0.30));
+      const margin = Math.max(0, maxFaltas - (aSum.equivFaltas ?? aSum.F ?? 0));
+      if (minMargin === null || margin < minMargin) minMargin = margin;
+      const avg = (gSum.average !== null && !Number.isNaN(Number(gSum.average))) ? Number(gSum.average) : null;
+      if (avg !== null) {
+        gradeSum += avg;
+        gradeCount++;
+        if (avg >= 10.5 && (aSum.pct === null || aSum.pct >= 70)) approvedCount++;
+      }
+      return { course: c, aSum, gSum, avg };
+    });
+
+    const myAvg = gradeCount ? (gradeSum / gradeCount) : 0;
+    const myAtt = attCount ? (attSum / attCount) : 100;
+
+    document.getElementById('hubKpisRow').innerHTML = `
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:0">
+        <span class="text-xs text-slate-600 block">Mi Promedio General</span>
+        <strong class="font-display text-2xl font-bold text-[#1d4ed8] tabular-nums" data-countup="${myAvg.toFixed(2)}" data-decimals="2">0.00</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Base vigesimal (00–20)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:1">
+        <span class="text-xs text-slate-600 block">Mi Asistencia</span>
+        <strong class="font-display text-2xl font-bold text-emerald-700 tabular-nums" data-countup="${myAtt.toFixed(1)}" data-decimals="1" data-suffix="%">0%</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Mínimo reglamento: 70%</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:2">
+        <span class="text-xs text-slate-600 block">Cursos Aprobados</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${approvedCount}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">De ${courses.length} matriculado(s)</span>
+      </div>
+      <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:3">
+        <span class="text-xs text-slate-600 block">Margen de Faltas</span>
+        <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${minMargin ?? 0}" data-decimals="0">0</strong>
+        <span class="text-[11px] text-slate-500 block mt-0.5">Antes del límite 30%</span>
+      </div>
+    `;
+    document.querySelectorAll('#hubKpisRow [data-countup]').forEach(el => {
+      animateCountUp(el, Number(el.dataset.countup || 0), {
+        decimals: Number(el.dataset.decimals || 0),
+        suffix: el.dataset.suffix || ''
+      });
+    });
+
+    const analyticsBox = document.getElementById('hubAnalyticsGrid');
+    if (analyticsBox) {
+      analyticsBox.innerHTML = `
+        <div class="lg:col-span-7 mitagi-card dash-panel-enter p-5 space-y-3" style="--stagger-i:1">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900">Mi Rendimiento por Curso</h2>
+            <span class="font-mono-tech text-xs text-slate-500">Notas &amp; Estado</span>
+          </div>
+          <div class="space-y-3">
+            ${myCourseRows.map(r => `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-800 truncate">${esc(r.course.code)} · ${esc(r.course.name)}</span>
+                  <span class="font-mono-tech font-bold text-slate-900">${r.avg !== null ? r.avg.toFixed(1) : '—'} <span class="text-[11px] font-normal text-slate-500">(${r.aSum.pct ?? 100}% asist.)</span></span>
+                </div>
+                <div class="dash-bar-track">
+                  <div class="dash-bar-fill bg-[#1d4ed8]" data-target-w="${r.avg !== null ? Math.min(100, (r.avg / 20) * 100).toFixed(1) : 0}%" style="width:0%"></div>
+                </div>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-500">Sin cursos matriculados.</p>'}
+          </div>
+        </div>
+        <div class="lg:col-span-5 mitagi-card dash-panel-enter p-5 space-y-3 flex flex-col justify-between" style="--stagger-i:2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-900">Accesos Rápidos</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Consulta tu boleta oficial o récord de asistencia</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="switchWorkspaceTab('grades')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Ver Mis Notas</button>
+            <button type="button" onclick="switchWorkspaceTab('attendance')" class="px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">Ver Mi Asistencia</button>
+          </div>
+        </div>
+      `;
+      requestAnimationFrame(() => {
+        analyticsBox.querySelectorAll('[data-target-w]').forEach(el => { el.style.width = el.dataset.targetW; });
+      });
+    }
+  } else {
+  const stuMap = new Map();
+  let attSum = 0;
+  let attCount = 0;
+  let gradeSum = 0;
+  let gradeCount = 0;
+  let approvedCount = 0;
+  let processCount = 0;
+  let riskOrFailCount = 0;
+  const rankingPool = [];
+  const riskAlerts = [];
+
+  courses.forEach(c => {
+    const roster = isStudent
+      ? db.students.filter(st => st.id === s.studentId)
+      : getCourseRosterStudents(c.id);
+    roster.forEach(stu => {
+      if (!stuMap.has(stu.id)) stuMap.set(stu.id, stu);
+      const aSum = computeStudentAttendanceSummary(c, stu.id);
+      const gSum = computeUniversityGrade(c, stu.id);
+      if (aSum.pct !== null) {
+        attSum += aSum.pct;
+        attCount++;
+      }
+      if (aSum.pct !== null && aSum.pct < 80) {
+        riskAlerts.push({ name: stu.name, course: c.code, pct: aSum.pct, blocked: aSum.pct < 70 });
+      }
+      if (gSum.average !== null && !Number.isNaN(Number(gSum.average))) {
+        const avg = Number(gSum.average);
+        gradeSum += avg;
+        gradeCount++;
+        rankingPool.push({ name: stu.name, course: c.code, avg });
+        if (aSum.pct !== null && aSum.pct < 70) riskOrFailCount++;
+        else if (avg >= 10.5) approvedCount++;
+        else if (avg >= 7) processCount++;
+        else riskOrFailCount++;
+      } else {
+        processCount++;
+      }
+    });
+  });
+
+  const totalStu = isStudent ? 1 : stuMap.size;
+  const avgAtt = attCount ? (attSum / attCount) : 100;
+  const avgGrade = gradeCount ? (gradeSum / gradeCount) : 0;
+  const totalEval = Math.max(1, approvedCount + processCount + riskOrFailCount);
+  const pctApp = (approvedCount / totalEval) * 100;
+  const pctProc = (processCount / totalEval) * 100;
+  const pctRisk = (riskOrFailCount / totalEval) * 100;
+
+  document.getElementById('hubKpisRow').innerHTML = `
+    <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:0">
+      <span class="text-xs text-slate-600 block">Alumnos Matriculados</span>
+      <strong class="font-display text-2xl font-bold tabular-nums" data-countup="${totalStu}" data-decimals="0">0</strong>
+      <span class="text-[11px] text-slate-500 block mt-0.5">${courses.length} aula(s) activa(s)</span>
+    </div>
+    <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:1">
+      <span class="text-xs text-slate-600 block">Asistencia Promedio</span>
+      <strong class="font-display text-2xl font-bold text-emerald-700 tabular-nums" data-countup="${avgAtt.toFixed(1)}" data-decimals="1" data-suffix="%">0%</strong>
+      <span class="text-[11px] text-slate-500 block mt-0.5">Mínimo reglamento: 70%</span>
+    </div>
+    <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:2">
+      <span class="text-xs text-slate-600 block">Promedio General</span>
+      <strong class="font-display text-2xl font-bold text-[#1d4ed8] tabular-nums" data-countup="${avgGrade.toFixed(2)}" data-decimals="2">0.00</strong>
+      <span class="text-[11px] text-slate-500 block mt-0.5">Base vigesimal (00–20)</span>
+    </div>
+    <div class="mitagi-card mitagi-kpi-card dash-panel-enter p-4" style="--stagger-i:3">
+      <span class="text-xs text-slate-600 block">En Riesgo / Inhabilitados</span>
+      <strong class="font-display text-2xl font-bold ${riskAlerts.length ? 'text-rose-700' : 'text-slate-900'} tabular-nums" data-countup="${riskAlerts.length}" data-decimals="0">0</strong>
+      <span class="text-[11px] text-slate-500 block mt-0.5">&lt;80% asistencia o &lt;10.5</span>
+    </div>
+  `;
+
+  document.querySelectorAll('#hubKpisRow [data-countup]').forEach(el => {
+    animateCountUp(el, Number(el.dataset.countup || 0), {
+      decimals: Number(el.dataset.decimals || 0),
+      suffix: el.dataset.suffix || ''
+    });
+  });
+
+  const analyticsBox = document.getElementById('hubAnalyticsGrid');
+  if (analyticsBox) {
+    const top5 = rankingPool.sort((a, b) => b.avg - a.avg).slice(0, 5);
+    analyticsBox.innerHTML = `
+      <div class="lg:col-span-7 mitagi-card dash-panel-enter p-5 space-y-4" style="--stagger-i:1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-900">Avance del Ciclo y Distribución</h2>
+            <p class="text-xs text-slate-600">Estado académico consolidado en ${courses.length} aula(s)</p>
+          </div>
+          <span class="font-mono-tech text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">${esc(uiState.uniFilter)}</span>
+        </div>
+        <div class="dash-seg-bar" role="img" aria-label="Distribución de rendimiento">
+          <div class="dash-seg-part bg-emerald-600" data-target-w="${pctApp.toFixed(1)}%" style="width:0%"></div>
+          <div class="dash-seg-part bg-amber-500" data-target-w="${pctProc.toFixed(1)}%" style="width:0%"></div>
+          <div class="dash-seg-part bg-rose-600" data-target-w="${pctRisk.toFixed(1)}%" style="width:0%"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-200 text-xs">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Aprobados</span>
+            <strong class="block font-mono-tech text-lg font-bold text-slate-900 mt-0.5">${approvedCount} <span class="text-xs font-normal text-slate-500">(${pctApp.toFixed(0)}%)</span></strong>
+          </div>
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-amber-500"></span>En Proceso</span>
+            <strong class="block font-mono-tech text-lg font-bold text-slate-900 mt-0.5">${processCount} <span class="text-xs font-normal text-slate-500">(${pctProc.toFixed(0)}%)</span></strong>
+          </div>
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-rose-600"></span>Riesgo / Desap.</span>
+            <strong class="block font-mono-tech text-lg font-bold text-slate-900 mt-0.5">${riskOrFailCount} <span class="text-xs font-normal text-slate-500">(${pctRisk.toFixed(0)}%)</span></strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 mitagi-card dash-panel-enter p-5 space-y-3" style="--stagger-i:2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-base text-slate-900">Top 5 Rendimiento</h2>
+          <span class="font-mono-tech text-xs text-slate-500">Promedio</span>
+        </div>
+        <div class="space-y-2.5">
+          ${top5.map((r, idx) => `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-800 truncate"><span class="font-mono-tech text-slate-500 mr-1.5">#${idx + 1}</span>${esc(r.name)}</span>
+                <span class="font-mono-tech font-bold text-slate-900">${r.avg.toFixed(1)}</span>
+              </div>
+              <div class="dash-bar-track">
+                <div class="dash-bar-fill bg-[#1d4ed8]" data-target-w="${Math.min(100, (r.avg / 20) * 100).toFixed(1)}%" style="width:0%"></div>
+              </div>
+            </div>
+          `).join('') || '<p class="text-xs text-slate-500">Sin calificaciones registradas aún.</p>'}
+        </div>
+      </div>
+    `;
+    requestAnimationFrame(() => {
+      analyticsBox.querySelectorAll('[data-target-w]').forEach(el => {
+        el.style.width = el.dataset.targetW;
+      });
+    });
+  }
+  }
+
+  const targetUni = isStudent ? (s.uni || 'UNMSM') : uiState.uniFilter;
+  const notices = (db.notices || []).filter(n => targetUni === 'TODAS' || n.university === 'TODAS' || n.university === targetUni);
+  document.getElementById('hubNoticesGrid').innerHTML = notices.map(n => `
+    <article class="mitagi-card p-4 space-y-1.5">
+      <div class="flex items-center justify-between text-xs font-mono-tech">
+        <span class="font-bold text-[#1d4ed8]">${esc(n.university || 'MITAGI')}</span>
+        <span class="text-slate-500">${esc(n.date || '')}</span>
+      </div>
+      <h3 class="font-display font-bold text-sm text-slate-900">${esc(n.title)}</h3>
+      <p class="text-xs text-slate-600">${esc(n.body)}</p>
+    </article>`).join('') || '<p class="text-xs text-slate-500">Sin avisos recientes.</p>';
+}
+
+function enterUniversityHub(uniCode, tab) {
+  uiState.uniFilter = uniCode;
+  const first = db.courses.find(c => c.university === uniCode);
+  if (first) {
+    uiState.classroomCourseId = first.id;
+    uiState.gradeCourseId = first.id;
+    uiState.attCourseId = first.id;
+  }
+  uiState.tab = tab;
+  renderAuthenticatedShell();
+}
+
+// ==================== HELPER: TABLERO AGRUPADO DE AULAS (2 PASOS) ====================
+function getUnitLabel(uni, plural = false) {
+  if (uni === 'UNFV') return plural ? 'Semanas / Temas' : 'Semana / Tema';
+  return plural ? 'Temas' : 'Tema';
+}
+
+function selectTeacherUniTab(uniCode, idx) {
+  uiState.teacherUniTab = uniCode;
+  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(uniCode);
+  const bar = document.getElementById('teacherUniTabsBar');
+  if (bar) {
+    bar.setAttribute('data-active-idx', String(idx));
+    bar.querySelectorAll('.uni-tab-btn').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-unitab') === uniCode);
+    });
+  }
+  const uniLbl = document.getElementById('uniUnifiedLabel');
+  if (uniLbl) uniLbl.textContent = `GESTIÓN INTEGRAL · ${uniCode}`;
+  const ncUni = document.getElementById('ncUni');
+  if (ncUni) {
+    ncUni.value = uniCode;
+    onCourseCreatorUniChange();
+  }
+  if (typeof renderTeacherGlobalKpis === 'function') renderTeacherGlobalKpis();
+  renderClassroomTab();
+  triggerCardReveal('classroomGroupedCards');
+}
+
+function jumpUniLibraryFromTab() {
+  const uni = uiState.teacherUniTab || 'UNFV';
+  const sel = document.getElementById('uniLibSelector');
+  if (sel) sel.value = uni;
+  switchWorkspaceTab('library');
+}
+
+function onCourseCreatorUniChange() {
+  const uni = document.getElementById('ncUni')?.value || 'UNFV';
+  const def = DEFAULT_FACULTIES[uni] || DEFAULT_FACULTIES.UNFV;
+  const facInp = document.getElementById('ncFacultad');
+  const escInp = document.getElementById('ncEscuela');
+  const codeInp = document.getElementById('ncCode');
+  const editId = document.getElementById('ncEditId')?.value;
+  if (!editId) {
+    if (facInp) facInp.value = def.facultad;
+    if (escInp) escInp.value = def.escuela;
+  }
+  if (codeInp && !codeInp.value.trim()) {
+    codeInp.placeholder = uni === 'UNFV' ? '100558 M A' : (uni === 'UCV' ? 'UCV-205' : 'MAT-205');
+  }
+}
+
+function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOverride = null) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  let courses = getFilteredCourses();
+  if (filterUniOverride && isStaffRole()) {
+    courses = courses.filter(c => c.university === filterUniOverride);
+  }
+  if (!courses.length) {
+    box.innerHTML = '<div class="mitagi-card p-6 text-xs text-slate-600">No hay cursos registrados en esta universidad. Usa <strong>+ Crear Curso</strong> para agregar uno.</div>';
+    return;
+  }
+
+  const order = ['UNFV', 'UNMSM', 'UCV'];
+  const groups = order.filter(u => courses.some(c => c.university === u));
+
+  box.innerHTML = groups.map(uCode => {
+    const u = UNIVERSITIES[uCode];
+    const uCourses = courses.filter(c => c.university === uCode);
+    return `
+      <div class="space-y-3">
+        <div class="flex items-center gap-2.5">
+          ${getUniLogoSvg(uCode, 32)}
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900">${esc(u.code)} — ${esc(u.shortName)}</h3>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${uCourses.map((c, idx) => {
+            const roster = getCourseRosterStudents(c.id);
+            const cNorm = normalizeCourseMetadata(c);
+            const unitTxt = getUnitLabel(uCode, true).toLowerCase();
+            const meta = mode === 'grades'
+              ? `${roster.length} alumno(s) • ${cNorm.semestre} • ${cNorm.frecuenciaSemanal === 2 ? '32 ses.' : '16 ses.'}`
+              : mode === 'attendance'
+                ? `${roster.length} alumno(s) • ${cNorm.frecuenciaSemanal === 2 ? '32 ses.' : '16 ses.'}`
+                : `${cNorm.weeks?.length || 0} ${unitTxt} • ${cNorm.section || ''} • ${cNorm.semestre}`;
+            return `
+              <div class="stagger-item mitagi-card mitagi-card-hover p-5 text-left flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
+                <div class="space-y-1.5 cursor-pointer" onclick="${selectFnName}('${esc(c.id)}')">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.badgeClass}">${esc(c.code)}</span>
+                    <span class="font-mono-tech text-xs text-slate-500">${esc(cNorm.section || '')} · ${esc(cNorm.semestre)}</span>
+                  </div>
+                  <h4 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h4>
+                  <p class="text-[11px] text-slate-500 truncate">${esc(cNorm.facultad)} · ${esc(cNorm.escuela)}</p>
+                  <p class="text-xs text-slate-600">${esc(meta)}</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                  <button type="button" onclick="${selectFnName}('${esc(c.id)}')" class="text-xs font-bold text-[#1d4ed8] inline-flex items-center gap-1.5">
+                    <span>Abrir aula</span><i class="fa-solid fa-arrow-right"></i>
+                  </button>
+                  ${isStaffRole() ? `
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                      <button type="button" onclick="openCourseCreatorDrawer('${esc(c.id)}')" title="Editar aula" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i class="fa-solid fa-pen"></i></button>
+                      <button type="button" onclick="duplicateCourse('${esc(c.id)}')" title="Duplicar aula" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i class="fa-solid fa-copy"></i></button>
+                      <button type="button" onclick="deleteCourse('${esc(c.id)}')" title="Eliminar aula" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700"><i class="fa-solid fa-trash"></i></button>
+                    </div>` : ''}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ==================== TAB 2: AULAS, CURSOS & TEMAS ====================
+function renderClassroomTab() {
+  const courses = getFilteredCourses();
+  if (!courses.length) return;
+  if (!courses.some(c => c.id === uiState.classroomCourseId)) uiState.classroomCourseId = courses[0].id;
+
+  const picker = document.getElementById('classroomPickerView');
+  const workspace = document.getElementById('classroomWorkspaceView');
+  document.getElementById('classroomManageBtns')?.classList.toggle('hidden', !isStaffRole());
+  document.getElementById('btnAddWeekInsideWorkspace')?.classList.toggle('hidden', !isStaffRole());
+  document.getElementById('teacherUniTabsWrap')?.classList.toggle('hidden', !isStaffRole());
+
+  if (!uiState.classroomSelected) {
+    picker?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    renderGroupedCourseCards('classroomGroupedCards', 'selectClassroomCourse', 'classroom', isStaffRole() ? uiState.teacherUniTab : null);
+    return;
+  }
+
+  picker?.classList.add('hidden');
+  workspace?.classList.remove('hidden');
+
+  const course = courses.find(c => c.id === uiState.classroomCourseId) || courses[0];
+  const weeks = course.weeks || [];
+  if (uiState.classroomWeekIdx >= weeks.length) uiState.classroomWeekIdx = Math.max(0, weeks.length - 1);
+
+  const unitLabel = getUnitLabel(course.university, false);
+  const addBtn = document.getElementById('btnAddWeekInsideWorkspace');
+  if (addBtn) addBtn.textContent = `+ Añadir ${unitLabel}`;
+  const delBtn = document.getElementById('btnDeleteActiveWeek');
+  if (delBtn) delBtn.textContent = `Eliminar ${unitLabel}`;
+
+  document.getElementById('teacherInlineWeekForm')?.classList.toggle('hidden', !isStaffRole());
+  document.getElementById('btnDeleteActiveWeek')?.classList.toggle('hidden', !isStaffRole());
+
+  document.getElementById('classroomUniLogo').innerHTML = getUniLogoSvg(course.university, 36);
+  document.getElementById('sidebarCourseName').textContent = `${course.code} · ${course.name}`;
+  document.getElementById('sidebarTeacherInfo').textContent = `${course.university} · ${course.section || ''}`;
+  document.getElementById('sidebarWeekCountBadge').textContent = `${weeks.length}`;
+
+  const doneIds = db.completedWeeks[course.id] || [];
+  document.getElementById('weeksSidebarList').innerHTML = weeks.map((w, idx) => {
+    const act = idx === uiState.classroomWeekIdx;
+    const done = doneIds.includes(w.id);
+    return `
+      <button type="button" onclick="selectClassroomWeek(${idx})"
+        class="week-item-btn w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 ${act ? 'active' : ''}">
+        <div class="min-w-0">
+          <span class="block font-mono-tech text-xs font-bold ${act ? 'text-sky-200' : 'text-[#1d4ed8]'}">${esc(w.label)}</span>
+          <span class="block text-xs font-semibold truncate">${esc(w.title)}</span>
+        </div>
+        ${done ? '<i class="fa-solid fa-circle-check text-emerald-500 text-xs shrink-0"></i>' : ''}
+      </button>`;
+  }).join('');
+
+  const wk = weeks[uiState.classroomWeekIdx];
+  if (!wk) return;
+  pushMitagiRecent(course.id, uiState.classroomWeekIdx, `[${course.university}] ${course.code} • ${wk.label}`);
+
+  document.getElementById('activeWeekBadge').textContent = wk.label;
+  document.getElementById('activeWeekUniBadge').textContent = `${course.university} · ${course.section || ''}`;
+  document.getElementById('activeWeekTitle').textContent = wk.title;
+  document.getElementById('activeWeekSummary').textContent = wk.summary || 'Sin resumen.';
+  renderLatexInto(document.getElementById('activeWeekFormula'), wk.formula);
+
+  if (isStaffRole()) {
+    document.getElementById('ewLabel').value = wk.label || '';
+    document.getElementById('ewTitle').value = wk.title || '';
+    const sumEl = document.getElementById('ewSummary');
+    if (sumEl) sumEl.value = wk.summary || '';
+    document.getElementById('ewYoutube').value = wk.youtubeUrl || '';
+    document.getElementById('ewFormula').value = wk.formula || '';
+    previewInlineFormula();
+  }
+
+  const ytId = extractYoutubeEmbedId(wk.youtubeUrl);
+  document.getElementById('activeVideoContainer').innerHTML = ytId
+    ? `<iframe src="https://www.youtube.com/embed/${esc(ytId)}?rel=0" title="${esc(wk.title)}" allowfullscreen loading="lazy"></iframe>`
+    : `<div class="yt-placeholder flex flex-col items-center justify-center text-slate-300 p-6 text-center space-y-2">
+         <i class="fa-brands fa-youtube text-4xl text-red-500/80"></i>
+         <p class="text-xs font-semibold">Clase sin enlace YouTube todavía.</p>
+       </div>`;
+
+  const resList = Array.isArray(wk.resources) ? wk.resources : [];
+  const staff = isStaffRole();
+  const kindMeta = {
+    PDF: { cls: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'fa-file-pdf text-rose-600' },
+    'Teoría PDF': { cls: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'fa-file-pdf text-rose-600' },
+    PPTX: { cls: 'bg-amber-50 text-amber-800 border-amber-200', icon: 'fa-file-powerpoint text-amber-600' },
+    Drive: { cls: 'bg-blue-50 text-blue-800 border-blue-200', icon: 'fa-brands fa-google-drive text-blue-600' },
+    MEGA: { cls: 'bg-red-50 text-red-800 border-red-200', icon: 'fa-cloud-arrow-down text-red-600' },
+    Imagen: { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'fa-image text-emerald-600' }
+  };
+  document.getElementById('activeWeekMaterialsGrid').innerHTML = resList.map(r => {
+    const km = kindMeta[r.kind] || { cls: 'bg-slate-50 text-slate-800 border-slate-200', icon: 'fa-file-lines text-[#1d4ed8]' };
+    const iconCls = km.icon.startsWith('fa-brands') ? km.icon : `fa-solid ${km.icon}`;
+    return `
+    <div class="p-3.5 rounded-xl border ${km.cls} transition flex items-center justify-between gap-2">
+      <button type="button" onclick="openResourceItem('${esc(r.url || '')}', '${esc(r.title)}')" class="text-left flex items-center gap-2.5 min-w-0 flex-1">
+        <i class="${iconCls} text-lg shrink-0"></i>
+        <div class="min-w-0">
+          <span class="block text-[10px] font-bold uppercase tracking-wider opacity-85">${esc(r.kind || 'Material')}</span>
+          <span class="block text-xs font-bold text-slate-900 truncate">${esc(r.title)}</span>
+        </div>
+      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openResourceItem('${esc(r.url || '')}', '${esc(r.title)}')" class="text-xs text-slate-600 hover:text-slate-900 px-1" title="Abrir">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        </button>
+        ${staff ? `<button type="button" onclick="removeInlineWeekResource('${esc(r.id)}')" class="text-xs text-rose-700 hover:text-rose-900 font-bold px-1" title="Quitar">✕</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<p class="col-span-full text-xs text-slate-500">Sin materiales adjuntos.</p>';
+}
+
+function selectClassroomCourse(id, initialInnerTab = 'asistencia') {
+  uiState.classroomCourseId = id;
+  uiState.attCourseId = id;
+  uiState.gradeCourseId = id;
+  uiState.classroomWeekIdx = 0;
+  uiState.classroomSelected = true;
+  renderClassroomTab();
+  const idxMap = { asistencia: 0, notas: 1, temas: 2, config: 3 };
+  switchAulaInnerTab(initialInnerTab, idxMap[initialInnerTab] ?? 0);
+  triggerCardReveal('classroomWorkspaceView');
+}
+function backToClassroomPicker() {
+  uiState.classroomSelected = false;
+  renderClassroomTab();
+}
+function selectClassroomWeek(idx) { uiState.classroomWeekIdx = idx; renderClassroomTab(); triggerCardReveal('classroomDetailCol'); }
+let pendingCustomTemplateB64 = null;
+let pendingCustomTemplateName = '';
+
+function toggleCourseCreatorDrawer() {
+  document.getElementById('courseCreatorDrawer')?.classList.toggle('hidden');
+}
+
+function openCourseCreatorDrawer(editCourseId = '') {
+  if (!isStaffRole()) {
+    showMitagiToast('Acción reservada solo para docentes.');
+    return;
+  }
+  const drawer = document.getElementById('courseCreatorDrawer');
+  if (!drawer) return;
+  drawer.classList.remove('hidden');
+  const titleEl = document.getElementById('ncFormTitle');
+  const editInp = document.getElementById('ncEditId');
+  const existing = editCourseId ? normalizeCourseMetadata(db.courses.find(c => c.id === editCourseId)) : null;
+
+  if (editInp) editInp.value = existing ? existing.id : '';
+  if (titleEl) titleEl.textContent = existing ? `Editar Aula: ${existing.name}` : 'Crear Nueva Aula / Curso';
+
+  const uni = existing ? existing.university : (uiState.teacherUniTab || 'UNFV');
+  const def = DEFAULT_FACULTIES[uni] || DEFAULT_FACULTIES.UNFV;
+  document.getElementById('ncUni').value = uni;
+  document.getElementById('ncFacultad').value = existing ? existing.facultad : def.facultad;
+  document.getElementById('ncEscuela').value = existing ? existing.escuela : def.escuela;
+  document.getElementById('ncSemestre').value = existing ? existing.semestre : '2026-2';
+  document.getElementById('ncCode').value = existing ? existing.code : '';
+  document.getElementById('ncName').value = existing ? existing.name : '';
+  document.getElementById('ncSection').value = existing ? existing.section : 'A';
+  document.getElementById('ncCiclo').value = existing ? existing.ciclo : 'II';
+  const ncBaseEl = document.getElementById('ncBase');
+  if (ncBaseEl) ncBaseEl.value = existing ? (existing.base || 'Base 2025') : 'Base 2025';
+  document.getElementById('ncCreditos').value = existing ? existing.creditos : 4;
+  document.getElementById('ncHorario').value = existing ? existing.horario : '';
+  document.getElementById('ncAulaModalidad').value = existing ? existing.aulaModalidad : 'Presencial';
+  document.getElementById('ncFrecuencia').value = existing ? String(existing.frecuenciaSemanal) : '1';
+  document.getElementById('ncDropLowest').value = existing ? existing.eliminarPracticaBaja : 'NO';
+  document.getElementById('ncTardanzasFalta').value = existing ? existing.tardanzasPorFalta : 3;
+  document.getElementById('ncMaxInasist').value = existing ? Math.round((existing.maxInasistencia ?? 0.3) * 100) : 30;
+  document.getElementById('ncNotaMin').value = existing ? existing.notaMinAprob : 10.5;
+  document.getElementById('ncMinAplaz').value = existing ? existing.minAplazados : 7;
+  document.getElementById('ncPesoEP').value = existing ? Math.round((existing.pesos?.ep ?? 0.3) * 100) : 30;
+  document.getElementById('ncPesoEF').value = existing ? Math.round((existing.pesos?.ef ?? 0.3) * 100) : 30;
+  document.getElementById('ncPesoPP').value = existing ? Math.round((existing.pesos?.pp ?? 0.3) * 100) : 30;
+  document.getElementById('ncPesoPA').value = existing ? Math.round((existing.pesos?.pa ?? 0.1) * 100) : 10;
+
+  pendingCustomTemplateB64 = existing?.customTemplateB64 || null;
+  pendingCustomTemplateName = existing?.customTemplateName || '';
+  updateCustomTemplateStatusUI();
+  drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function updateCustomTemplateStatusUI() {
+  const st = document.getElementById('ncCustomTemplateStatus');
+  const btn = document.getElementById('ncClearCustomTemplateBtn');
+  if (st) st.textContent = pendingCustomTemplateB64 ? `Plantilla custom: ${pendingCustomTemplateName || 'archivo.xlsx'}` : 'Usando plantilla oficial UNFV';
+  if (btn) btn.classList.toggle('hidden', !pendingCustomTemplateB64);
+}
+
+function handleCustomTemplateUpload(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingCustomTemplateB64 = String(reader.result || '');
+    pendingCustomTemplateName = file.name;
+    updateCustomTemplateStatusUI();
+    showMitagiToast(`Plantilla personalizada "${file.name}" cargada.`);
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function clearCustomTemplate() {
+  pendingCustomTemplateB64 = null;
+  pendingCustomTemplateName = '';
+  updateCustomTemplateStatusUI();
+}
+
+function saveNewCourseFromDrawer() {
+  const editId = document.getElementById('ncEditId')?.value || '';
+  const university = document.getElementById('ncUni').value;
+  const facultad = document.getElementById('ncFacultad').value.trim();
+  const escuela = document.getElementById('ncEscuela').value.trim();
+  const semestre = document.getElementById('ncSemestre').value.trim() || '2026-2';
+  const code = document.getElementById('ncCode').value.trim().toUpperCase();
+  const name = document.getElementById('ncName').value.trim();
+  const section = document.getElementById('ncSection').value.trim() || 'A';
+  const ciclo = document.getElementById('ncCiclo').value.trim() || 'II';
+  const base = document.getElementById('ncBase')?.value.trim() || 'Base 2025';
+  const creditos = Number(document.getElementById('ncCreditos').value || 4);
+  const horario = document.getElementById('ncHorario').value.trim() || 'Por definir';
+  const aulaModalidad = document.getElementById('ncAulaModalidad').value.trim() || 'Presencial';
+  const frecuenciaSemanal = Number(document.getElementById('ncFrecuencia').value) === 2 ? 2 : 1;
+  const eliminarPracticaBaja = document.getElementById('ncDropLowest').value === 'SI' ? 'SI' : 'NO';
+  const tardanzasPorFalta = Number(document.getElementById('ncTardanzasFalta').value || 3);
+  const maxInasistencia = Number(document.getElementById('ncMaxInasist').value || 30) / 100;
+  const notaMinAprob = Number(document.getElementById('ncNotaMin').value || 10.5);
+  const minAplazados = Number(document.getElementById('ncMinAplaz').value || 7);
+  const pesos = {
+    ep: Number(document.getElementById('ncPesoEP').value || 30) / 100,
+    ef: Number(document.getElementById('ncPesoEF').value || 30) / 100,
+    pp: Number(document.getElementById('ncPesoPP').value || 30) / 100,
+    pa: Number(document.getElementById('ncPesoPA').value || 10) / 100
+  };
+  if (!code || !name || !facultad || !escuela) {
+    showMitagiToast('Completa Universidad, Facultad, Escuela, Código y Asignatura.');
+    return;
+  }
+
+  const unitPrefix = university === 'UNFV' ? 'Semana' : 'Tema';
+  if (editId) {
+    const existing = db.courses.find(c => c.id === editId);
+    if (existing) {
+      Object.assign(existing, {
+        university, facultad, escuela, semestre, code, name, section, ciclo, creditos,
+        horario, aulaModalidad, frecuenciaSemanal, eliminarPracticaBaja, tardanzasPorFalta,
+        maxInasistencia, notaMinAprob, minAplazados, pesos,
+        customTemplateB64: pendingCustomTemplateB64,
+        customTemplateName: pendingCustomTemplateName
+      });
+      saveAcademyState();
+      toggleCourseCreatorDrawer();
+      renderAuthenticatedShell();
+      showMitagiToast(`Aula "${name}" actualizada.`);
+      return;
+    }
+  }
+
+  const newId = makeId('crs');
+  db.courses.push(normalizeCourseMetadata({
+    id: newId,
+    university,
+    facultad,
+    escuela,
+    semestre,
+    code,
+    section,
+    ciclo,
+    creditos,
+    horario,
+    aulaModalidad,
+    frecuenciaSemanal,
+    eliminarPracticaBaja,
+    tardanzasPorFalta,
+    maxInasistencia,
+    notaMinAprob,
+    minAplazados,
+    pesos,
+    customTemplateB64: pendingCustomTemplateB64,
+    customTemplateName: pendingCustomTemplateName,
+    name,
+    teacher: CONFIG.docentePrincipal,
+    scheduleSlots: [],
+    weekPrefix: unitPrefix,
+    evalSystem: university === 'UCV' ? 'ucv' : 'standard',
+    ucvColumns: university === 'UCV' ? defaultUcvColumns() : undefined,
+    passingGrade: notaMinAprob,
+    practices: defaultPractices(),
+    description: `${name} — ${facultad} (${escuela}).`,
+    exams: [],
+    weeks: Array.from({ length: 16 }, (_, i) => ({
+      id: makeId(`wk${i + 1}`), weekNumber: i + 1, label: `${unitPrefix} ${i + 1}`,
+      title: university === 'UNFV' ? `Tema de Semana ${i + 1}` : `Tema ${i + 1}`,
+      summary: 'Sesión universitaria.', formula: '', youtubeUrl: '', resources: [], status: 'published'
+    }))
+  }));
+  saveAcademyState();
+  toggleCourseCreatorDrawer();
+  uiState.teacherUniTab = university;
+  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(university);
+  uiState.classroomCourseId = newId;
+  uiState.classroomWeekIdx = 0;
+  renderAuthenticatedShell();
+  showMitagiToast(`Aula ${code} (${university}) creada.`);
+}
+
+function duplicateCourse(courseId) {
+  const src = db.courses.find(c => c.id === courseId);
+  if (!src) return;
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = makeId('crs');
+  copy.section = `${copy.section || 'A'} (Copia)`;
+  db.courses.push(normalizeCourseMetadata(copy));
+  saveAcademyState();
+  renderAuthenticatedShell();
+  showMitagiToast(`Aula "${src.name}" duplicada.`);
+}
+
+function deleteCourse(courseId) {
+  const src = db.courses.find(c => c.id === courseId);
+  if (!src) return;
+  if (!confirm(`¿Eliminar el aula "${src.name} (${src.section})"?`)) return;
+  db.courses = db.courses.filter(c => c.id !== courseId);
+  if (uiState.classroomCourseId === courseId) uiState.classroomCourseId = db.courses[0]?.id || '';
+  if (uiState.gradeCourseId === courseId) uiState.gradeCourseId = db.courses[0]?.id || '';
+  if (uiState.attCourseId === courseId) uiState.attCourseId = db.courses[0]?.id || '';
+  saveAcademyState();
+  renderAuthenticatedShell();
+  showMitagiToast(`Aula "${src.name}" eliminada.`);
+}
+
+function addCustomWeekToActiveCourse() {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  if (!c) return;
+  const n = c.weeks.length + 1;
+  const prefix = c.university === 'UNFV' ? 'Semana' : (c.weekPrefix || 'Tema');
+  c.weeks.push({ id: makeId(`wk${n}`), weekNumber: n, label: `${prefix} ${n}`, title: `${getUnitLabel(c.university, false)} ${n}`, summary: 'Contenido de sesión.', formula: '', youtubeUrl: '', resources: [], status: 'published' });
+  uiState.classroomWeekIdx = c.weeks.length - 1;
+  saveAcademyState();
+  renderClassroomTab();
+  showMitagiToast(`${getUnitLabel(c.university, false)} añadido.`);
+}
+
+function previewInlineFormula() {
+  const inp = document.getElementById('ewFormula');
+  const box = document.getElementById('ewFormulaPreview');
+  if (inp && box) renderLatexInto(box, inp.value);
+}
+
+function saveInlineWeekEdit() {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const wk = c?.weeks?.[uiState.classroomWeekIdx];
+  if (!wk) return;
+  wk.label = document.getElementById('ewLabel').value.trim() || wk.label;
+  wk.title = document.getElementById('ewTitle').value.trim() || wk.title;
+  const sumEl = document.getElementById('ewSummary');
+  if (sumEl) wk.summary = sumEl.value.trim() || wk.summary;
+  wk.youtubeUrl = document.getElementById('ewYoutube').value.trim();
+  wk.formula = document.getElementById('ewFormula').value.trim();
+  saveAcademyState();
+  renderClassroomTab();
+  showMitagiToast(`${getUnitLabel(c.university, false)} actualizado.`);
+}
+
+function handleInlineMaterialUpload(e) {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const wk = c?.weeks?.[uiState.classroomWeekIdx];
+  if (!wk) return;
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  files.forEach(file => {
+    const n = (file.name || '').toLowerCase();
+    const kind = n.endsWith('.pdf') ? 'PDF'
+      : (n.endsWith('.ppt') || n.endsWith('.pptx')) ? 'PPTX'
+      : /\.(png|jpg|jpeg|webp)$/i.test(n) ? 'Imagen' : 'Documento';
+    const blobUrl = URL.createObjectURL(file);
+    wk.resources.push({ id: makeId('res'), kind, title: file.name, url: blobUrl });
+  });
+  e.target.value = '';
+  saveAcademyState();
+  renderClassroomTab();
+  showMitagiToast(`${files.length} archivo(s) adjuntado(s) al tema.`);
+}
+
+function addInlineLinkResource() {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const wk = c?.weeks?.[uiState.classroomWeekIdx];
+  if (!wk) return;
+  const kind = document.getElementById('ewResKind')?.value || 'PDF';
+  const titleEl = document.getElementById('ewResTitle');
+  const urlEl = document.getElementById('ewResUrl');
+  const title = titleEl?.value.trim();
+  const url = urlEl?.value.trim() || '';
+  if (!title) { showMitagiToast('Escribe un nombre para el material.'); return; }
+  wk.resources.push({ id: makeId('res'), kind, title, url });
+  if (titleEl) titleEl.value = '';
+  if (urlEl) urlEl.value = '';
+  saveAcademyState();
+  renderClassroomTab();
+  showMitagiToast('Material agregado al tema.');
+}
+
+function removeInlineWeekResource(resId) {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const wk = c?.weeks?.[uiState.classroomWeekIdx];
+  if (!wk) return;
+  wk.resources = (wk.resources || []).filter(r => r.id !== resId);
+  saveAcademyState();
+  renderClassroomTab();
+}
+
+function addInlineWeekResource() {
+  document.getElementById('ewResTitle')?.focus();
+}
+
+function deleteActiveWeek() {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  if (!c || c.weeks.length <= 1) return;
+  c.weeks.splice(uiState.classroomWeekIdx, 1);
+  uiState.classroomWeekIdx = Math.max(0, uiState.classroomWeekIdx - 1);
+  saveAcademyState();
+  renderClassroomTab();
+}
+
+function toggleCurrentWeekCompleted() {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const wk = c?.weeks?.[uiState.classroomWeekIdx];
+  if (!c || !wk) return;
+  const list = db.completedWeeks[c.id] || [];
+  db.completedWeeks[c.id] = list.includes(wk.id) ? list.filter(x => x !== wk.id) : [...list, wk.id];
+  saveAcademyState();
+  renderClassroomTab();
+}
+
+function openResourceItem(url, title) {
+  if (url) { window.open(url, '_blank', 'noopener'); return; }
+  showMitagiToast(`"${title}" aún no tiene enlace asignado.`);
+}
+
+// ==================== TAB 3: HORARIOS SEMANALES ====================
+function setScheduleViewMode(mode) {
+  uiState.scheduleViewMode = mode === 'calendar' ? 'calendar' : 'cards';
+  document.getElementById('btnSchModeCards')?.classList.toggle('bg-[#0a1628]', uiState.scheduleViewMode === 'cards');
+  document.getElementById('btnSchModeCards')?.classList.toggle('text-white', uiState.scheduleViewMode === 'cards');
+  document.getElementById('btnSchModeCards')?.classList.toggle('bg-slate-100', uiState.scheduleViewMode !== 'cards');
+  document.getElementById('btnSchModeCal')?.classList.toggle('bg-[#0a1628]', uiState.scheduleViewMode === 'calendar');
+  document.getElementById('btnSchModeCal')?.classList.toggle('text-white', uiState.scheduleViewMode === 'calendar');
+  document.getElementById('btnSchModeCal')?.classList.toggle('bg-slate-100', uiState.scheduleViewMode !== 'calendar');
+  renderScheduleTab();
+}
+
+function renderScheduleTab() {
+  document.getElementById('btnToggleScheduleForm')?.classList.toggle('hidden', !isStaffRole());
+  const cSel = document.getElementById('schCourseSelect');
+  if (cSel && !cSel.value && db.courses[0]) cSel.value = db.courses[0].id;
+  if (typeof createGlassDropdown === 'function') {
+    createGlassDropdown('schCourseDropdown', {
+      searchable: true,
+      value: cSel?.value || db.courses[0]?.id || '',
+      options: db.courses.map(c => ({
+        value: c.id,
+        label: `${c.code} — ${c.name}`,
+        badge: c.university,
+        badgeClass: (UNIVERSITIES[c.university] || UNIVERSITIES.UNFV).badgeClass
+      })),
+      onChange: (val) => { if (cSel) cSel.value = val; }
+    });
+    const tSel = document.getElementById('schTypeSelect');
+    createGlassDropdown('schTypeDropdown', {
+      value: tSel?.value || 'Teoría',
+      options: ['Teoría', 'Práctica', 'Laboratorio', 'Asesoría'].map(k => ({ value: k, label: k })),
+      onChange: (val) => { if (tSel) tSel.value = val; }
+    });
+  }
+
+  const courses = getFilteredCourses();
+  const board = document.getElementById('scheduleGridBoard');
+  if (!board) return;
+
+  if (uiState.scheduleViewMode === 'calendar' && typeof renderScheduleCalendarGrid === 'function') {
+    board.className = 'block';
+    board.innerHTML = renderScheduleCalendarGrid(courses);
+    return;
+  }
+  board.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
+  const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+  board.innerHTML = days.map((day, dIdx) => {
+    const items = [];
+    courses.forEach(c => {
+      (c.scheduleSlots || []).forEach(sl => {
+        if (sl.day === day) items.push({ course: c, slot: sl });
+      });
+    });
+    items.sort((a, b) => (a.slot.start || '').localeCompare(b.slot.start || ''));
+
+    return `
+      <div class="stagger-item mitagi-card p-5 space-y-3" style="--stagger-i:${dIdx}">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+          <h3 class="font-display font-bold text-base text-slate-900">${day}</h3>
+          <span class="font-mono-tech text-xs text-slate-500">${items.length} clase(s)</span>
+        </div>
+        <div class="space-y-2.5">
+          ${items.map(({ course, slot }) => {
+            const u = UNIVERSITIES[course.university] || UNIVERSITIES.UNMSM;
+            return `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded text-xs font-bold ${u.badgeClass}">${esc(course.university)}</span>
+                  <span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 text-[11px] font-semibold">${esc(slot.kind || 'Teoría')}</span>
+                  <span class="font-mono-tech text-xs font-bold text-slate-800">${esc(slot.start)} – ${esc(slot.end)}</span>
+                </div>
+                <p class="font-bold text-xs text-slate-900">${esc(course.code)} · ${esc(course.name)}</p>
+                <div class="flex items-center justify-between text-xs text-slate-600">
+                  <span>${esc(slot.room)}</span>
+                  ${isStaffRole() ? `<button type="button" onclick="removeScheduleSlot('${esc(course.id)}', '${esc(slot.id)}')" class="text-rose-600 font-bold">✕</button>` : ''}
+                </div>
+              </div>`;
+          }).join('') || '<p class="text-xs text-slate-500 py-2">Sin clases programadas.</p>'}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleScheduleSlotForm() { document.getElementById('scheduleSlotForm')?.classList.toggle('hidden'); }
+
+function addScheduleSlot() {
+  const cId = document.getElementById('schCourseSelect').value;
+  const kind = document.getElementById('schTypeSelect')?.value || 'Teoría';
+  const days = Array.from(document.querySelectorAll('input[name="schDays"]:checked')).map(el => el.value);
+  const start = document.getElementById('schStartInput').value;
+  const end = document.getElementById('schEndInput').value;
+  const room = document.getElementById('schRoomInput').value.trim();
+  const c = db.courses.find(x => x.id === cId);
+  if (!c || !room) return;
+  if (!days.length) {
+    showMitagiToast('Selecciona al menos un día de la semana.');
+    return;
+  }
+
+  let hasConflict = false;
+  if (!c.scheduleSlots) c.scheduleSlots = [];
+  days.forEach(day => {
+    const conflict = db.courses.some(other =>
+      (other.scheduleSlots || []).some(s => s.day === day && !(end <= s.start || start >= s.end))
+    );
+    if (conflict) hasConflict = true;
+    c.scheduleSlots.push({ id: makeId('sl'), day, kind, start, end, room });
+  });
+
+  if (hasConflict) showMitagiToast('Aviso: cruce de horario detectado con otra cátedra.');
+  else showMitagiToast(`${days.length} bloque(s) de horario guardados (${kind}).`);
+
+  saveAcademyState();
+  toggleScheduleSlotForm();
+  renderScheduleTab();
+}
+
+function removeScheduleSlot(courseId, slotId) {
+  const c = db.courses.find(x => x.id === courseId);
+  if (!c) return;
+  c.scheduleSlots = (c.scheduleSlots || []).filter(s => s.id !== slotId);
+  saveAcademyState();
+  renderScheduleTab();
+}
+
+// ==================== TAB 4: SISTEMA DE NOTAS (40/30/30 + SUSTITUTORIO) ====================
+function renderGradesTab() {
+  const staff = isStaffRole();
+  document.getElementById('teacherGradesPanel')?.classList.toggle('hidden', !staff);
+  document.getElementById('studentGradesPanel')?.classList.toggle('hidden', staff);
+  if (staff) renderTeacherGradesPanel();
+  else renderStudentGradesBoleta();
+}
+
+function renderTeacherGradesPanel() {
+  const courses = getFilteredCourses();
+  if (!courses.length) return;
+  if (!courses.some(c => c.id === uiState.gradeCourseId)) uiState.gradeCourseId = courses[0].id;
+
+  const picker = document.getElementById('gradePickerView');
+  const workspace = document.getElementById('gradeWorkspaceView');
+  if (!uiState.gradeSelected) {
+    picker?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    renderGroupedCourseCards('gradeGroupedCards', 'selectGradeCourseCard', 'grades');
+    return;
+  }
+
+  picker?.classList.add('hidden');
+  workspace?.classList.remove('hidden');
+
+  const course = courses.find(c => c.id === uiState.gradeCourseId);
+  const titleEl = document.getElementById('gradeActiveCourseTitle');
+  if (titleEl && course) titleEl.textContent = `[${course.university}] ${course.code} — ${course.name}`;
+  const isUcv = course?.evalSystem === 'ucv' || course?.university === 'UCV';
+  document.getElementById('stdGradeActions')?.classList.toggle('hidden', isUcv);
+  document.getElementById('ucvGradeActions')?.classList.toggle('hidden', !isUcv);
+
+  const roster = getCourseRosterStudents(course.id);
+  let sumAvg = 0, gradedCnt = 0, passedCnt = 0, sustCnt = 0;
+
+  if (isUcv) {
+    if (!Array.isArray(course.ucvColumns) || !course.ucvColumns.length) {
+      course.ucvColumns = defaultUcvColumns();
+    }
+    const cols = course.ucvColumns;
+    document.getElementById('gradeTableHead').innerHTML = `
+      <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
+        <th class="py-2.5 px-3">#</th>
+        <th class="py-2.5 px-3">Estudiante</th>
+        ${cols.map(col => `<th class="py-2.5 px-2 text-center">${esc(col.label)}</th>`).join('')}
+        <th class="py-2.5 px-3 text-center">Prom. Final</th>
+        <th class="py-2.5 px-3 text-center">Estado</th>
+      </tr>`;
+
+    document.getElementById('gradeTableBody').innerHTML = roster.map((stu, i) => {
+      const entry = ((db.grades[course.id] || {})[stu.id]) || { ucvScores: {}, note: '' };
+      const sum = computeUniversityGrade(course, stu.id);
+      if (sum.average !== null) { sumAvg += sum.average; gradedCnt++; if (sum.status === 'Aprobado') passedCnt++; }
+      const badge = sum.status === 'Aprobado' ? 'bg-emerald-100 text-emerald-800'
+        : sum.status === 'En riesgo' ? 'bg-amber-100 text-amber-800'
+        : sum.status === 'Desaprobado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+
+      return `
+        <tr>
+          <td class="py-2 px-3 font-mono-tech text-slate-500">${i + 1}</td>
+          <td class="py-2 px-3 font-bold">${esc(stu.name)}<span class="block text-xs font-normal text-slate-500">${esc(stu.code)}</span></td>
+          ${cols.map(col => `
+            <td class="py-1.5 px-1.5 text-center">
+              <input type="number" min="0" max="20" step="0.5" value="${entry.ucvScores?.[col.key] ?? ''}"
+                onchange="setUcvScore('${esc(stu.id)}', '${esc(col.key)}', this.value)"
+                class="w-16 rounded-lg border border-slate-300 px-1.5 py-1 text-xs font-mono text-center">
+            </td>`).join('')}
+          <td class="py-2 px-3 text-center font-mono-tech font-bold text-sm">${sum.average ?? '—'}</td>
+          <td class="py-2 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(sum.status)}</span></td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="12" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+
+    document.getElementById('gradeCourseKpis').innerHTML = `
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-xs text-slate-600">Alumnos UCV</span><strong class="font-mono-tech text-lg">${roster.length}</strong></div>
+      <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><span class="block text-xs text-blue-800">Promedio Salón</span><strong class="font-mono-tech text-lg text-blue-900">${gradedCnt ? (sumAvg / gradedCnt).toFixed(2) : '—'}</strong></div>
+      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-xs text-emerald-800">Aprobados</span><strong class="font-mono-tech text-lg text-emerald-900">${passedCnt} (${gradedCnt ? Math.round((passedCnt / gradedCnt) * 100) : 0}%)</strong></div>
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Evaluaciones</span><strong class="font-mono-tech text-lg text-amber-900">${cols.length} columnas</strong></div>
+    `;
+    return;
+  }
+
+  const practices = course.practices || defaultPractices();
+  const minAp = Number(course.notaMinAprob ?? 10.5);
+  const gradeColorCls = (val) => (val === null || val === undefined || val === '' || Number.isNaN(Number(val)))
+    ? '' : (Number(val) >= minAp ? 'grade-pass' : 'grade-fail');
+
+  document.getElementById('gradeTableHead').innerHTML = `
+    <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
+      <th class="py-2.5 px-3">#</th>
+      <th class="py-2.5 px-3 sticky-stu-col">Estudiante</th>
+      ${practices.map(p => p.kind === 'expo'
+        ? `<th class="py-2.5 px-2 text-center bg-[#c2410c]/90">
+             <span>${esc(p.name)}</span>
+             <button type="button" onclick="openExpoRubricPanel('${esc(p.id)}')" class="block mx-auto mt-0.5 px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 text-[10px] font-bold">Rúbrica C1–C7</button>
+           </th>`
+        : `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
+      <th class="py-2.5 px-2 text-center bg-blue-950">Prom. Práct.</th>
+      <th class="py-2.5 px-2 text-center">PA</th>
+      <th class="py-2.5 px-2 text-center">EP</th>
+      <th class="py-2.5 px-2 text-center">EF</th>
+      <th class="py-2.5 px-2 text-center bg-amber-950">Susti</th>
+      <th class="py-2.5 px-2 text-center">Promedio</th>
+      <th class="py-2.5 px-2 text-center">Aplaz.</th>
+      <th class="py-2.5 px-2 text-center bg-slate-800">Nota Final</th>
+      <th class="py-2.5 px-2 text-center">En Letras</th>
+      <th class="py-2.5 px-3 text-center">Condición</th>
+    </tr>`;
+
+  document.getElementById('gradeTableBody').innerHTML = roster.map((stu, i) => {
+    const entry = ((db.grades[course.id] || {})[stu.id]) || { practices: {}, pa: '', ep: '', ef: '', sust: '', aplazados: '', note: '' };
+    const sum = computeUniversityGrade(course, stu.id);
+    if (sum.average !== null) { sumAvg += sum.average; gradedCnt++; if (sum.status === 'APROBADO') passedCnt++; }
+    if (sum.sustReplaced) sustCnt++;
+
+    const badge = sum.status === 'APROBADO' ? 'bg-emerald-100 text-emerald-800'
+      : sum.status === 'INHABILITADO' ? 'bg-rose-200 text-rose-900'
+      : sum.status === 'DESAPROBADO' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+
+    const flash = uiState.lastSustStudentId === stu.id && sum.sustReplaced ? 'subst-flash' : '';
+    const epTag = sum.sustReplaced === 'ep' ? `<span class="block text-[10px] font-bold text-emerald-700">→ ${sum.epEff}</span>` : '';
+    const efTag = sum.sustReplaced === 'ef' ? `<span class="block text-[10px] font-bold text-emerald-700">→ ${sum.efEff}</span>` : '';
+
+    return `
+      <tr>
+        <td class="py-2 px-3 font-mono-tech text-slate-500">${i + 1}</td>
+        <td class="py-2 px-3 font-bold">${esc(stu.name)}<span class="block text-xs font-normal text-slate-500">${esc(stu.code)}</span></td>
+        ${practices.map(p => `
+          <td class="py-1.5 px-1 text-center">
+            <input type="number" min="0" max="20" step="0.5" value="${entry.practices?.[p.id] ?? ''}"
+              onchange="setPracticeScore('${esc(stu.id)}', '${esc(p.id)}', this.value)"
+              class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gradeColorCls(entry.practices?.[p.id])}">
+          </td>`).join('')}
+        <td class="py-2 px-2 text-center font-mono-tech bg-blue-50/60 ${gradeColorCls(sum.pp)}">${sum.pp ?? '—'}</td>
+        <td class="py-1.5 px-1 text-center">
+          <input type="number" min="0" max="20" step="0.5" value="${entry.pa ?? ''}"
+            onchange="setExamScore('${esc(stu.id)}', 'pa', this.value)"
+            class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gradeColorCls(entry.pa)}">
+        </td>
+        <td class="py-1.5 px-1 text-center">
+          <input type="number" min="0" max="20" step="0.5" value="${entry.ep ?? ''}"
+            onchange="setExamScore('${esc(stu.id)}', 'ep', this.value)"
+            class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${sum.sustReplaced === 'ep' ? 'line-through text-slate-400' : gradeColorCls(entry.ep)}">
+          ${epTag}
+        </td>
+        <td class="py-1.5 px-1 text-center">
+          <input type="number" min="0" max="20" step="0.5" value="${entry.ef ?? ''}"
+            onchange="setExamScore('${esc(stu.id)}', 'ef', this.value)"
+            class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${sum.sustReplaced === 'ef' ? 'line-through text-slate-400' : gradeColorCls(entry.ef)}">
+          ${efTag}
+        </td>
+        <td class="py-1.5 px-1 text-center bg-amber-50/50">
+          <input type="number" min="0" max="20" step="0.5" value="${entry.sust ?? ''}" placeholder="—"
+            onchange="setExamScore('${esc(stu.id)}', 'sust', this.value)"
+            class="w-12 rounded-lg border border-amber-300 px-1 py-1 text-xs font-mono text-center font-bold ${gradeColorCls(entry.sust)}">
+          ${sum.sustReplaced ? `<span class="block text-[10px] font-bold text-amber-800 ${flash}">Reempl. ${sum.sustReplaced.toUpperCase()}</span>` : ''}
+        </td>
+        <td class="py-2 px-2 text-center font-mono-tech font-bold ${gradeColorCls(sum.average)}">${sum.average ?? '—'}</td>
+        <td class="py-1.5 px-1 text-center">
+          <input type="number" min="0" max="20" step="0.5" value="${entry.aplazados ?? ''}" placeholder="—"
+            onchange="setExamScore('${esc(stu.id)}', 'aplazados', this.value)"
+            class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gradeColorCls(entry.aplazados)}">
+        </td>
+        <td class="py-2 px-2 text-center font-mono-tech font-bold text-sm bg-slate-50 ${flash} ${gradeColorCls(sum.notaFinal)}">${sum.notaFinal ?? '—'}</td>
+        <td class="py-2 px-2 text-center text-[11px] font-semibold text-slate-700">${esc(sum.enLetras || '—')}</td>
+        <td class="py-2 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(sum.status)}</span></td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="16" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+
+  document.getElementById('gradeCourseKpis').innerHTML = `
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-xs text-slate-600">Alumnos</span><strong class="font-mono-tech text-lg">${roster.length}</strong></div>
+    <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><span class="block text-xs text-blue-800">Promedio Salón</span><strong class="font-mono-tech text-lg text-blue-900">${gradedCnt ? (sumAvg / gradedCnt).toFixed(2) : '—'}</strong></div>
+    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-xs text-emerald-800">Aprobados</span><strong class="font-mono-tech text-lg text-emerald-900">${passedCnt} (${gradedCnt ? Math.round((passedCnt / gradedCnt) * 100) : 0}%)</strong></div>
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Con Sustitutorio</span><strong class="font-mono-tech text-lg text-amber-900">${sustCnt}</strong></div>
+  `;
+  document.getElementById('btnExportGradeUnfv')?.classList.toggle('hidden', !(isStaffRole() && course.university === 'UNFV'));
+  document.getElementById('btnAddExpoPractice')?.classList.toggle('hidden', !(isStaffRole() && course.university === 'UNFV'));
+  if (course.university === 'UNFV' && !uiState.activeExpoPracticeId) {
+    const firstExpo = (course.practices || []).find(p => p.kind === 'expo');
+    if (firstExpo) uiState.activeExpoPracticeId = firstExpo.id;
+  }
+  if (typeof renderExpoRubricPanel === 'function') renderExpoRubricPanel();
+  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(course.university);
+  document.getElementById('btnAulaAddExpoPractice')?.classList.toggle('hidden', c.university !== 'UNFV');
+  if (c.university === 'UNFV') {
+    if (!uiState.activeExpoPracticeId) {
+      const firstExpo = (c.practices || []).find(p => p.kind === 'expo');
+      if (firstExpo) uiState.activeExpoPracticeId = firstExpo.id;
+    }
+    if (typeof renderExpoRubricPanel === 'function') renderExpoRubricPanel();
+  } else {
+    document.getElementById('aulaExpoRubricPanel')?.classList.add('hidden');
+  }
+  safeIcons();
+}
+
+function selectGradeCourseCard(id) {
+  uiState.gradeCourseId = id;
+  uiState.gradeSelected = true;
+  renderTeacherGradesPanel();
+  triggerCardReveal('gradeWorkspaceView');
+}
+function backToGradePicker() {
+  uiState.gradeSelected = false;
+  renderTeacherGradesPanel();
+}
+function onGradeCourseChange(id) { uiState.gradeCourseId = id; renderTeacherGradesPanel(); }
+
+function ensureGradeEntry(cId, stuId) {
+  if (!db.grades[cId]) db.grades[cId] = {};
+  if (!db.grades[cId][stuId]) db.grades[cId][stuId] = { practices: {}, ep: null, ef: null, sust: null, note: '' };
+  return db.grades[cId][stuId];
+}
+
+function setPracticeScore(stuId, pId, val) {
+  const entry = ensureGradeEntry(uiState.gradeCourseId, stuId);
+  if (val === '') delete entry.practices[pId];
+  else entry.practices[pId] = Math.max(0, Math.min(20, Number(val)));
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
+function setExamScore(stuId, field, val) {
+  const entry = ensureGradeEntry(uiState.gradeCourseId, stuId);
+  entry[field] = val === '' ? null : Math.max(0, Math.min(20, Number(val)));
+  uiState.lastSustStudentId = field === 'sust' ? stuId : null;
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
+function addPracticeColumn() {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c) return;
+  if (!c.practices) c.practices = defaultPractices();
+  const n = c.practices.length + 1;
+  c.practices.push({ id: `pc${n}`, name: `PC ${n}` });
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
+function removePracticeColumn() {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c || !c.practices || c.practices.length <= 1) return;
+  c.practices.pop();
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
+function setUcvScore(stuId, colKey, val) {
+  const entry = ensureGradeEntry(uiState.gradeCourseId, stuId);
+  if (!entry.ucvScores) entry.ucvScores = {};
+  if (val === '') delete entry.ucvScores[colKey];
+  else entry.ucvScores[colKey] = Math.max(0, Math.min(20, Number(val)));
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
+function addUcvColumn() {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c) return;
+  if (!Array.isArray(c.ucvColumns)) c.ucvColumns = defaultUcvColumns();
+  const nextNum = c.ucvColumns.length + 1;
+  const label = prompt('Nombre de la nueva evaluación UCV (ej. T4, PC2, Exposición):', `T${nextNum - 2}`);
+  if (!label || !label.trim()) return;
+  c.ucvColumns.push({ key: makeId('ucv'), label: label.trim() });
+  saveAcademyState();
+  renderTeacherGradesPanel();
+  showMitagiToast(`Evaluación "${label.trim()}" añadida.`);
+}
+
+function renameUcvColumn() {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c || !Array.isArray(c.ucvColumns) || !c.ucvColumns.length) return;
+  const listStr = c.ucvColumns.map((col, idx) => `${idx + 1}. ${col.label}`).join('\n');
+  const idxStr = prompt(`¿Qué número de columna deseas renombrar?\n${listStr}`, String(c.ucvColumns.length));
+  const idx = Number(idxStr) - 1;
+  if (Number.isNaN(idx) || idx < 0 || idx >= c.ucvColumns.length) return;
+  const newName = prompt('Nuevo nombre para la columna:', c.ucvColumns[idx].label);
+  if (!newName || !newName.trim()) return;
+  c.ucvColumns[idx].label = newName.trim();
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
+function removeUcvColumn() {
+  const c = db.courses.find(x => x.id === uiState.gradeCourseId);
+  if (!c || !Array.isArray(c.ucvColumns) || c.ucvColumns.length <= 1) return;
+  c.ucvColumns.pop();
+  saveAcademyState();
+  renderTeacherGradesPanel();
+}
+
+function renderStudentGradesBoleta() {
+  const box = document.getElementById('studentGradesBoleta');
+  const stu = db.students.find(s => s.id === uiState.session?.studentId) || db.students[0];
+  if (!box || !stu) return;
+  const enrolled = db.courses.filter(c => (stu.courses || []).includes(c.id));
+
+  box.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-slate-900">
+      <div class="flex items-center gap-3">
+        ${getUniLogoSvg(stu.uni, 48)}
+        <div>
+          <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(UNIVERSITIES[stu.uni]?.fullName || stu.uni)}</span>
+          <h3 class="font-display text-xl font-bold text-slate-900">${esc(stu.name)}</h3>
+          <p class="text-xs text-slate-600">Código: ${esc(stu.code)} · Docente: ${esc(CONFIG.docentePrincipal)}</p>
+        </div>
+      </div>
+      <span class="font-mono-tech text-xs text-slate-600">${stu.uni === 'UCV' ? 'Evaluación UCV (PC · Examen · T1–T3)' : '40% PP + 30% EP + 30% EF'}</span>
+    </div>
+    ${enrolled.map(c => {
+      const sum = computeUniversityGrade(c, stu.id);
+      const badge = sum.status === 'Aprobado' ? 'bg-emerald-100 text-emerald-800'
+        : sum.status === 'En riesgo' ? 'bg-amber-100 text-amber-800'
+        : sum.status === 'Desaprobado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+
+      const detailGrid = sum.evalSystem === 'ucv'
+        ? `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+            ${(c.ucvColumns || defaultUcvColumns()).map(col => `
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="block text-slate-600">${esc(col.label)}</span>
+                <strong class="font-mono-tech text-base">${sum.ucvScores?.[col.key] ?? '—'}</strong>
+              </div>`).join('')}
+          </div>`
+        : `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Prácticas (40%)</span><strong class="font-mono-tech text-base">${sum.pp ?? '—'}</strong></div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Parcial (30%)</span><strong class="font-mono-tech text-base">${sum.epEff ?? '—'}</strong>${sum.sustReplaced === 'ep' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Final (30%)</span><strong class="font-mono-tech text-base">${sum.efEff ?? '—'}</strong>${sum.sustReplaced === 'ef' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
+            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200"><span class="block text-amber-800">Sustitutorio</span><strong class="font-mono-tech text-base">${sum.sust ?? '—'}</strong></div>
+          </div>`;
+
+      return `
+        <div class="p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(c.code)}</span><h4 class="font-display font-bold text-base">${esc(c.name)}</h4></div>
+            <div class="flex items-center gap-2">
+              <strong class="font-mono-tech text-xl">${sum.average ?? '—'}</strong>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(sum.status)}</span>
+            </div>
+          </div>
+          ${detailGrid}
+        </div>`;
+    }).join('')}`;
+}
+
+// ==================== TAB 5: ASISTENCIA + EXCEL + REPORTE ====================
+function renderAttendanceTab() {
+  const staff = isStaffRole();
+  document.getElementById('teacherAttendancePanel')?.classList.toggle('hidden', !staff);
+  document.getElementById('studentAttendancePanel')?.classList.toggle('hidden', staff);
+  if (staff) renderTeacherAttendancePanel();
+  else renderStudentAttendancePanel();
+}
+
+function renderTeacherAttendancePanel() {
+  const courses = getFilteredCourses();
+  const wSel = document.getElementById('attWeekSelect');
+  if (!wSel || !courses.length) return;
+  if (!courses.some(c => c.id === uiState.attCourseId)) uiState.attCourseId = courses[0].id;
+
+  const picker = document.getElementById('attPickerView');
+  const workspace = document.getElementById('attWorkspaceView');
+  if (!uiState.attSelected) {
+    picker?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    renderGroupedCourseCards('attGroupedCards', 'selectAttCourseCard', 'attendance');
+    return;
+  }
+
+  picker?.classList.add('hidden');
+  workspace?.classList.remove('hidden');
+
+  const course = courses.find(c => c.id === uiState.attCourseId);
+  const titleEl = document.getElementById('attActiveCourseTitle');
+  if (titleEl && course) titleEl.textContent = `[${course.university}] ${course.code} — ${course.name}`;
+  const slots = getCourseSessionSlots(course);
+  if (uiState.attWeekIdx >= slots.length) uiState.attWeekIdx = Math.max(0, slots.length - 1);
+  wSel.innerHTML = slots.map((sl, idx) => `<option value="${idx}">${esc(sl.label)} — ${esc(sl.title)}</option>`).join('');
+  wSel.value = String(uiState.attWeekIdx);
+
+  const activeSlot = slots[uiState.attWeekIdx];
+  const dInp = document.getElementById('attDateInput');
+  if (dInp && activeSlot) dInp.value = (db.sessionDates || {})[`${course.id}:${activeSlot.key}`] || '';
+
+  const weeks = course.weeks || [];
+  const fromSel = document.getElementById('repWeekFrom');
+  const toSel = document.getElementById('repWeekTo');
+  if (fromSel && toSel && weeks.length) {
+    const opts = weeks.map((w, idx) => `<option value="${idx}">${esc(w.label)}</option>`).join('');
+    fromSel.innerHTML = opts;
+    toSel.innerHTML = opts;
+    toSel.value = String(weeks.length - 1);
+  }
+
+  syncReportConfigInputs();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+function syncReportConfigInputs() {
+  const cfg = db.reportConfig || {};
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+  setVal('repWeightP', cfg.weights?.P ?? 100);
+  setVal('repWeightT', cfg.weights?.T ?? 75);
+  setVal('repWeightJ', cfg.weights?.J ?? 100);
+  setVal('repWeightF', cfg.weights?.F ?? 0);
+  setVal('repMinPercent', cfg.minPercent ?? 70);
+  setVal('repTitleInput', cfg.title || 'Reporte Oficial de Asistencia');
+  setVal('repCycleInput', cfg.cycle || '');
+  setVal('repSignerInput', cfg.signer || CONFIG.docentePrincipal);
+  setChk('repColCode', cfg.cols?.code ?? true);
+  setChk('repColUni', cfg.cols?.uni ?? true);
+  setChk('repColWeekly', cfg.cols?.weekly ?? true);
+  setChk('repColTotals', cfg.cols?.totals ?? true);
+  setChk('repColPercent', cfg.cols?.percent ?? true);
+  setChk('repColStatus', cfg.cols?.status ?? true);
+}
+
+function updateReportConfigFromUI() {
+  const num = (id, def) => { const v = Number(document.getElementById(id)?.value); return Number.isNaN(v) ? def : Math.max(0, Math.min(100, v)); };
+  db.reportConfig = {
+    weights: { P: num('repWeightP', 100), T: num('repWeightT', 75), J: num('repWeightJ', 100), F: num('repWeightF', 0) },
+    minPercent: num('repMinPercent', 70),
+    title: document.getElementById('repTitleInput')?.value || 'Reporte Oficial de Asistencia',
+    cycle: document.getElementById('repCycleInput')?.value || '',
+    signer: document.getElementById('repSignerInput')?.value || CONFIG.docentePrincipal,
+    footerNote: db.reportConfig?.footerNote || 'Generado desde Intranet MITAGI.',
+    cols: {
+      code: Boolean(document.getElementById('repColCode')?.checked),
+      uni: Boolean(document.getElementById('repColUni')?.checked),
+      weekly: Boolean(document.getElementById('repColWeekly')?.checked),
+      totals: Boolean(document.getElementById('repColTotals')?.checked),
+      percent: Boolean(document.getElementById('repColPercent')?.checked),
+      status: Boolean(document.getElementById('repColStatus')?.checked)
+    }
+  };
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+function selectAttCourseCard(id) {
+  uiState.attCourseId = id;
+  uiState.attWeekIdx = 0;
+  uiState.attSelected = true;
+  renderTeacherAttendancePanel();
+  triggerCardReveal('attWorkspaceView');
+}
+function backToAttPicker() {
+  uiState.attSelected = false;
+  renderTeacherAttendancePanel();
+}
+function onAttendanceFilterChange() {
+  uiState.attWeekIdx = Number(document.getElementById('attWeekSelect').value || 0);
+  renderTeacherAttendancePanel();
+}
+
+function saveAttendanceSessionDate() {
+  const c = db.courses.find(x => x.id === uiState.attCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (c && sl) { db.sessionDates[`${c.id}:${sl.key}`] = document.getElementById('attDateInput').value; saveAcademyState(); }
+}
+
+function renderAttendanceRosterTable() {
+  const c = db.courses.find(x => x.id === uiState.attCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
+  const roster = getCourseRosterStudents(c.id);
+  let cntP = 0, cntT = 0, cntJ = 0, cntF = 0;
+
+  document.getElementById('attendanceTableBody').innerHTML = roster.map((stu, idx) => {
+    const cur = getAttendanceSlotValue(c, sl, stu.id);
+    if (cur === 'P') cntP++; else if (cur === 'T') cntT++; else if (cur === 'J') cntJ++; else if (cur === 'F') cntF++;
+    const metrics = computeUnfvAttendanceMetrics(c, stu.id);
+    return `
+      <tr>
+        <td class="py-2.5 px-3 font-mono-tech text-slate-500">${idx + 1}</td>
+        <td class="py-2.5 px-3 font-bold">${esc(stu.name)}</td>
+        <td class="py-2.5 px-3 font-mono-tech text-slate-600">${esc(stu.code)} · ${esc(stu.uni)}</td>
+        <td class="py-2 px-3 text-center"><div class="inline-flex gap-1">${['P', 'T', 'J', 'F'].map(s => `<button type="button" onclick="setStudentAttendance('${esc(stu.id)}','${s}')" class="att-pill ${cur === s ? `active-${s}` : ''}">${s}</button>`).join('')}</div></td>
+        <td class="py-2.5 px-3 text-center font-mono-tech font-bold">
+          <span>${metrics.pctAsist}%</span>
+          <span class="block text-[10px] text-slate-500">F.Eq: ${metrics.faltasEquiv}/${metrics.totalSes}</span>
+          ${metrics.inhabilitado ? '<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">INHABILITADO</span>' : ''}
+        </td>
+        <td class="py-2.5 px-3 text-right space-x-2">
+          <button type="button" onclick="editStudentInline('${esc(stu.id)}')" class="text-[#1d4ed8] font-bold">Editar</button>
+          <button type="button" onclick="removeStudentFromCourse('${esc(stu.id)}')" class="text-rose-600 font-bold">Quitar</button>
+        </td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+
+  document.getElementById('attSummaryKpis').innerHTML = `
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-xs text-slate-600">Total</span><strong class="font-mono-tech text-base">${roster.length}</strong></div>
+    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-xs text-emerald-800">Presentes</span><strong class="font-mono-tech text-base text-emerald-800">${cntP}</strong></div>
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Tardanzas</span><strong class="font-mono-tech text-base text-amber-800">${cntT}</strong></div>
+    <div class="p-3 rounded-xl bg-sky-50 border border-sky-200"><span class="block text-xs text-sky-800">Justificados</span><strong class="font-mono-tech text-base text-sky-800">${cntJ}</strong></div>
+    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><span class="block text-xs text-rose-800">Faltas</span><strong class="font-mono-tech text-base text-rose-800">${cntF}</strong></div>
+  `;
+  document.getElementById('btnAulaAddExpoPractice')?.classList.toggle('hidden', c.university !== 'UNFV');
+  if (c.university === 'UNFV') {
+    if (!uiState.activeExpoPracticeId) {
+      const firstExpo = (c.practices || []).find(p => p.kind === 'expo');
+      if (firstExpo) uiState.activeExpoPracticeId = firstExpo.id;
+    }
+    if (typeof renderExpoRubricPanel === 'function') renderExpoRubricPanel();
+  } else {
+    document.getElementById('aulaExpoRubricPanel')?.classList.add('hidden');
+  }
+  safeIcons();
+}
+
+function setStudentAttendance(stuId, status) {
+  const c = db.courses.find(x => x.id === uiState.attCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
+  setAttendanceSlotValue(c, sl, stuId, status);
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+function editStudentInline(stuId) {
+  const stu = db.students.find(s => s.id === stuId);
+  if (!stu) return;
+  const newName = prompt('Apellidos y Nombres:', stu.name);
+  if (newName === null) return;
+  const newCode = prompt('Código del estudiante:', stu.code || '');
+  if (newCode === null) return;
+  if (newName.trim()) stu.name = newName.trim();
+  if (newCode.trim()) stu.code = newCode.trim();
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+  showMitagiToast('Datos del estudiante actualizados.');
+}
+
+function sortCourseRosterAZ() {
+  db.students.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'));
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+  showMitagiToast('Lista ordenada alfabéticamente (A-Z).');
+}
+
+function markAllStudentsAttendance(status) {
+  const c = db.courses.find(x => x.id === uiState.attCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
+  getCourseRosterStudents(c.id).forEach(s => { setAttendanceSlotValue(c, sl, s.id, status); });
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+  showMitagiToast(`Todos marcados como ${status} en ${sl.label}.`);
+}
+
+function toggleAddStudentBox() { document.getElementById('addStudentInlineForm')?.classList.toggle('hidden'); }
+
+function submitNewStudentRoster() {
+  const name = document.getElementById('nsName').value.trim();
+  const code = document.getElementById('nsCode').value.trim() || String(Math.floor(20260000 + Math.random() * 8999));
+  const uni = document.getElementById('nsUni').value || 'UNMSM';
+  if (!name) return;
+  db.students.unshift({ id: makeId('st'), name, code, uni, email: `${code}@${UNIVERSITIES[uni]?.domain || 'mitagi.edu.pe'}`, provider: 'local', courses: [uiState.attCourseId] });
+  document.getElementById('nsName').value = '';
+  document.getElementById('nsCode').value = '';
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+function removeStudentFromCourse(stuId) {
+  const s = db.students.find(x => x.id === stuId);
+  if (!s) return;
+  s.courses = (s.courses || []).filter(c => c !== uiState.attCourseId);
+  saveAcademyState();
+  renderAttendanceRosterTable();
+  renderAdminAttendanceReportPreview();
+}
+
+function renderStudentAttendancePanel() {
+  const box = document.getElementById('studentAttendanceCards');
+  const stu = db.students.find(s => s.id === uiState.session?.studentId) || db.students[0];
+  if (!box || !stu) return;
+  const enrolled = db.courses.filter(c => (stu.courses || []).includes(c.id));
+  box.innerHTML = enrolled.map(c => {
+    const s = computeStudentAttendanceSummary(c, stu.id);
+    const badge = s.status === 'Habilitado' ? 'bg-emerald-100 text-emerald-800' : (s.status === 'En riesgo' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700');
+    return `
+      <div class="mitagi-card p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">${getUniLogoSvg(c.university, 36)}<div><span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(c.university)} · ${esc(c.code)}</span><h3 class="font-display font-bold text-base">${esc(c.name)}</h3></div></div>
+          <div class="flex items-center gap-2"><strong class="font-mono-tech text-lg">${s.pct === null ? '—' : `${s.pct}%`}</strong><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(s.status)}</span></div>
+        </div>
+        <div class="flex flex-wrap gap-2">${(c.weeks || []).map(w => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-mono-tech font-bold">${esc(w.label)}: ${esc(((db.attendance[c.id] || {})[w.id] || {})[stu.id] || '—')}</span>`).join('')}</div>
+      </div>`;
+  }).join('');
+}
+
+// ==================== TAB 6: SOPORTE ADMIN (DC CORP) ====================
+function renderSupportTab() {
+  const tbl = document.getElementById('supportAuthLogsTable');
+  if (!tbl) return;
+  tbl.innerHTML = `
+    <table class="w-full text-left border-collapse text-xs">
+      <thead><tr class="bg-[#0a1628] text-white"><th class="py-2 px-3">Usuario</th><th class="py-2 px-3">Correo</th><th class="py-2 px-3">Perfil</th><th class="py-2 px-3">Proveedor</th><th class="py-2 px-3">Fecha</th></tr></thead>
+      <tbody class="divide-y divide-slate-200 bg-white">
+        ${(db.authLogs || []).slice(0, 15).map(l => `
+          <tr><td class="py-2 px-3 font-bold">${esc(l.name)}</td><td class="py-2 px-3 font-mono-tech">${esc(l.email)}</td><td class="py-2 px-3">${esc(l.role)}</td><td class="py-2 px-3 font-bold text-[#1d4ed8]">${esc(l.provider)}</td><td class="py-2 px-3 font-mono-tech text-slate-500">${esc(l.date)}</td></tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function addAdminNotice() {
+  const university = document.getElementById('noticeUniInput').value || 'TODAS';
+  const title = document.getElementById('noticeTitleInput').value.trim();
+  const body = document.getElementById('noticeBodyInput').value.trim();
+  if (!title || !body) return;
+  db.notices.unshift({ id: makeId('nt'), university, title, date: new Date().toISOString().slice(0, 10), body });
+  document.getElementById('noticeTitleInput').value = '';
+  document.getElementById('noticeBodyInput').value = '';
+  saveAcademyState();
+  showMitagiToast('Aviso publicado.');
+}
+
+function resetDemoAcademyData() {
+  db = getInitialSeedData();
+  saveAcademyState();
+  renderAuthenticatedShell();
+  showMitagiToast('Datos demo MITAGI v3.0 restaurados.');
+}
+
+// ==================== VIÑETAS FLIP (⌘K) Y ATAJOS ====================
+const MITAGI_RECENTS_KEY = 'mitagi_recents_v3';
+let lastVignetteTrigger = null;
+let vignetteCloseTimer = null;
+
+function pushMitagiRecent(courseId, weekIdx, label) {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(MITAGI_RECENTS_KEY) || '[]'); } catch {}
+  if (!Array.isArray(list)) list = [];
+  list = list.filter(r => !(r.courseId === courseId && Number(r.weekIdx) === Number(weekIdx)));
+  list.unshift({ courseId, weekIdx: Number(weekIdx) || 0, label: String(label).slice(0, 75) });
+  try { localStorage.setItem(MITAGI_RECENTS_KEY, JSON.stringify(list.slice(0, 4))); } catch {}
+}
+
+function applyPortalClip(portal, triggerEl) {
+  const el = triggerEl && triggerEl.getBoundingClientRect ? triggerEl : null;
+  if (!el) {
+    portal.style.setProperty('--clip-top', '16px'); portal.style.setProperty('--clip-right', '16px');
+    portal.style.setProperty('--clip-bottom', '84%'); portal.style.setProperty('--clip-left', '16px');
+    return;
+  }
+  const rect = el.getBoundingClientRect();
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  portal.style.setProperty('--clip-top', `${Math.max(0, Math.round(rect.top))}px`);
+  portal.style.setProperty('--clip-right', `${Math.max(0, Math.round(vw - rect.right))}px`);
+  portal.style.setProperty('--clip-bottom', `${Math.max(0, Math.round(vh - rect.bottom))}px`);
+  portal.style.setProperty('--clip-left', `${Math.max(0, Math.round(rect.left))}px`);
+}
+
+function openMitagiVignettes(triggerEl) {
+  const portal = document.getElementById('mitagiVignettePortal');
+  if (!portal) return;
+  if (vignetteCloseTimer) { clearTimeout(vignetteCloseTimer); vignetteCloseTimer = null; }
+  lastVignetteTrigger = triggerEl || lastVignetteTrigger;
+
+  const uniBar = document.getElementById('vignetteUniBar');
+  if (uniBar) {
+    const isStu = uiState.session?.role === 'student';
+    uniBar.parentElement?.classList.toggle('hidden', isStu);
+    if (!isStu) {
+      uniBar.innerHTML = ['TODAS', 'UNMSM', 'UNFV', 'UCV'].map(code => `
+        <button type="button" onclick="${code === 'TODAS' ? `vignetteSelectUni('TODAS')` : `closeMitagiVignettes(); openUniFlipPortal('${code}', this)`}"
+          class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold flex items-center gap-2">
+          ${code === 'TODAS' ? '<i class="fa-solid fa-layer-group text-sky-300"></i>' : getUniLogoSvg(code, 22)}
+          <span>${code === 'TODAS' ? 'Todas' : code}</span>
+        </button>`).join('');
+    }
+  }
+
+  let recents = [];
+  try { recents = JSON.parse(localStorage.getItem(MITAGI_RECENTS_KEY) || '[]'); } catch {}
+  const rWrap = document.getElementById('mitagiVignetteRecents');
+  const rGrid = document.getElementById('mitagiVignetteRecentsGrid');
+  if (rWrap && rGrid) {
+    if (recents.length) {
+      rGrid.innerHTML = recents.map(r => `<button type="button" onclick="jumpCourseWeek('${esc(r.courseId)}',${Number(r.weekIdx)})" class="dc-recent-chip"><span class="text-xs font-semibold truncate">${esc(r.label)}</span><i class="fa-solid fa-clock-rotate-left text-xs text-sky-300"></i></button>`).join('');
+      rWrap.classList.remove('hidden');
+    } else rWrap.classList.add('hidden');
+  }
+
+  document.getElementById('vigCountHub').textContent = 'UNFV · UNMSM · UCV';
+  document.getElementById('vigCountCourses').textContent = `${getFilteredCourses().length} curso(s) activos`;
+  document.getElementById('vigCountSchedule').textContent = 'Lunes a Sábado';
+  document.getElementById('vigCountGrades').textContent = '40/30/30 + Sust.';
+  document.getElementById('vigCountAtt').textContent = `${db.students.length} alumnos`;
+  document.getElementById('vigCountSupport').textContent = `${(db.authLogs || []).length} accesos`;
+
+  const search = document.getElementById('mitagiVignetteSearch');
+  if (search) search.value = '';
+  filterMitagiVignettes('');
+  applyPortalClip(portal, lastVignetteTrigger);
+  portal.classList.remove('is-hidden', 'is-open');
+  document.body.style.overflow = 'hidden';
+  void portal.offsetWidth;
+  requestAnimationFrame(() => portal.classList.add('is-open'));
+  if (window.innerWidth >= 768 && search) setTimeout(() => search.focus(), 180);
+  document.querySelectorAll('#mitagiVignetteTilesGrid .dc-flip-tile').forEach((tile, idx) => {
+    tile.classList.remove('vignette-card-anim');
+    tile.style.setProperty('--stagger-i', String(idx));
+    void tile.offsetWidth;
+    tile.classList.add('vignette-card-anim');
+  });
+}
+
+function closeMitagiVignettes() {
+  const portal = document.getElementById('mitagiVignettePortal');
+  if (!portal || portal.classList.contains('is-hidden')) return;
+  applyPortalClip(portal, lastVignetteTrigger);
+  portal.classList.remove('is-open');
+  document.body.style.overflow = '';
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  vignetteCloseTimer = setTimeout(() => { portal.classList.add('is-hidden'); vignetteCloseTimer = null; }, reduced ? 0 : 360);
+}
+
+function filterMitagiVignettes(rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  document.querySelectorAll('#mitagiVignetteTilesGrid .dc-flip-tile').forEach(tile => {
+    if (!q) { tile.style.display = ''; return; }
+    const hay = `${tile.getAttribute('data-vlabel') || ''} ${tile.textContent || ''}`.toLowerCase();
+    tile.style.display = hay.includes(q) ? '' : 'none';
+  });
+  const wrap = document.getElementById('mitagiVignetteQuickResults');
+  const grid = document.getElementById('mitagiVignetteQuickGrid');
+  if (!wrap || !grid) return;
+  if (q.length < 2) { wrap.classList.add('hidden'); grid.innerHTML = ''; return; }
+  const hits = getFilteredCourses().filter(c => `${c.name} ${c.code} ${c.university}`.toLowerCase().includes(q)).slice(0, 6);
+  if (!hits.length) { wrap.classList.add('hidden'); grid.innerHTML = ''; return; }
+  grid.innerHTML = hits.map(c => `<button type="button" onclick="jumpCourseWeek('${esc(c.id)}',0)" class="text-left px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold">${esc(c.university)} · ${esc(c.code)} — ${esc(c.name)}</button>`).join('');
+  wrap.classList.remove('hidden');
+}
+
+function vignetteJumpTab(tab) { closeMitagiVignettes(); switchWorkspaceTab(tab); }
+function vignetteSelectUni(code) { closeMitagiVignettes(); setGlobalUniFilter(code); }
+function jumpCourseWeek(cId, wIdx) {
+  closeMitagiVignettes();
+  uiState.classroomCourseId = cId;
+  uiState.classroomWeekIdx = wIdx;
+  uiState.classroomSelected = true;
+  switchWorkspaceTab('classroom');
+}
+
+// ==================== PORTAL FLIP POR UNIVERSIDAD (UNMSM / UNFV / UCV) ====================
+let activeUniFlipCode = 'UNMSM';
+let lastUniFlipTrigger = null;
+let uniFlipTimer = null;
+
+function openUniFlipPortal(uniCode, triggerEl) {
+  if (uiState.session?.role === 'student') return;
+  const portal = document.getElementById('uniFlipPortal');
+  const u = UNIVERSITIES[uniCode];
+  if (!portal || !u) return;
+  if (uniFlipTimer) { clearTimeout(uniFlipTimer); uniFlipTimer = null; }
+
+  activeUniFlipCode = uniCode;
+  lastUniFlipTrigger = triggerEl || lastUniFlipTrigger;
+  portal.setAttribute('data-uni', uniCode);
+  if (typeof applyUniversityAtmosphere === 'function') applyUniversityAtmosphere(uniCode);
+
+  document.getElementById('uniFlipLogo').innerHTML = getUniLogoSvg(uniCode, 44);
+  document.getElementById('uniFlipTitle').textContent = `${u.code} — ${u.fullName}`;
+  document.getElementById('uniFlipSub').textContent = `${u.founded} · Cátedras de ${CONFIG.docentePrincipal}`;
+
+  const uCourses = db.courses.filter(c => c.university === uniCode);
+  const uStudents = db.students.filter(s => s.uni === uniCode);
+  const totalWeeks = uCourses.reduce((s, c) => s + (c.weeks?.length || 0), 0);
+
+  document.getElementById('uniFlipKpis').innerHTML = `
+    <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15"><span class="text-xs text-white/80 block">Cátedras</span><strong class="font-display text-2xl font-bold text-white">${uCourses.length}</strong></div>
+    <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15"><span class="text-xs text-white/80 block">Semanas</span><strong class="font-display text-2xl font-bold text-sky-300">${totalWeeks}</strong></div>
+    <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15"><span class="text-xs text-white/80 block">Estudiantes</span><strong class="font-display text-2xl font-bold text-emerald-300">${uStudents.length}</strong></div>
+    <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15"><span class="text-xs text-white/80 block">Evaluación</span><strong class="font-display text-2xl font-bold text-amber-300">40/30/30</strong></div>
+  `;
+
+  document.getElementById('uniFlipCoursesGrid').innerHTML = uCourses.map(c => {
+    const roster = getCourseRosterStudents(c.id);
+    return `
+      <div class="p-5 rounded-2xl bg-white/10 border border-white/15 flex flex-col justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech text-xs font-bold text-sky-300">${esc(c.code)} · ${esc(c.section || '')}</span>
+            <span class="text-xs text-white/80">${roster.length} alumnos</span>
+          </div>
+          <h3 class="font-display font-bold text-lg text-white">${esc(c.name)}</h3>
+          <p class="text-xs text-white/80">${esc(c.description)}</p>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-white/10 text-xs font-bold">
+          <button type="button" onclick="uniFlipJump('${esc(c.id)}','classroom')" class="px-3.5 py-1.5 rounded-full bg-white text-slate-900">Aulas (${c.weeks?.length || 0})</button>
+          <button type="button" onclick="uniFlipJump('${esc(c.id)}','grades')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white">Notas</button>
+          <button type="button" onclick="uniFlipJump('${esc(c.id)}','attendance')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white">Asistencia</button>
+          <button type="button" onclick="uniFlipJump('${esc(c.id)}','library')" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white">Biblioteca</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  applyPortalClip(portal, lastUniFlipTrigger);
+  portal.classList.remove('is-hidden', 'is-open');
+  document.body.style.overflow = 'hidden';
+  void portal.offsetWidth;
+  requestAnimationFrame(() => portal.classList.add('is-open'));
+}
+
+function closeUniFlipPortal() {
+  const portal = document.getElementById('uniFlipPortal');
+  if (!portal || portal.classList.contains('is-hidden')) return;
+  applyPortalClip(portal, lastUniFlipTrigger);
+  portal.classList.remove('is-open');
+  document.body.style.overflow = '';
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  uniFlipTimer = setTimeout(() => { portal.classList.add('is-hidden'); uniFlipTimer = null; }, reduced ? 0 : 360);
+}
+
+function applyUniFilterFromPortal() {
+  closeUniFlipPortal();
+  setGlobalUniFilter(activeUniFlipCode);
+}
+
+function uniFlipJump(courseId, tab) {
+  closeUniFlipPortal();
+  const c = db.courses.find(x => x.id === courseId);
+  if (c && uiState.session?.role !== 'student') uiState.uniFilter = c.university;
+  if (tab === 'classroom') { uiState.classroomCourseId = courseId; uiState.classroomWeekIdx = 0; uiState.classroomSelected = true; }
+  if (tab === 'grades') { uiState.gradeCourseId = courseId; uiState.gradeSelected = true; }
+  if (tab === 'attendance') { uiState.attCourseId = courseId; uiState.attWeekIdx = 0; uiState.attSelected = true; }
+  uiState.tab = tab;
+  renderAuthenticatedShell();
+}
+
+let awaitingG = false;
+let gTimer = null;
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    if (!uiState.session) return;
+    e.preventDefault();
+    const p = document.getElementById('mitagiVignettePortal');
+    if (p && !p.classList.contains('is-hidden')) closeMitagiVignettes();
+    else openMitagiVignettes(document.querySelector('header button[onclick*="openMitagiVignettes"]'));
+    return;
+  }
+  if (e.key === 'Escape') { closeMitagiVignettes(); closeUniFlipPortal(); closeOAuthModal(); return; }
+  if (!uiState.session || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+  const k = (e.key || '').toLowerCase();
+  if (!awaitingG) {
+    if (k === 'g') { awaitingG = true; clearTimeout(gTimer); gTimer = setTimeout(() => { awaitingG = false; }, 900); }
+    return;
+  }
+  awaitingG = false; clearTimeout(gTimer);
+  const map = { h: 'hub', a: 'classroom', o: 'schedule', n: 'grades', s: 'attendance', b: 'library', d: 'support' };
+  if (map[k]) { e.preventDefault(); switchWorkspaceTab(map[k]); }
+});
+
+// ==================== TAB 5B: BIBLIOTECA VIRTUAL (DRIVE / MEGA / BOX LATEX) ====================
+function toggleLibraryForm(formId) {
+  document.getElementById(formId)?.classList.toggle('hidden');
+}
+
+function renderLibraryTab() {
+  const staff = isStaffRole();
+  document.getElementById('btnToggleGeneralLibForm')?.classList.toggle('hidden', !staff);
+  document.getElementById('btnToggleUniLibForm')?.classList.toggle('hidden', !staff);
+  document.getElementById('uniLibSelector')?.classList.toggle('hidden', !staff);
+  document.getElementById('teacherBoxLatexSection')?.classList.toggle('hidden', !staff);
+
+  const generalList = Array.isArray(db.generalLibrary) ? db.generalLibrary : [];
+  const genGrid = document.getElementById('generalLibraryGrid');
+  if (genGrid) {
+    genGrid.innerHTML = generalList.map(item => `
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="font-display font-bold text-sm text-slate-900">${esc(item.topic)}</h4>
+            ${staff ? `<button type="button" onclick="deleteGeneralLibraryItem('${esc(item.id)}')" class="text-xs text-rose-600 font-bold" title="Quitar">✕</button>` : ''}
+          </div>
+          <p class="text-xs text-slate-600">${esc(item.description || '')}</p>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 text-xs font-bold">
+          ${item.driveUrl ? `<a href="${esc(item.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#1d4ed8] text-white inline-flex items-center gap-1.5"><i class="fa-brands fa-google-drive"></i><span>Drive</span></a>` : ''}
+          ${item.megaUrl ? `<a href="${esc(item.megaUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white inline-flex items-center gap-1.5"><i class="fa-solid fa-cloud-arrow-down"></i><span>MEGA</span></a>` : ''}
+        </div>
+      </div>`).join('') || '<p class="col-span-full text-xs text-slate-500">Sin temas en Biblioteca General.</p>';
+  }
+
+  const stu = db.students.find(x => x.id === uiState.session?.studentId);
+  const activeUni = staff
+    ? (document.getElementById('uniLibSelector')?.value || 'UNFV')
+    : (stu?.uni || uiState.session?.uni || 'UNMSM');
+
+  const ulCourseEl = document.getElementById('ulCourse');
+  if (ulCourseEl) {
+    const uniCourses = (db.courses || []).filter(c => c.university === activeUni);
+    ulCourseEl.innerHTML = `<option value="">Toda la universidad (${esc(activeUni)})</option>` +
+      uniCourses.map(c => `<option value="${esc(c.code)}">${esc(c.code)} — ${esc(c.name)}</option>`).join('');
+  }
+
+  const uniItems = (db.uniLibrary && Array.isArray(db.uniLibrary[activeUni])) ? db.uniLibrary[activeUni] : [];
+  const uniGrid = document.getElementById('uniLibraryGrid');
+  if (uniGrid) {
+    uniGrid.innerHTML = uniItems.map(item => `
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-start justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${UNIVERSITIES[activeUni]?.badgeClass || 'bg-slate-800 text-white'}">${esc(activeUni)}</span>
+              ${item.courseCode ? `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[10px] font-bold">${esc(item.courseCode)}</span>` : ''}
+              ${item.kind ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${esc(item.kind)}</span>` : ''}
+            </div>
+            ${staff ? `<button type="button" onclick="deleteUniLibraryItem('${esc(activeUni)}', '${esc(item.id)}')" class="text-xs text-rose-600 font-bold" title="Quitar">✕</button>` : ''}
+          </div>
+          <h4 class="font-display font-bold text-sm text-slate-900 pt-1">${esc(item.topic)}</h4>
+          <p class="text-xs text-slate-600">${esc(item.description || '')}</p>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 text-xs font-bold">
+          ${item.driveUrl ? `<a href="${esc(item.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#1d4ed8] text-white inline-flex items-center gap-1.5"><i class="fa-brands fa-google-drive"></i><span>Drive</span></a>` : ''}
+          ${item.megaUrl ? `<a href="${esc(item.megaUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white inline-flex items-center gap-1.5"><i class="fa-solid fa-cloud-arrow-down"></i><span>MEGA</span></a>` : ''}
+        </div>
+      </div>`).join('') || `<p class="col-span-full text-xs text-slate-500">Sin recursos cargados para ${esc(activeUni)}.</p>`;
+  }
+
+  if (staff) {
+    const boxList = Array.isArray(db.teacherBoxLatex) ? db.teacherBoxLatex : [];
+    const boxGrid = document.getElementById('teacherBoxLatexGrid');
+    if (boxGrid) {
+      boxGrid.innerHTML = boxList.map(item => `
+        <div class="p-4 rounded-xl bg-white/10 border border-white/15 flex flex-col justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold">${esc(item.university)} · ${esc(item.fileType || '.tex')}</span>
+              <button type="button" onclick="deleteTeacherBoxItem('${esc(item.id)}')" class="text-xs text-rose-300 hover:text-rose-200 font-bold">✕</button>
+            </div>
+            <h4 class="font-display font-bold text-sm text-white pt-1">${esc(item.title)}</h4>
+            <p class="text-xs text-slate-300">${esc(item.notes || '')}</p>
+          </div>
+          <a href="${esc(item.boxUrl)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-box-archive"></i><span>Abrir en Box ↗</span>
+          </a>
+        </div>`).join('') || '<p class="col-span-full text-xs text-slate-300">Sin archivos LaTeX en Box.</p>';
+    }
+  }
+}
+
+function addGeneralLibraryItem() {
+  const topic = document.getElementById('glTopic').value.trim();
+  const description = document.getElementById('glDesc').value.trim();
+  const driveUrl = document.getElementById('glDrive').value.trim();
+  const megaUrl = document.getElementById('glMega').value.trim();
+  if (!topic) return;
+  if (!Array.isArray(db.generalLibrary)) db.generalLibrary = [];
+  db.generalLibrary.unshift({ id: makeId('glib'), topic, description, driveUrl, megaUrl });
+  saveAcademyState();
+  document.getElementById('generalLibForm').reset();
+  document.getElementById('generalLibForm').classList.add('hidden');
+  renderLibraryTab();
+  showMitagiToast('Tema agregado a Biblioteca General.');
+}
+
+function deleteGeneralLibraryItem(id) {
+  db.generalLibrary = (db.generalLibrary || []).filter(x => x.id !== id);
+  saveAcademyState();
+  renderLibraryTab();
+}
+
+function addUniLibraryItem() {
+  const uni = document.getElementById('uniLibSelector')?.value || 'UNFV';
+  const topic = document.getElementById('ulTopic').value.trim();
+  const courseCode = document.getElementById('ulCourse')?.value || '';
+  const kind = document.getElementById('ulKind')?.value || 'Libro PDF';
+  const description = document.getElementById('ulDesc').value.trim();
+  const driveUrl = document.getElementById('ulDrive').value.trim();
+  const megaUrl = document.getElementById('ulMega').value.trim();
+  if (!topic) return;
+  if (!db.uniLibrary) db.uniLibrary = {};
+  if (!Array.isArray(db.uniLibrary[uni])) db.uniLibrary[uni] = [];
+  db.uniLibrary[uni].unshift({ id: makeId('ulib'), topic, courseCode, kind, description, driveUrl, megaUrl });
+  saveAcademyState();
+  document.getElementById('uniLibForm').reset();
+  document.getElementById('uniLibForm').classList.add('hidden');
+  renderLibraryTab();
+  showMitagiToast(`Recurso agregado a Biblioteca ${uni}.`);
+}
+
+function deleteUniLibraryItem(uni, id) {
+  if (!db.uniLibrary || !Array.isArray(db.uniLibrary[uni])) return;
+  db.uniLibrary[uni] = db.uniLibrary[uni].filter(x => x.id !== id);
+  saveAcademyState();
+  renderLibraryTab();
+}
+
+function addTeacherBoxItem() {
+  if (!isStaffRole()) return;
+  const university = document.getElementById('bxUni').value;
+  const title = document.getElementById('bxTitle').value.trim();
+  const fileType = document.getElementById('bxType').value.trim() || '.tex';
+  const boxUrl = document.getElementById('bxUrl').value.trim();
+  const notes = document.getElementById('bxNotes').value.trim();
+  if (!title || !boxUrl) return;
+  if (!Array.isArray(db.teacherBoxLatex)) db.teacherBoxLatex = [];
+  db.teacherBoxLatex.unshift({ id: makeId('box'), university, title, fileType, boxUrl, notes });
+  saveAcademyState();
+  document.getElementById('boxLatexForm').reset();
+  document.getElementById('boxLatexForm').classList.add('hidden');
+  renderLibraryTab();
+  showMitagiToast('Archivo LaTeX guardado en Box.');
+}
+
+function deleteTeacherBoxItem(id) {
+  if (!isStaffRole()) return;
+  db.teacherBoxLatex = (db.teacherBoxLatex || []).filter(x => x.id !== id);
+  saveAcademyState();
+  renderLibraryTab();
+}
+
+// ==================== GUÍA FLOTANTE CONTEXTUAL (CONTROLADA POR SHOWROOM) ====================
+const MITAGI_GUIDE_COPY = {
+  landing: ['Portada Pública MITAGI', 'Explora las 3 universidades (UNMSM, UNFV, UCV) o pulsa "Ingresar a la Intranet" para probar la plataforma.'],
+  auth: ['Acceso Google / Outlook / Pruebas', 'Usa Google, Outlook o los botones de 1 clic (Docente Tarazona, Estudiante Random o Admin Soporte).'],
+  hub: ['Hub Universitario', 'Filtra arriba por UNFV, UNMSM o UCV, o abre Viñetas (⌘K) para navegar a toda pantalla.'],
+  classroom: ['Aulas & Temas por Universidad', 'Como docente/admin alterna entre UNFV (Semanas/Temas), UNMSM (Temas) y UCV (Temas), crea cursos y edita enlaces de YouTube y fórmulas.'],
+  schedule: ['Horarios Semanales', 'Visualiza las clases de Lunes a Sábado por universidad y agrega nuevos bloques horarios sin cruces.'],
+  grades: ['Notas (40/30/30 y UCV T1–T3)', 'UNMSM/UNFV usan 40/30/30 + Sustitutorio; UCV usa Práctica Calificada, Examen y T1–T3 modificables y agregables.'],
+  attendance: ['Asistencia & Importación Excel', 'Descarga la plantilla o sube tu Excel (.xlsx/.csv), marca P/T/J/F y exporta reportes con escudo universitario.'],
+  library: ['Biblioteca Virtual (Drive, MEGA & Box)', 'Accede a la Biblioteca General para todos los alumnos, recursos MEGA/Drive por universidad y Box LaTeX exclusivo del docente.'],
+  support: ['Admin & Soporte DC CORP', 'Audita accesos de Google/Outlook, publica avisos por universidad y exporta o restaura el respaldo JSON.']
+};
+
+function updateMitagiGuide(contextKey) {
+  uiState.guideContext = contextKey || uiState.guideContext || 'landing';
+  const bubble = document.getElementById('mitagiGuideBubble');
+  const mini = document.getElementById('mitagiGuideMiniBtn');
+  if (!bubble || !mini) return;
+
+  if (uiState.guideEnabled !== true) {
+    bubble.classList.add('hidden');
+    mini.classList.add('hidden');
+    return;
+  }
+
+  const [title, text] = MITAGI_GUIDE_COPY[uiState.guideContext] || MITAGI_GUIDE_COPY.landing;
+  const titleEl = document.getElementById('mitagiGuideTitle');
+  const textEl = document.getElementById('mitagiGuideText');
+  if (titleEl) titleEl.textContent = title;
+  if (textEl) textEl.textContent = text;
+
+  bubble.classList.toggle('hidden', Boolean(uiState.guideMinimized));
+  mini.classList.toggle('hidden', !uiState.guideMinimized);
+}
+
+function minimizeMitagiGuide(min) {
+  uiState.guideMinimized = Boolean(min);
+  updateMitagiGuide();
+}
+
+window.addEventListener('message', (e) => {
+  if (e?.data?.type === 'MITAGI_GUIDE_TOGGLE') {
+    uiState.guideEnabled = Boolean(e.data.enabled);
+    if (uiState.guideEnabled) uiState.guideMinimized = false;
+    updateMitagiGuide();
+  }
+});
+
+// ==================== INICIALIZACIÓN ====================
+try {
+  if (localStorage.getItem('dc_mitagi_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed');
+  const params = new URLSearchParams(window.location.search);
+  uiState.guideEnabled = params.get('guide') !== '0';
+} catch {
+  uiState.guideEnabled = true;
+}
+applyMitagiTheme();
+syncMitagiFocusBtns();
+renderAppMode();
+
+// ============================================================================
+// REDISEÑO: KPIs INTERACTIVOS (NIVEL 1 & 2) + AULA UNIFICADA
+// ============================================================================
+function renderTeacherGlobalKpis() {
+  const grid = document.getElementById('teacherGlobalKpisGrid');
+  if (!grid) return;
+  if (!isStaffRole()) { grid.classList.add('hidden'); return; }
+  grid.classList.remove('hidden');
+
+  const uni = uiState.teacherUniTab || 'UNFV';
+  const courses = (db.courses || []).filter(c => c.university === uni).map(normalizeCourseMetadata);
+  const stuIds = new Set();
+  let attPctSum = 0, attCnt = 0, inhabCnt = 0;
+  let gradeSum = 0, gradeCnt = 0, passCnt = 0, aplazCnt = 0;
+
+  courses.forEach(c => {
+    const roster = getCourseRosterStudents(c.id);
+    roster.forEach(s => {
+      stuIds.add(s.id);
+      const am = computeUnfvAttendanceMetrics(c, s.id);
+      attPctSum += am.pctAsist;
+      attCnt++;
+      if (am.inhabilitado) inhabCnt++;
+
+      const gm = computeUniversityGrade(c, s.id);
+      if (gm.average !== null) {
+        gradeSum += gm.average;
+        gradeCnt++;
+        if (gm.status === 'APROBADO' || gm.status === 'Aprobado') passCnt++;
+        if (gm.average >= Number(c.minAplazados ?? 7) && gm.average < Number(c.notaMinAprob ?? 10.5)) aplazCnt++;
+      }
+    });
+  });
+
+  const ses16 = courses.filter(c => c.frecuenciaSemanal === 1).length;
+  const ses32 = courses.filter(c => c.frecuenciaSemanal === 2).length;
+  const avgAtt = attCnt ? Math.round(attPctSum / attCnt) : 100;
+  const avgGrade = gradeCnt ? (gradeSum / gradeCnt).toFixed(2) : '—';
+  const passPct = gradeCnt ? Math.round((passCnt / gradeCnt) * 100) : 0;
+  const act = uiState.activeGlobalKpi;
+
+  const tiles = [
+    { key: 'aulas', label: `AULAS ${uni}`, val: `${courses.length}`, sub: `${ses16} de 16 ses. · ${ses32} de 32 ses.`, color: 'text-[#1d4ed8]' },
+    { key: 'alumnos', label: 'ESTUDIANTES', val: `${stuIds.size}`, sub: `Matriculados en ${uni}`, color: 'text-slate-900' },
+    { key: 'asistencia', label: 'ASISTENCIA GLOBAL', val: `${avgAtt}%`, sub: `${inhabCnt} alerta(s) INHABILITADO`, color: inhabCnt > 0 ? 'text-rose-700' : 'text-emerald-700' },
+    { key: 'notas', label: 'RENDIMIENTO', val: `${avgGrade}`, sub: `${passPct}% aprob. · ${aplazCnt} aplaz.`, color: 'text-amber-700' }
+  ];
+
+  grid.innerHTML = tiles.map((t, idx) => `
+    <button type="button" onclick="toggleTeacherGlobalKpi('${t.key}')"
+      class="stagger-item kpi-tile-btn mitagi-card p-4 text-left ${act === t.key ? 'is-kpi-active' : ''}" style="--stagger-i:${idx}">
+      <span class="font-mono-tech text-[10px] font-bold text-slate-500 block">${t.label}</span>
+      <strong class="font-display text-2xl font-bold ${t.color} block mt-0.5">${t.val}</strong>
+      <span class="text-[11px] text-slate-600 block mt-0.5">${t.sub}</span>
+    </button>
+  `).join('');
+}
+
+function toggleTeacherGlobalKpi(key) {
+  uiState.activeGlobalKpi = uiState.activeGlobalKpi === key ? null : key;
+  renderTeacherGlobalKpis();
+  const box = document.getElementById('teacherGlobalKpiDetail');
+  if (!box) return;
+  if (!uiState.activeGlobalKpi) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  const uni = uiState.teacherUniTab || 'UNFV';
+  const courses = (db.courses || []).filter(c => c.university === uni).map(normalizeCourseMetadata);
+  let rowsHtml = '';
+
+  if (key === 'aulas' || key === 'alumnos') {
+    rowsHtml = courses.map(c => {
+      const r = getCourseRosterStudents(c.id);
+      return `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-xs">
+        <div><strong class="text-slate-900">${esc(c.code)} — ${esc(c.name)}</strong><span class="block text-[11px] text-slate-500">${esc(c.facultad)} · ${esc(c.semestre)}</span></div>
+        <div class="flex items-center gap-2"><span class="font-mono-tech font-bold text-slate-700">${r.length} alumnos</span><button type="button" onclick="openAulaFromKpi('${esc(c.id)}','asistencia')" class="px-3 py-1 rounded-full bg-[#1d4ed8] text-white font-bold">Abrir</button></div>
+      </div>`;
+    }).join('') || '<p class="text-xs text-slate-500">Sin aulas registradas.</p>';
+  } else if (key === 'asistencia') {
+    const alerts = [];
+    courses.forEach(c => {
+      getCourseRosterStudents(c.id).forEach(s => {
+        const am = computeUnfvAttendanceMetrics(c, s.id);
+        if (am.inhabilitado) alerts.push({ c, s, am });
+      });
+    });
+    rowsHtml = alerts.length ? alerts.map(a => `
+      <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-xs">
+        <div><strong class="text-rose-800">${esc(a.s.name)}</strong><span class="block text-[11px] text-slate-600">${esc(a.c.code)} ${esc(a.c.name)} · F.Eq: ${a.am.faltasEquiv}/${a.am.totalSes}</span></div>
+        <button type="button" onclick="openAulaFromKpi('${esc(a.c.id)}','asistencia')" class="px-3 py-1 rounded-full bg-rose-700 text-white font-bold">Ver Asistencia</button>
+      </div>`).join('') : '<p class="text-xs text-emerald-700 font-semibold">✓ Ningún alumno supera el 30% de inasistencias.</p>';
+  } else if (key === 'notas') {
+    rowsHtml = courses.map(c => {
+      const r = getCourseRosterStudents(c.id);
+      let s = 0, cnt = 0;
+      r.forEach(st => { const g = computeUniversityGrade(c, st.id); if (g.average !== null) { s += g.average; cnt++; } });
+      return `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-xs">
+        <div><strong class="text-slate-900">${esc(c.code)} — ${esc(c.name)}</strong><span class="block text-[11px] text-slate-500">${cnt}/${r.length} calificados</span></div>
+        <div class="flex items-center gap-2"><span class="font-mono-tech font-bold text-[#1d4ed8]">Prom: ${cnt ? (s / cnt).toFixed(2) : '—'}</span><button type="button" onclick="openAulaFromKpi('${esc(c.id)}','notas')" class="px-3 py-1 rounded-full bg-[#0a1628] text-white font-bold">Ver Notas</button></div>
+      </div>`;
+    }).join('');
+  }
+
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="mitagi-card p-4 kpi-drawer-anim border-l-4 border-l-[#1d4ed8]">${rowsHtml}</div>`;
+}
+
+function openAulaFromKpi(courseId, innerTab) {
+  uiState.activeGlobalKpi = null;
+  document.getElementById('teacherGlobalKpiDetail')?.classList.add('hidden');
+  selectClassroomCourse(courseId, innerTab || 'asistencia');
+}
+
+function renderAulaHeaderAndKpis() {
+  const c = normalizeCourseMetadata(db.courses.find(x => x.id === uiState.classroomCourseId));
+  if (!c) return;
+  const logoEl = document.getElementById('aulaHeaderLogo');
+  const titleEl = document.getElementById('aulaHeaderTitle');
+  const metaEl = document.getElementById('aulaHeaderMeta');
+  if (logoEl) logoEl.innerHTML = getUniLogoSvg(c.university, 36);
+  if (titleEl) titleEl.textContent = `[${c.university}] ${c.code} — ${c.name} (${c.section})`;
+  if (metaEl) metaEl.textContent = `${c.facultad} · ${c.escuela} · Semestre ${c.semestre} · ${c.frecuenciaSemanal === 2 ? '32 sesiones' : '16 sesiones'}`;
+
+  const kpisEl = document.getElementById('aulaLiveKpisBar');
+  if (!kpisEl) return;
+  const roster = getCourseRosterStudents(c.id);
+  const slots = getCourseSessionSlots(c);
+  let attSum = 0, inhab = 0, gSum = 0, gCnt = 0, pass = 0, sesReg = 0;
+  slots.forEach(sl => {
+    if (roster.some(s => getAttendanceSlotValue(c, sl, s.id))) sesReg++;
+  });
+  roster.forEach(s => {
+    const am = computeUnfvAttendanceMetrics(c, s.id);
+    attSum += am.pctAsist;
+    if (am.inhabilitado) inhab++;
+    const gm = computeUniversityGrade(c, s.id);
+    if (gm.average !== null) {
+      gSum += gm.average;
+      gCnt++;
+      if (gm.status === 'APROBADO' || gm.status === 'Aprobado') pass++;
+    }
+  });
+  const avgAtt = roster.length ? Math.round(attSum / roster.length) : 100;
+  const avgG = gCnt ? (gSum / gCnt).toFixed(2) : '—';
+  const passPct = gCnt ? Math.round((pass / gCnt) * 100) : 0;
+
+  kpisEl.innerHTML = `
+    <div class="mitagi-card p-3.5"><span class="font-mono-tech text-[10px] font-bold text-slate-500 block">MATRICULADOS</span><strong class="font-display text-xl font-bold text-slate-900">${roster.length}</strong><span class="text-[11px] text-slate-500 block">alumnos en aula</span></div>
+    <div class="mitagi-card p-3.5"><span class="font-mono-tech text-[10px] font-bold text-slate-500 block">ASISTENCIA AULA</span><strong class="font-display text-xl font-bold ${inhab > 0 ? 'text-rose-700' : 'text-emerald-700'}">${avgAtt}%</strong><span class="text-[11px] text-slate-500 block">${inhab} inhabilitado(s)</span></div>
+    <div class="mitagi-card p-3.5"><span class="font-mono-tech text-[10px] font-bold text-slate-500 block">PROMEDIO SALÓN</span><strong class="font-display text-xl font-bold text-[#1d4ed8]">${avgG}</strong><span class="text-[11px] text-slate-500 block">${passPct}% aprobados</span></div>
+    <div class="mitagi-card p-3.5"><span class="font-mono-tech text-[10px] font-bold text-slate-500 block">SESIONES</span><strong class="font-display text-xl font-bold text-slate-900">${sesReg} / ${slots.length}</strong><span class="text-[11px] text-slate-500 block">registradas</span></div>
+  `;
+}
+
+function switchAulaInnerTab(subTab, idx = 0) {
+  uiState.aulaInnerTab = subTab;
+  const staff = isStaffRole();
+  const isUnfv = c && c.university === 'UNFV';
+  document.getElementById('btnEditActiveCourse')?.classList.toggle('hidden', !staff);
+  document.getElementById('btnExportAulaUnfv')?.classList.toggle('hidden', !(staff && isUnfv));
+  document.getElementById('btnExportAllUnfv')?.classList.toggle('hidden', !(staff && (uiState.teacherUniTab || 'UNFV') === 'UNFV'));
+  document.getElementById('aulaInnerTabsBar')?.classList.toggle('hidden', !staff);
+  document.getElementById('aulaLiveKpisBar')?.classList.toggle('hidden', !staff);
+  if (!staff) {
+    subTab = 'temas';
+    idx = 2;
+  }
+  uiState.attCourseId = uiState.classroomCourseId;
+  uiState.gradeCourseId = uiState.classroomCourseId;
+
+  const bar = document.getElementById('aulaInnerTabsBar');
+  if (bar) {
+    bar.setAttribute('data-active-idx', String(idx));
+    bar.querySelectorAll('.aula-subtab-btn').forEach(b => {
+      b.classList.toggle('is-active', b.getAttribute('data-aulatab') === subTab);
+    });
+  }
+  const map = {
+    asistencia: 'aulaSubAsistencia',
+    notas: 'aulaSubNotas',
+    temas: 'aulaSubTemas',
+    config: 'aulaSubConfig'
+  };
+  Object.keys(map).forEach(k => {
+    document.getElementById(map[k])?.classList.toggle('hidden', k !== subTab);
+  });
+
+  renderAulaHeaderAndKpis();
+  if (subTab === 'asistencia') renderAulaAsistenciaSub();
+  if (subTab === 'notas') renderAulaNotasSub();
+  if (subTab === 'config') renderAulaConfigSub();
+}
+
+function renderAulaAsistenciaSub() {
+  const c = normalizeCourseMetadata(db.courses.find(x => x.id === uiState.classroomCourseId));
+  if (!c) return;
+  const slots = getCourseSessionSlots(c);
+  if (uiState.attWeekIdx >= slots.length) uiState.attWeekIdx = 0;
+  const wSel = document.getElementById('aulaAttWeekSelect');
+  if (wSel) {
+    wSel.innerHTML = slots.map((sl, i) => `<option value="${i}">${esc(sl.label)} — ${esc(sl.title)}</option>`).join('');
+    wSel.value = String(uiState.attWeekIdx);
+  }
+  const activeSlot = slots[uiState.attWeekIdx];
+  const dInp = document.getElementById('aulaAttDateInput');
+  if (dInp && activeSlot) dInp.value = (db.sessionDates || {})[`${c.id}:${activeSlot.key}`] || '';
+
+  const roster = getCourseRosterStudents(c.id);
+  let cntP = 0, cntT = 0, cntJ = 0, cntF = 0;
+  const tbody = document.getElementById('aulaAttTableBody');
+  if (tbody && activeSlot) {
+    tbody.innerHTML = roster.map((stu, idx) => {
+      const cur = getAttendanceSlotValue(c, activeSlot, stu.id);
+      if (cur === 'P') cntP++; else if (cur === 'T') cntT++; else if (cur === 'J') cntJ++; else if (cur === 'F') cntF++;
+      const m = computeUnfvAttendanceMetrics(c, stu.id);
+      return `
+        <tr>
+          <td class="py-2.5 px-3 font-mono-tech text-slate-500">${idx + 1}</td>
+          <td class="py-2.5 px-3 font-bold">${esc(stu.name)}</td>
+          <td class="py-2.5 px-3 font-mono-tech text-slate-600">${esc(stu.code)}</td>
+          <td class="py-2 px-3 text-center"><div class="inline-flex gap-1">${['P', 'T', 'J', 'F'].map(s => `<button type="button" onclick="setAulaStudentAttendance('${esc(stu.id)}','${s}')" class="att-pill ${cur === s ? `active-${s}` : ''}">${s}</button>`).join('')}</div></td>
+          <td class="py-2.5 px-3 text-center font-mono-tech font-bold">
+            <span>${m.pctAsist}%</span>
+            <span class="block text-[10px] text-slate-500">F.Eq: ${m.faltasEquiv}/${m.totalSes}</span>
+            ${m.inhabilitado ? '<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">INHABILITADO</span>' : ''}
+          </td>
+          <td class="py-2.5 px-3 text-right space-x-2">
+            <button type="button" onclick="editStudentInline('${esc(stu.id)}'); renderAulaAsistenciaSub();" class="text-[#1d4ed8] font-bold">Editar</button>
+            <button type="button" onclick="removeStudentFromCourse('${esc(stu.id)}'); renderAulaAsistenciaSub(); renderAulaHeaderAndKpis();" class="text-rose-600 font-bold">Quitar</button>
+          </td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+  }
+
+  const kBox = document.getElementById('aulaAttQuickKpis');
+  if (kBox) {
+    kBox.innerHTML = `
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-[11px] text-slate-600">Total</span><strong class="font-mono-tech text-base">${roster.length}</strong></div>
+      <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-[11px] text-emerald-800">Presentes</span><strong class="font-mono-tech text-base text-emerald-800">${cntP}</strong></div>
+      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-[11px] text-amber-800">Tardanzas</span><strong class="font-mono-tech text-base text-amber-800">${cntT}</strong></div>
+      <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200"><span class="block text-[11px] text-sky-800">Justificados</span><strong class="font-mono-tech text-base text-sky-800">${cntJ}</strong></div>
+      <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200"><span class="block text-[11px] text-rose-800">Faltas</span><strong class="font-mono-tech text-base text-rose-800">${cntF}</strong></div>
+    `;
+  }
+
+  const mobBox = document.getElementById('aulaAttMobileCards');
+  if (mobBox && activeSlot) {
+    mobBox.innerHTML = roster.map((stu, idx) => {
+      const cur = getAttendanceSlotValue(c, activeSlot, stu.id);
+      const m = computeUnfvAttendanceMetrics(c, stu.id);
+      return `
+        <div class="stagger-item rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5" style="--stagger-i:${idx}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-sm text-slate-900 truncate">${idx + 1}. ${esc(stu.name)}</p>
+              <p class="font-mono-tech text-xs text-slate-500">${esc(stu.code)} · ${m.pctAsist}% (F.Eq: ${m.faltasEquiv}/${m.totalSes})</p>
+              ${m.inhabilitado ? '<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">INHABILITADO</span>' : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0 text-xs font-bold">
+              <button type="button" onclick="editStudentInline('${esc(stu.id)}'); renderAulaAsistenciaSub();" class="p-1.5 rounded-lg bg-slate-100 text-[#1d4ed8]" aria-label="Editar"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" onclick="removeStudentFromCourse('${esc(stu.id)}'); renderAulaAsistenciaSub(); renderAulaHeaderAndKpis();" class="p-1.5 rounded-lg bg-rose-50 text-rose-600" aria-label="Quitar"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            ${['P', 'T', 'J', 'F'].map(s => `<button type="button" onclick="setAulaStudentAttendance('${esc(stu.id)}','${s}')" class="att-pill-mobile ${cur === s ? `active-${s}` : ''}">${s}</button>`).join('')}
+          </div>
+        </div>`;
+    }).join('') || '<p class="text-xs text-slate-500 text-center py-4">Sin estudiantes inscritos.</p>';
+  }
+}
+
+function onAulaAttFilterChange() {
+  uiState.attWeekIdx = Number(document.getElementById('aulaAttWeekSelect')?.value || 0);
+  renderAulaAsistenciaSub();
+}
+
+function saveAulaAttSessionDate() {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (c && sl) {
+    db.sessionDates[`${c.id}:${sl.key}`] = document.getElementById('aulaAttDateInput')?.value || '';
+    saveAcademyState();
+  }
+}
+
+function setAulaStudentAttendance(stuId, status) {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
+  setAttendanceSlotValue(c, sl, stuId, status);
+  saveAcademyState();
+  renderAulaAsistenciaSub();
+  renderAulaHeaderAndKpis();
+}
+
+function markAllAulaAttendance(status) {
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const slots = c ? getCourseSessionSlots(c) : [];
+  const sl = slots[uiState.attWeekIdx];
+  if (!c || !sl) return;
+  getCourseRosterStudents(c.id).forEach(s => setAttendanceSlotValue(c, sl, s.id, status));
+  saveAcademyState();
+  renderAulaAsistenciaSub();
+  renderAulaHeaderAndKpis();
+  showMitagiToast(`Todos marcados como ${status} en ${sl.label}.`);
+}
+
+function renderAulaNotasSub() {
+  const c = normalizeCourseMetadata(db.courses.find(x => x.id === uiState.classroomCourseId));
+  if (!c) return;
+  uiState.gradeCourseId = c.id;
+  const roster = getCourseRosterStudents(c.id);
+  const practices = c.practices || defaultPractices();
+  const minAp = Number(c.notaMinAprob ?? 10.5);
+  const gCls = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? '' : (Number(v) >= minAp ? 'grade-pass' : 'grade-fail');
+
+  const thead = document.getElementById('aulaGradeTableHead');
+  const tbody = document.getElementById('aulaGradeTableBody');
+  if (!thead || !tbody) return;
+
+  thead.innerHTML = `
+    <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
+      <th class="py-2.5 px-3">#</th>
+      <th class="py-2.5 px-3 sticky-stu-col">Estudiante</th>
+      ${practices.map(p => p.kind === 'expo'
+        ? `<th class="py-2.5 px-2 text-center bg-[#c2410c]/90">
+             <span>${esc(p.name)}</span>
+             <button type="button" onclick="openExpoRubricPanel('${esc(p.id)}')" class="block mx-auto mt-0.5 px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 text-[10px] font-bold">Rúbrica C1–C7</button>
+           </th>`
+        : `<th class="py-2.5 px-2 text-center">${esc(p.name)}</th>`).join('')}
+      <th class="py-2.5 px-2 text-center bg-blue-950">Prom. Práct.</th>
+      <th class="py-2.5 px-2 text-center">PA</th>
+      <th class="py-2.5 px-2 text-center">EP</th>
+      <th class="py-2.5 px-2 text-center">EF</th>
+      <th class="py-2.5 px-2 text-center bg-amber-950">Susti</th>
+      <th class="py-2.5 px-2 text-center">Promedio</th>
+      <th class="py-2.5 px-2 text-center">Aplaz.</th>
+      <th class="py-2.5 px-2 text-center bg-slate-800">Nota Final</th>
+      <th class="py-2.5 px-2 text-center">En Letras</th>
+      <th class="py-2.5 px-3 text-center">Condición</th>
+    </tr>`;
+
+  tbody.innerHTML = roster.map((stu, i) => {
+    const entry = ((db.grades[c.id] || {})[stu.id]) || { practices: {}, pa: '', ep: '', ef: '', sust: '', aplazados: '' };
+    const sum = computeUniversityGrade(c, stu.id);
+    const badge = sum.status === 'APROBADO' ? 'bg-emerald-100 text-emerald-800'
+      : sum.status === 'INHABILITADO' ? 'bg-rose-200 text-rose-900'
+      : sum.status === 'DESAPROBADO' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+    return `
+      <tr>
+        <td class="py-2 px-3 font-mono-tech text-slate-500">${i + 1}</td>
+        <td class="py-2 px-3 font-bold sticky-stu-col min-w-[150px]">${esc(stu.name)}<span class="block text-xs font-normal text-slate-500">${esc(stu.code)}</span></td>
+        ${practices.map(p => `<td class="py-1.5 px-1 text-center"><input type="number" inputmode="decimal" min="0" max="20" step="0.5" value="${entry.practices?.[p.id] ?? ''}" onchange="setPracticeScore('${esc(stu.id)}','${esc(p.id)}',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.practices?.[p.id])}"></td>`).join('')}
+        <td class="py-2 px-2 text-center font-mono-tech bg-blue-50/60 ${gCls(sum.pp)}">${sum.pp ?? '—'}</td>
+        <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.pa ?? ''}" onchange="setExamScore('${esc(stu.id)}','pa',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.pa)}"></td>
+        <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.ep ?? ''}" onchange="setExamScore('${esc(stu.id)}','ep',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.ep)}"></td>
+        <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.ef ?? ''}" onchange="setExamScore('${esc(stu.id)}','ef',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.ef)}"></td>
+        <td class="py-1.5 px-1 text-center bg-amber-50/50"><input type="number" min="0" max="20" step="0.5" value="${entry.sust ?? ''}" placeholder="—" onchange="setExamScore('${esc(stu.id)}','sust',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-amber-300 px-1 py-1 text-xs font-mono text-center font-bold ${gCls(entry.sust)}"></td>
+        <td class="py-2 px-2 text-center font-mono-tech font-bold ${gCls(sum.average)}">${sum.average ?? '—'}</td>
+        <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.aplazados ?? ''}" placeholder="—" onchange="setExamScore('${esc(stu.id)}','aplazados',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.aplazados)}"></td>
+        <td class="py-2 px-2 text-center font-mono-tech font-bold text-sm bg-slate-50 ${gCls(sum.notaFinal)}">${sum.notaFinal ?? '—'}</td>
+        <td class="py-2 px-2 text-center text-[11px] font-semibold text-slate-700">${esc(sum.enLetras || '—')}</td>
+        <td class="py-2 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(sum.status)}</span></td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="16" class="py-6 text-center text-slate-500">Sin estudiantes inscritos.</td></tr>';
+}
+
+function renderAulaConfigSub() {
+  const c = normalizeCourseMetadata(db.courses.find(x => x.id === uiState.classroomCourseId));
+  const box = document.getElementById('aulaConfigMetaSummary');
+  if (!c || !box) return;
+  box.innerHTML = `
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div><span class="text-slate-500 block">Universidad</span><strong>${esc(c.university)}</strong></div>
+      <div><span class="text-slate-500 block">Facultad</span><strong>${esc(c.facultad)}</strong></div>
+      <div><span class="text-slate-500 block">Escuela Profesional</span><strong>${esc(c.escuela)}</strong></div>
+      <div><span class="text-slate-500 block">Semestre / Ciclo</span><strong>${esc(c.semestre)} · Ciclo ${esc(c.ciclo)}</strong></div>
+      <div><span class="text-slate-500 block">Horario</span><strong>${esc(c.horario)}</strong></div>
+      <div><span class="text-slate-500 block">Plantilla Excel</span><strong>${c.customTemplateB64 ? esc(c.customTemplateName) : (c.frecuenciaSemanal === 2 ? 'Oficial UNFV 32 sesiones' : 'Oficial UNFV 16 sesiones')}</strong></div>
+    </div>
+    <div class="mt-3 pt-3 border-t border-slate-200 flex justify-end">
+      <button type="button" onclick="openCourseCreatorDrawer('${esc(c.id)}')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Editar Datos, Pesos y Plantilla</button>
+    </div>
+  `;
+}
+
+function toggleAddStudentAulaBox() {
+  document.getElementById('addStudentAulaForm')?.classList.toggle('hidden');
+}
+
+function submitNewStudentFromAulaConfig() {
+  const name = document.getElementById('aulaNsName')?.value.trim();
+  const code = document.getElementById('aulaNsCode')?.value.trim() || String(Math.floor(20261000 + Math.random() * 8999));
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  if (!name || !c) return;
+  db.students.unshift({
+    id: makeId('st'),
+    name,
+    code,
+    uni: c.university,
+    email: `${code}@${UNIVERSITIES[c.university]?.domain || 'mitagi.edu.pe'}`,
+    provider: 'local',
+    courses: [c.id]
+  });
+  saveAcademyState();
+  document.getElementById('addStudentAulaForm')?.reset();
+  toggleAddStudentAulaBox();
+  renderAulaHeaderAndKpis();
+  renderAulaAsistenciaSub();
+  showMitagiToast(`${name} agregado al aula.`);
+}

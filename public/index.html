@@ -2,151 +2,1466 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#141413">
-  <title>MITAGI — Gestión Académica Universitaria</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1628">
+  <title>MITAGI — Intranet Universitaria · Mg. Miguel Ángel Tarazona Giraldo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./css/editorial.css">
+  <link rel="stylesheet" href="./styles.css?v=20261212d">
 </head>
-<body>
-  <div class="app-shell">
-    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+<body class="min-h-screen flex flex-col">
+  <div id="appleAmbientBg" class="apple-ambient-bg no-print" aria-hidden="true"><span class="ambient-orb orb-1"></span><span class="ambient-orb orb-2"></span><span class="ambient-orb orb-3"></span></div>
 
-    <aside id="sidebar" class="sidebar" aria-label="Navegación principal">
-      <div class="sidebar-top">
-        <div class="brand-row">
-          <div class="brand-mark">
-            <span class="brand-square">M</span>
-            <span>MITAGI</span>
-          </div>
-          <span class="mono" style="font-size:11px;color:var(--text-secondary);">v4.0</span>
-        </div>
-
-        <div class="uni-switcher" role="group" aria-label="Universidad activa">
-          <button class="uni-btn" data-uni="UNMSM">UNMSM</button>
-          <button class="uni-btn active" data-uni="UNFV">UNFV</button>
-          <button class="uni-btn" data-uni="UCV">UCV</button>
-        </div>
-
-        <button id="cmdPaletteBtn" class="cmd-trigger" type="button">
-          <span class="cmd-trigger-left">
-            <i data-lucide="search" width="13" height="13"></i>
-            <span>Buscar...</span>
-          </span>
-          <span class="kbd">⌘K</span>
-        </button>
-      </div>
-
-      <div class="sidebar-scroll">
+  <!-- ==================== PORTAL FLIP DE VIÑETAS (⌘K / CTRL+K) ==================== -->
+  <div id="mitagiVignettePortal" class="dc-flip-portal is-hidden" role="dialog" aria-modal="true" aria-label="Menú de Viñetas MITAGI">
+    <div class="px-5 sm:px-8 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center font-display font-bold text-lg">∑</div>
         <div>
-          <button class="nav-section-header" data-toggle-section="academico" type="button">
-            <span>ACADÉMICO</span>
-            <i data-lucide="chevron-down" width="12" height="12"></i>
-          </button>
-          <div id="sec-academico" class="nav-list">
-            <button class="nav-item active" data-view="overview" type="button">
-              <span class="nav-item-left"><i data-lucide="layout-dashboard" width="15" height="15"></i><span class="nav-item-label">Resumen</span></span>
-            </button>
-            <button class="nav-item" data-view="ranking" type="button">
-              <span class="nav-item-left"><i data-lucide="award" width="15" height="15"></i><span class="nav-item-label">Rendimiento y Ranking</span></span>
-            </button>
-            <button class="nav-item" data-view="student" type="button">
-              <span class="nav-item-left"><i data-lucide="graduation-cap" width="15" height="15"></i><span class="nav-item-label">Portal Estudiante</span></span>
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <button class="nav-section-header" data-toggle-section="evaluacion" type="button">
-            <span>EVALUACIÓN Y REGISTRO</span>
-            <i data-lucide="chevron-down" width="12" height="12"></i>
-          </button>
-          <div id="sec-evaluacion" class="nav-list">
-            <button class="nav-item" data-view="attendance" type="button">
-              <span class="nav-item-left"><i data-lucide="check-square" width="15" height="15"></i><span class="nav-item-label">Asistencia Oficial</span></span>
-            </button>
-            <button class="nav-item" data-view="grades" type="button">
-              <span class="nav-item-left"><i data-lucide="table-2" width="15" height="15"></i><span class="nav-item-label">Registro de Notas</span></span>
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <button class="nav-section-header" data-toggle-section="aulas" type="button">
-            <span>AULAS ACTIVAS</span>
-            <i data-lucide="chevron-down" width="12" height="12"></i>
-          </button>
-          <div id="sec-aulas" class="nav-list"></div>
+          <span class="font-display text-sm font-bold text-white block">MITAGI • Navegación Rápida</span>
+          <span class="font-mono-tech text-xs text-sky-300">UNFV · UNMSM · UCV</span>
         </div>
       </div>
+      <button type="button" onclick="closeMitagiVignettes()"
+        class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-2 transition">
+        <i class="fa-solid fa-xmark"></i><span>Cerrar</span>
+      </button>
+    </div>
 
-      <div class="sidebar-footer">
-        <div class="profile-card">
-          <div class="profile-avatar" id="profileAvatar">MT</div>
-          <div class="profile-meta">
-            <div class="profile-name" id="profileName">Mg. Miguel Ángel Tarazona</div>
-            <div class="profile-role" id="profileRole">Docente Principal</div>
-          </div>
+    <div class="flex-1 overflow-y-auto px-5 sm:px-8 py-6 mitagi-scroll">
+      <div class="max-w-5xl mx-auto space-y-6">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 text-sm pointer-events-none"></i>
+          <input type="search" id="mitagiVignetteSearch" oninput="filterMitagiVignettes(this.value)"
+            placeholder="Buscar universidad, curso, semana o estudiante..."
+            class="dc-flip-search pl-11 pr-20 py-3" autocomplete="off">
+          <span class="hidden md:inline-flex items-center absolute right-3.5 top-1/2 -translate-y-1/2 font-mono-tech text-xs text-slate-300 px-2 py-0.5 rounded bg-white/10">ESC</span>
         </div>
-        <button id="roleSwitchBtn" class="role-switch-btn" type="button">Cambiar a Vista Estudiante</button>
+
+        <div id="mitagiVignetteRecents" class="hidden space-y-2">
+          <span class="block font-mono-tech text-xs font-semibold text-sky-300">CONTINUAR DONDE QUEDASTE</span>
+          <div id="mitagiVignetteRecentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <div id="mitagiVignetteQuickResults" class="hidden space-y-2">
+          <span class="block font-mono-tech text-xs font-semibold text-amber-300">ACCESO DIRECTO EN VIVO</span>
+          <div id="mitagiVignetteQuickGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <span class="block font-mono-tech text-xs font-semibold text-sky-300">FILTRO RÁPIDO POR UNIVERSIDAD</span>
+          <div id="vignetteUniBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <span class="block font-mono-tech text-xs font-semibold text-emerald-300">MÓDULOS DE INTRANET</span>
+          <div id="mitagiVignetteTilesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <button type="button" onclick="vignetteJumpTab('hub')" class="dc-flip-tile" data-vlabel="hub universidades unmsm unfv ucv inicio">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-xs text-sky-300">01 — HUB</span>
+                <i class="fa-solid fa-building-columns text-sm text-white/80"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-base font-bold text-white">Hub Universitario</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Resumen por UNFV, UNMSM y UCV.</p>
+                <span id="vigCountHub" class="font-mono-tech text-xs text-sky-300 mt-1.5 block"></span>
+              </div>
+            </button>
+            <button type="button" onclick="vignetteJumpTab('classroom')" class="dc-flip-tile" data-vlabel="aulas cursos temas semanas personalizadas clases video">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-xs text-emerald-300">02 — AULAS</span>
+                <i class="fa-solid fa-chalkboard text-sm text-white/80"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-base font-bold text-white">Aulas, Cursos &amp; Temas</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Temas, Villarreal (Semanas/Temas) y videos.</p>
+                <span id="vigCountCourses" class="font-mono-tech text-xs text-emerald-300 mt-1.5 block"></span>
+              </div>
+            </button>
+            <button type="button" onclick="vignetteJumpTab('schedule')" class="dc-flip-tile" data-vlabel="horarios lunes sabado aulas">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-xs text-sky-300">03 — HORARIOS</span>
+                <i class="fa-solid fa-calendar-days text-sm text-white/80"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-base font-bold text-white">Horarios Semanales</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Grilla Lunes–Sábado sin cruces.</p>
+                <span id="vigCountSchedule" class="font-mono-tech text-xs text-sky-300 mt-1.5 block"></span>
+              </div>
+            </button>
+            <button type="button" onclick="vignetteJumpTab('grades')" class="dc-flip-tile" data-vlabel="notas practicas parcial final sustitutorio">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-xs text-amber-300">04 — NOTAS</span>
+                <i class="fa-solid fa-award text-sm text-white/80"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-base font-bold text-white">Notas &amp; Sustitutorio</h3>
+                <p class="text-xs text-slate-300 mt-0.5">40% Prácticas · 30% Parcial · 30% Final.</p>
+                <span id="vigCountGrades" class="font-mono-tech text-xs text-amber-300 mt-1.5 block"></span>
+              </div>
+            </button>
+            <button type="button" onclick="vignetteJumpTab('attendance')" class="dc-flip-tile" data-vlabel="asistencia excel reporte">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-xs text-emerald-300">05 — ASISTENCIA</span>
+                <i class="fa-solid fa-file-excel text-sm text-white/80"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-base font-bold text-white">Asistencia &amp; Excel</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Importar padrón .xlsx y reportes.</p>
+                <span id="vigCountAtt" class="font-mono-tech text-xs text-emerald-300 mt-1.5 block"></span>
+              </div>
+            </button>
+            <button type="button" onclick="vignetteJumpTab('library')" class="dc-flip-tile" data-vlabel="biblioteca virtual mega drive box latex libros">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-xs text-sky-300">06 — BIBLIOTECA</span>
+                <i class="fa-solid fa-book-open text-sm text-white/80"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-base font-bold text-white">Biblioteca Virtual</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Drive, MEGA, Biblioteca General y Box.</p>
+              </div>
+            </button>
+            <button type="button" id="vigTileSupport" onclick="vignetteJumpTab('support')" class="dc-flip-tile" data-vlabel="soporte admin cuentas google outlook respaldo">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-mono-tech text-xs text-amber-300">06 — SOPORTE</span>
+                <i class="fa-solid fa-shield-halved text-sm text-white/80"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-base font-bold text-white">Admin &amp; Soporte DC CORP</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Cuentas Google/Outlook, avisos y JSON.</p>
+                <span id="vigCountSupport" class="font-mono-tech text-xs text-amber-300 mt-1.5 block"></span>
+              </div>
+            </button>
+          </div>
+          <p class="hidden md:block text-xs text-slate-300 pt-1">
+            Atajos: <span class="dc-kbd">g</span> + <span class="dc-kbd">h</span> hub · <span class="dc-kbd">a</span> aulas · <span class="dc-kbd">o</span> horarios · <span class="dc-kbd">n</span> notas · <span class="dc-kbd">s</span> asistencia · <span class="dc-kbd">d</span> soporte
+          </p>
+        </div>
       </div>
-    </aside>
-
-    <div class="app-main">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Abrir menú">
-            <i data-lucide="menu" width="16" height="16"></i>
-          </button>
-          <div class="breadcrumb">
-            <span id="topbarUniPill" class="uni-pill" data-uni="UNFV">UNFV</span>
-            <span class="breadcrumb-sep">/</span>
-            <span id="topbarCourseName" class="breadcrumb-course">Cálculo Integral — Sec. A</span>
-          </div>
-        </div>
-
-        <div class="topbar-actions">
-          <span id="syncPill" class="sync-pill">
-            <span class="sync-dot"></span>
-            <span id="syncText">Sincronizado</span>
-          </span>
-          <button id="installAppBtn" class="btn btn-sm" type="button" style="display:none;">
-            <i data-lucide="download" width="13" height="13"></i>
-            <span>Instalar App</span>
-          </button>
-          <button id="newCourseBtn" class="btn btn-sm" type="button">
-            <i data-lucide="plus" width="13" height="13"></i>
-            <span>Nueva Aula</span>
-          </button>
-          <button id="exportUnfvBtn" class="btn btn-primary btn-sm" type="button">
-            <i data-lucide="file-spreadsheet" width="13" height="13"></i>
-            <span>Exportar Excel Oficial UNFV (.xlsx)</span>
-          </button>
-        </div>
-      </header>
-
-      <main id="canvas" class="canvas" aria-live="polite"></main>
     </div>
   </div>
 
-  <div id="modalRoot"></div>
-  <div id="cmdPaletteRoot"></div>
-  <div id="toastRoot" class="toast-root"></div>
+  <!-- ==================== PORTAL FLIP POR UNIVERSIDAD (UNMSM / UNFV / UCV) ==================== -->
+  <div id="uniFlipPortal" class="dc-flip-portal is-hidden" role="dialog" aria-modal="true" aria-label="Vista Universitaria">
+    <div class="px-5 sm:px-8 py-4 border-b border-white/15 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="uniFlipLogo"></div>
+        <div>
+          <h2 id="uniFlipTitle" class="font-display text-base sm:text-lg font-bold text-white leading-tight">Universidad</h2>
+          <p id="uniFlipSub" class="text-xs text-white/80">Cátedras del Mg. Miguel Ángel Tarazona Giraldo</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="uniFlipFilterBtn" onclick="applyUniFilterFromPortal()"
+          class="px-4 py-2 rounded-full bg-white text-slate-900 text-xs font-bold transition">
+          Filtrar toda la Intranet
+        </button>
+        <button type="button" onclick="closeUniFlipPortal()"
+          class="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-2 transition">
+          <i class="fa-solid fa-xmark"></i><span>Cerrar</span>
+        </button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto px-5 sm:px-8 py-6 sm:py-8 mitagi-scroll">
+      <div class="max-w-5xl mx-auto space-y-6">
+        <div id="uniFlipKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div class="space-y-2.5">
+          <span class="block font-mono-tech text-xs font-semibold text-white/80">AULAS Y CÁTEDRAS ACTIVAS</span>
+          <div id="uniFlipCoursesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script defer src="./js/calc.js"></script>
-  <script defer src="./js/store.js"></script>
-  <script defer src="./js/excel-unfv.js"></script>
-  <script defer src="./js/views.js"></script>
-  <script defer src="./js/app.js"></script>
-  <script defer src="./js/api-sync.js"></script>
+  <!-- ==================== VISTA 0: PÁGINA PRINCIPAL PÚBLICA ==================== -->
+  <div id="viewLanding" class="flex-1 flex flex-col">
+    <header class="no-print sticky top-0 z-40 bg-[#071124]/95 backdrop-blur-xl border-b border-white/10 text-white shadow-lg">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <a href="#top" class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center font-display font-bold text-lg">∑</div>
+          <div>
+            <span class="font-display font-bold text-base leading-none block">MITAGI</span>
+            <span class="text-xs text-sky-300 font-semibold">Mg. Miguel Ángel Tarazona Giraldo</span>
+          </div>
+        </a>
+        <nav class="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-200">
+          <a href="#docente" class="hover:text-white transition">Docente</a>
+          <a href="#catedras" class="hover:text-white transition">Cátedras</a>
+          <a href="#plataforma" class="hover:text-white transition">Sistema de Notas</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-palette text-sky-300"></i><span class="hidden sm:inline day-phase-label">Paleta</span>
+          </button>
+          <button type="button" onclick="openAuthView()" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-right-to-bracket"></i><span>Ingresar a la Intranet</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Editorial -->
+    <section id="top" class="mitagi-hero-bg text-white py-14 sm:py-20 border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <h1 class="stagger-item font-display font-bold text-4xl sm:text-6xl leading-[1.06]" style="--stagger-i:0">
+            Matemática Universitaria con <span class="text-sky-300">rigor y seguimiento real</span>.
+          </h1>
+          <p class="stagger-item text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl" style="--stagger-i:1">
+            Plataforma académica del <strong>Mg. Miguel Ángel Tarazona Giraldo</strong> para sus cátedras en <strong>UNFV, UNMSM y UCV</strong>: aulas virtuales, asistencia Excel, horarios y notas 40/30/30 con Examen Sustitutorio.
+          </p>
+          <div class="stagger-item flex flex-wrap items-center gap-3" style="--stagger-i:2">
+            <button type="button" onclick="openAuthView()" class="px-7 py-3.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-sm font-bold inline-flex items-center gap-2 transition">
+              <i class="fa-solid fa-right-to-bracket"></i><span>Ingresar a la Intranet</span>
+            </button>
+            <a href="#catedras" class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-bold inline-flex items-center gap-2 transition">
+              <span>Ver Cátedras</span><i class="fa-solid fa-arrow-down text-xs"></i>
+            </a>
+          </div>
+          <div id="landingKpis" class="stagger-item grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 max-w-2xl tabular-nums" style="--stagger-i:3"></div>
+        </div>
+
+        <div class="lg:col-span-5 stagger-item" style="--stagger-i:2">
+          <div class="rounded-2xl bg-[#0d1d3a] border border-white/15 p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-tech text-xs font-bold text-sky-300">TEOREMA EN VIVO</span>
+              <button type="button" onclick="cycleLandingFormula()" class="text-xs font-bold text-emerald-300 hover:underline">
+                <i class="fa-solid fa-rotate mr-1"></i>Otra fórmula
+              </button>
+            </div>
+            <div id="landingMathPreview" class="py-5 px-3 rounded-xl bg-[#060e1f] text-center text-lg text-cyan-100 overflow-x-auto"></div>
+            <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-200">
+              <span>Acceso con Google, Outlook o código</span>
+              <button type="button" onclick="openAuthView()" class="text-amber-300 font-bold hover:underline">Ir al Login →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Semblanza del Docente Principal -->
+    <section id="docente" class="py-12 bg-white border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-4">
+          <div class="rounded-2xl bg-[#0a1628] text-white p-6 flex flex-col items-center text-center space-y-3 border border-slate-200">
+            <div class="w-28 h-28 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-3xl font-display font-bold text-sky-300">
+              MT
+            </div>
+            <div>
+              <span class="font-mono-tech text-xs text-sky-300 block">DOCENTE TITULAR</span>
+              <p class="font-display font-bold text-lg text-white">Mg. Miguel Ángel Tarazona Giraldo</p>
+              <p class="text-xs text-slate-300 mt-0.5">Espacio reservado para fotografía oficial</p>
+            </div>
+          </div>
+        </div>
+        <div class="lg:col-span-8 space-y-4">
+          <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">SOBRE EL DOCENTE</span>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">Mg. Miguel Ángel Tarazona Giraldo</h2>
+          <p class="text-sm text-slate-600 leading-relaxed max-w-lg">
+            Magíster y catedrático universitario especializado en Matemática Aplicada, Cálculo Diferencial e Integral, Álgebra Lineal, Ecuaciones Diferenciales y Estadística. Ejerce la docencia en la <strong>UNMSM</strong>, <strong>UNFV</strong> y <strong>UCV</strong>, combinando rigor teórico con seguimiento académico personalizado.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UNMSM · San Marcos</span>
+            <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UNFV · Villarreal</span>
+            <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UCV · César Vallejo</span>
+            <button type="button" onclick="openAuthView()" class="px-5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold transition">
+              Ir a sus Cátedras →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catálogo Público de Cátedras -->
+    <section id="catedras" class="py-10 max-w-7xl mx-auto px-4 sm:px-6 w-full space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">Cátedras Activas</h2>
+          <p class="text-sm text-slate-600 mt-1">Cursos dictados por el Mg. Miguel Ángel Tarazona Giraldo.</p>
+        </div>
+        <div id="landingCourseFilterBar" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div id="landingCoursesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- Sistema Académico -->
+    <section id="plataforma" class="py-12 bg-white border-t border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+        <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">¿Qué incluye la Intranet MITAGI?</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <span class="font-mono-tech font-bold text-[#1d4ed8]">01 · NOTAS 40/30/30</span>
+            <h3 class="font-display font-bold text-base text-slate-900">Con Sustitutorio</h3>
+            <p class="text-slate-600 leading-relaxed">40% prácticas + 30% parcial + 30% final. El sustitutorio reemplaza automáticamente la nota menor.</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <span class="font-mono-tech font-bold text-emerald-700">02 · EXCEL</span>
+            <h3 class="font-display font-bold text-base text-slate-900">Asistencia y Reportes</h3>
+            <p class="text-slate-600 leading-relaxed">Sube tu lista en .xlsx/.csv, toma asistencia diaria y exporta reportes con escudo universitario.</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <span class="font-mono-tech font-bold text-[#1d4ed8]">03 · HORARIOS</span>
+            <h3 class="font-display font-bold text-base text-slate-900">Grilla Lunes–Sábado</h3>
+            <p class="text-slate-600 leading-relaxed">Organiza aulas físicas o Meet/Zoom por universidad con detección de cruces.</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <span class="font-mono-tech font-bold text-amber-700">04 · 3 PERFILES</span>
+            <h3 class="font-display font-bold text-base text-slate-900">Google y Outlook</h3>
+            <p class="text-slate-600 leading-relaxed">Acceso diferenciado para Estudiante, Docente y Admin Soporte DC CORP.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bg-[#040a17] text-slate-300 py-8 border-t border-white/10 text-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+        <span><strong>MITAGI</strong> — Mg. Miguel Ángel Tarazona Giraldo · UNFV · UNMSM · UCV</span>
+        <button type="button" onclick="openAuthView()" class="text-amber-300 font-bold hover:underline">Ingresar a la Intranet →</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== VISTA 1: LOGIN & REGISTRO (GOOGLE / OUTLOOK / LOCAL) ==================== -->
+  <main id="viewAuth" class="hidden flex-1 min-h-screen grid grid-cols-1 lg:grid-cols-12">
+    <!-- Panel Izquierdo Editorial + Logos de Universidades -->
+    <div class="lg:col-span-6 bg-[#0a1628] text-white p-8 sm:p-12 flex flex-col justify-between gap-8">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center font-display font-bold text-xl">∑</div>
+          <div>
+            <span class="font-display font-bold text-lg block leading-none">MITAGI</span>
+            <span class="text-xs text-sky-300 font-semibold">Intranet Académica Universitaria</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="goToPublicLanding()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold">
+            ← Web Principal
+          </button>
+          <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold">
+            <i class="fa-solid fa-palette mr-1 text-sky-300"></i><span class="day-phase-label">Paleta</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-6 max-w-xl">
+        <h1 class="stagger-item font-display font-bold text-3xl sm:text-5xl leading-[1.08]" style="--stagger-i:0">
+          Gestión universitaria unificada para <span class="text-sky-300">UNFV, UNMSM y UCV</span>.
+        </h1>
+        <p class="stagger-item text-sm sm:text-base text-slate-200 leading-relaxed" style="--stagger-i:1">
+          Cátedras del <strong>Mg. Miguel Ángel Tarazona Giraldo</strong>: control de asistencia desde Excel, horarios semanales, aulas virtuales y notas 40/30/30 con Examen Sustitutorio.
+        </p>
+
+        <!-- Escudos / Logos de las 3 Universidades -->
+        <div class="stagger-item grid grid-cols-3 gap-3 pt-2" style="--stagger-i:2" id="authUniLogosRow"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300 pt-4 border-t border-white/10">
+        <span>Soporte Técnico: DC CORP</span>
+        <span class="font-mono-tech">v3.0 • Escala 0–20 + Sustitutorio</span>
+      </div>
+    </div>
+
+    <!-- Panel Derecho: Formulario de Acceso + Google & Outlook -->
+    <div class="lg:col-span-6 p-6 sm:p-12 flex items-center justify-center bg-[#eef2f8]">
+      <div class="w-full max-w-md mitagi-card p-7 sm:p-8 space-y-6 stagger-item" style="--stagger-i:1">
+        <div class="space-y-1">
+          <h2 class="font-display font-bold text-2xl text-slate-900">Ingresar a la Intranet</h2>
+          <p class="text-xs text-slate-600">Inicia sesión o regístrate con tu cuenta institucional o correo personal.</p>
+        </div>
+
+        <!-- Botones OAuth Google y Outlook -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="openOAuthModal('google')"
+            class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-bold inline-flex items-center justify-center gap-2 transition">
+            <i class="fa-brands fa-google text-rose-600 text-sm"></i>
+            <span>Continuar con Google</span>
+          </button>
+          <button type="button" onclick="openOAuthModal('outlook')"
+            class="w-full py-2.5 px-4 rounded-xl bg-[#0078d4] hover:bg-[#0064b1] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition">
+            <i class="fa-brands fa-microsoft text-sm"></i>
+            <span>Continuar con Outlook</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs text-slate-500">
+          <span class="flex-1 h-px bg-slate-200"></span>
+          <span>o con correo y clave</span>
+          <span class="flex-1 h-px bg-slate-200"></span>
+        </div>
+
+        <form onsubmit="event.preventDefault(); submitLocalLogin();" class="space-y-3.5">
+          <div>
+            <label for="loginEmail" class="block text-xs font-bold text-slate-700 mb-1">Correo</label>
+            <input type="email" id="loginEmail" required value="prof.tarazona@mitagi.edu.pe"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold">
+          </div>
+          <div>
+            <label for="loginPass" class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+            <input type="password" id="loginPass" required value="TARAZONA2026"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-mono">
+          </div>
+          <p id="loginErrorMsg" class="hidden text-xs font-bold text-rose-700 bg-rose-50 px-3 py-2 rounded-xl"></p>
+          <button type="submit" class="w-full py-3 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold transition">
+            Iniciar Sesión
+          </button>
+        </form>
+
+        <!-- Cuentas de Prueba + Acceso 1 clic -->
+        <div class="pt-4 border-t border-slate-200 space-y-2.5">
+          <span class="block text-xs font-bold text-slate-700">Cuentas de prueba (1 clic para probar):</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" onclick="quickDemoLogin('teacher')" class="py-2 px-2.5 rounded-xl bg-[#0a1628] text-white text-xs font-bold transition">
+              Docente Tarazona
+            </button>
+            <button type="button" onclick="quickDemoLogin('random_student')" class="py-2 px-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold transition">
+              Estudiante Random
+            </button>
+            <button type="button" onclick="quickDemoLogin('admin')" class="py-2 px-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold transition">
+              Admin Soporte
+            </button>
+          </div>
+          <div class="text-xs text-slate-600 font-mono-tech space-y-0.5 pt-1">
+            <p>Docente: prof.tarazona@mitagi.edu.pe / TARAZONA2026</p>
+            <p>Admin: admin@dccorp.lat / ADMIN2026</p>
+            <p>Alumno: a.quispe@unmsm.edu.pe / MITAGI2026</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== SHELL INTRANET AUTENTICADA ==================== -->
+  <div id="appShell" class="hidden flex-1 flex flex-col min-h-screen">
+    <!-- Topbar -->
+    <header class="no-print sticky top-0 z-40 bg-[#071124]/95 backdrop-blur-xl border-b border-white/10 text-white shadow-lg">
+      <div class="px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="switchWorkspaceTab('hub')" class="flex items-center gap-2.5 text-left">
+            <div class="w-9 h-9 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center font-display font-bold text-lg">∑</div>
+            <div>
+              <span class="font-display font-bold text-base leading-none block">MITAGI</span>
+              <span class="text-xs text-sky-300 font-semibold">Mg. M. Tarazona</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openMitagiVignettes(this)" title="Viñetas (⌘K)"
+            class="px-3.5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold inline-flex items-center gap-2">
+            <i class="fa-solid fa-table-cells-large"></i><span>Viñetas</span>
+            <span class="hidden sm:inline font-mono-tech text-xs px-1.5 py-0.5 rounded bg-white/15">⌘K</span>
+          </button>
+          <button type="button" onclick="toggleMitagiSidebarFocus()"
+            class="hidden md:inline-flex toggle-focus-btn px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold items-center gap-1.5">
+            <i class="fa-solid fa-expand text-sky-300"></i><span>Ancho completo</span>
+          </button>
+          <button type="button" id="mitagiThemeBtn" onclick="toggleIntranetLightDark()"
+            class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+            <i id="intranetThemeIcon" class="fa-solid fa-moon text-sky-300"></i><span id="intranetThemeLabel" class="hidden sm:inline">Oscuro</span>
+          </button>
+          <span id="sessionUserBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-xs font-semibold"></span>
+          <button type="button" onclick="goToPublicLanding()" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold">
+            Web
+          </button>
+          <button type="button" onclick="logoutMitagi()" class="px-3.5 py-2 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 flex flex-col md:flex-row">
+      <!-- Sidebar Desktop -->
+      <aside class="no-print hidden md:flex md:w-64 shrink-0 md:sticky md:top-16 md:h-[calc(100vh-4rem)] md:overflow-y-auto mitagi-sidebar flex-col justify-between p-5 text-white">
+        <div class="space-y-5">
+          <div class="pb-4 border-b border-white/10 space-y-1">
+            <span id="sidebarRoleTag" class="font-mono-tech text-xs font-bold text-amber-300">DOCENTE</span>
+            <p id="sidebarUserName" class="font-display text-sm font-bold text-white truncate">Usuario</p>
+            <p id="sidebarUserSub" class="text-xs text-slate-300 truncate"></p>
+          </div>
+          <nav class="space-y-1">
+            <button type="button" id="navTabHub" onclick="switchWorkspaceTab('hub')" class="mitagi-sidebar-btn is-active">
+              <i data-lucide="layout-dashboard" class="w-4 h-4"></i><i class="fa-solid fa-chart-pie w-4 text-center"></i><span>Dashboard</span>
+            </button>
+            <button type="button" id="navTabClassroom" onclick="switchWorkspaceTab('classroom')" class="mitagi-sidebar-btn">
+              <i class="fa-solid fa-chalkboard w-4 text-center"></i><span>Mis Aulas</span>
+            </button>
+            <button type="button" id="navTabSchedule" onclick="switchWorkspaceTab('schedule')" class="mitagi-sidebar-btn">
+              <i class="fa-solid fa-calendar-days w-4 text-center"></i><span>Horarios</span>
+            </button>
+            <button type="button" id="navTabGrades" onclick="switchWorkspaceTab('grades')" class="mitagi-sidebar-btn">
+              <i class="fa-solid fa-award w-4 text-center"></i><span>Notas &amp; Registro</span>
+            </button>
+            <button type="button" id="navTabAttendance" onclick="switchWorkspaceTab('attendance')" class="mitagi-sidebar-btn">
+              <i class="fa-solid fa-file-excel w-4 text-center"></i><span>Asistencia &amp; Excel</span>
+            </button>
+            <button type="button" id="navTabLibrary" onclick="switchWorkspaceTab('library')" class="mitagi-sidebar-btn">
+              <i class="fa-solid fa-book-open w-4 text-center"></i><span>Biblioteca Virtual</span>
+            </button>
+            <button type="button" id="navTabSupport" onclick="switchWorkspaceTab('support')" class="mitagi-sidebar-btn">
+              <i class="fa-solid fa-shield-halved w-4 text-center"></i><span>Admin &amp; Soporte</span>
+            </button>
+          </nav>
+        </div>
+        <div class="pt-4 border-t border-white/10 text-xs text-slate-300 space-y-1">
+          <p class="font-semibold text-white">Fórmula de Evaluación:</p>
+          <p>40% Prácticas · 30% Parcial · 30% Final (+ Sustitutorio)</p>
+        </div>
+      </aside>
+
+      <!-- Contenido Principal -->
+      <main class="flex-1 min-w-0 p-4 sm:p-6 md:p-7 space-y-6 pb-24 md:pb-10">
+
+        <!-- ==================== TAB 1: HUB UNIVERSITARIO (CON LOGOS) ==================== -->
+        <section id="tabHub" class="space-y-6">
+          <div class="mitagi-card p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span id="hubRoleBanner" class="font-mono-tech text-xs font-bold text-[#1d4ed8]">INTRANET ACADÉMICA</span>
+              <h1 id="hubWelcomeTitle" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Panel Universitario</h1>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">Docente titular: <strong>Mg. Miguel Ángel Tarazona Giraldo</strong> — UNFV · UNMSM · UCV.</p>
+            </div>
+            <div id="hubMobileUniFilter" class="flex lg:hidden flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- KPIs Animados + Dashboard Analítico -->
+          <div id="hubKpisRow" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
+          <div id="hubAnalyticsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5"></div>
+
+          <!-- 3 Tarjetas Hub con Logos SVG de UNMSM, UNFV y UCV -->
+          <div id="hubUniversityCards" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+          <div class="space-y-3">
+            <h2 class="font-display font-bold text-lg text-slate-900">Comunicados Recientes</h2>
+            <div id="hubNoticesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: AULAS, CURSOS & SEMANAS PERSONALIZADAS ==================== -->
+        <section id="tabClassroom" class="hidden space-y-6">
+          <!-- Paso 1: Tablero de Aulas agrupado por Universidad -->
+          <div id="classroomPickerView" class="space-y-5">
+            <div class="mitagi-card p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">SELECCIONA UN AULA</span>
+                <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Aulas y Temas por Universidad</h2>
+              </div>
+              <div id="classroomManageBtns" class="hidden flex flex-wrap items-center gap-2">
+                <button type="button" id="btnExportAllUnfv" onclick="exportAllCoursesOfficialUnfvExcel()" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-file-excel"></i><span>Exportar Todas las Aulas (.xlsx)</span>
+                </button>
+                <button type="button" onclick="openCourseCreatorDrawer()" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold">
+                  + Nueva Aula / Curso
+                </button>
+              </div>
+            </div>
+
+            <!-- KPIs Globales Interactivos (Nivel 1) -->
+            <div id="teacherGlobalKpisGrid" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            <div id="teacherGlobalKpiDetail" class="hidden"></div>
+
+            <!-- 3 Pestañas Animadas de Universidades para Docente / Admin -->
+            <div id="teacherUniTabsWrap" class="hidden space-y-3">
+              <div id="teacherUniTabsBar" class="uni-tab-bar" data-active-idx="0">
+                <span class="uni-tab-indicator" aria-hidden="true"></span>
+                <button type="button" onclick="selectTeacherUniTab('UNFV', 0)" data-unitab="UNFV" class="uni-tab-btn is-active">
+                  <img src="./assets/logo-unfv.png" alt="" class="w-4 h-4 rounded-sm object-contain bg-white p-0.5">
+                  <span>UNFV · Villarreal</span>
+                </button>
+                <button type="button" onclick="selectTeacherUniTab('UNMSM', 1)" data-unitab="UNMSM" class="uni-tab-btn">
+                  <img src="./assets/logo-unmsm.svg" alt="" class="w-4 h-4 rounded-sm object-contain bg-white p-0.5">
+                  <span>UNMSM · San Marcos</span>
+                </button>
+                <button type="button" onclick="selectTeacherUniTab('UCV', 2)" data-unitab="UCV" class="uni-tab-btn">
+                  <img src="./assets/logo-ucv.png" alt="" class="w-4 h-4 rounded-sm object-contain bg-white p-0.5">
+                  <span>UCV · Vallejo</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Creador / Editor completo de aulas (Docente / Admin) -->
+            <form id="courseCreatorDrawer" onsubmit="event.preventDefault(); saveNewCourseFromDrawer();" class="hidden mitagi-card p-6 space-y-4">
+              <input type="hidden" id="ncEditId" value="">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="font-mono-tech text-[10px] font-bold text-[#1d4ed8]">PLANTILLA OFICIAL UNFV / UNMSM / UCV</span>
+                  <h3 id="ncFormTitle" class="font-display font-bold text-lg text-slate-900">Crear Nueva Aula / Curso</h3>
+                </div>
+                <button type="button" onclick="toggleCourseCreatorDrawer()" class="text-xs font-bold text-slate-600">Cerrar ✕</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                <div><label class="block font-bold mb-1">Universidad *</label>
+                  <select id="ncUni" onchange="onCourseCreatorUniChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                    <option value="UNFV">UNFV · Federico Villarreal</option><option value="UNMSM">UNMSM · San Marcos</option><option value="UCV">UCV · César Vallejo</option>
+                  </select>
+                </div>
+                <div><label class="block font-bold mb-1">Facultad *</label><input type="text" id="ncFacultad" required placeholder="Ingeniería Electrónica e Informática" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div><label class="block font-bold mb-1">Escuela Profesional *</label><input type="text" id="ncEscuela" required placeholder="Ingeniería de Telecomunicaciones" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div><label class="block font-bold mb-1">Semestre Académico *</label><input type="text" id="ncSemestre" required value="2026-2" placeholder="2026-2" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                <div><label class="block font-bold mb-1">Código *</label><input type="text" id="ncCode" required placeholder="100558 M A" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div class="sm:col-span-2"><label class="block font-bold mb-1">Asignatura *</label><input type="text" id="ncName" required placeholder="Ej: Cálculo Integral" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div><label class="block font-bold mb-1">Sección *</label><input type="text" id="ncSection" required value="A" placeholder="A" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                <div><label class="block font-bold mb-1">Ciclo</label><input type="text" id="ncCiclo" value="II" placeholder="II" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Base / Promoción</label><input type="text" id="ncBase" value="Base 2025" placeholder="Base 2025" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Créditos</label><input type="number" id="ncCreditos" min="1" max="10" value="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Horario</label><input type="text" id="ncHorario" placeholder="Martes (9:40 - 11:20) Jueves (8:00 - 11:20)" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+                <div class="sm:col-span-4"><label class="block font-bold mb-1">Aula / Modalidad</label><input type="text" id="ncAulaModalidad" value="Presencial" placeholder="Aula 304 / Presencial" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
+                <div class="col-span-2"><label class="block font-bold mb-1">Plantilla / Frecuencia</label>
+                  <select id="ncFrecuencia" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                    <option value="1">1 sesión/sem (16 sesiones)</option>
+                    <option value="2">2 sesiones/sem (32 sesiones)</option>
+                  </select>
+                </div>
+                <div><label class="block font-bold mb-1">¿Elim. PC baja?</label>
+                  <select id="ncDropLowest" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                    <option value="NO">NO</option><option value="SI">SI</option>
+                  </select>
+                </div>
+                <div><label class="block font-bold mb-1">Tard. = 1 falta</label><input type="number" id="ncTardanzasFalta" min="1" max="10" value="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">% Máx. Inasist.</label><input type="number" id="ncMaxInasist" min="5" max="100" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Nota mín. aprob.</label><input type="number" id="ncNotaMin" step="0.5" min="0" max="20" value="10.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs items-end">
+                <div><label class="block font-bold mb-1">Mín. Aplaz.</label><input type="number" id="ncMinAplaz" step="0.5" min="0" max="20" value="7" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso EP %</label><input type="number" id="ncPesoEP" min="0" max="100" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso EF %</label><input type="number" id="ncPesoEF" min="0" max="100" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso PP %</label><input type="number" id="ncPesoPP" min="0" max="100" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso PA %</label><input type="number" id="ncPesoPA" min="0" max="100" value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div class="flex justify-end"><button type="submit" class="w-full px-4 py-2.5 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Guardar Aula</button></div>
+              </div>
+              <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel text-emerald-700"></i><span>Plantilla .xlsx personalizada (opcional)</span>
+                    <input type="file" id="ncCustomTemplateFile" accept=".xlsx" class="hidden" onchange="handleCustomTemplateUpload(event)">
+                  </label>
+                  <span id="ncCustomTemplateStatus" class="text-slate-600 font-mono-tech">Usando plantilla oficial UNFV</span>
+                  <button type="button" id="ncClearCustomTemplateBtn" onclick="clearCustomTemplate()" class="hidden text-rose-600 font-bold underline">Quitar</button>
+                </div>
+                <span class="text-slate-600 font-semibold" id="ncEvalHint">Evaluación: 30% EP · 30% EF · 30% PP · 10% PA</span>
+              </div>
+            </form>
+
+            <div id="classroomGroupedCards" class="space-y-6"></div>
+          </div>
+
+          <!-- Paso 2: Workspace Unificado del Aula seleccionada -->
+          <div id="classroomWorkspaceView" class="hidden space-y-4">
+            <!-- Cabecera Fija del Aula -->
+            <div class="mitagi-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <button type="button" onclick="backToClassroomPicker()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5 shrink-0">
+                  <i class="fa-solid fa-arrow-left"></i><span>Mis Aulas</span>
+                </button>
+                <div id="aulaHeaderLogo" class="shrink-0"></div>
+                <div class="min-w-0">
+                  <h2 id="aulaHeaderTitle" class="font-display font-bold text-base sm:text-lg text-slate-900 truncate">Aula</h2>
+                  <p id="aulaHeaderMeta" class="text-xs text-slate-600 truncate"></p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnEditActiveCourse" onclick="openCourseCreatorDrawer(uiState.classroomCourseId)" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-pen"></i><span>Editar</span>
+                </button>
+                <button type="button" id="btnExportAulaUnfv" onclick="exportCourseOfficialUnfvExcel(uiState.classroomCourseId, false, this)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-file-excel"></i><span>Descargar Excel Oficial UNFV (.xlsx)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- KPIs en Vivo del Aula (Nivel 2) -->
+            <div id="aulaLiveKpisBar" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+            <!-- 4 Sub-pestañas Animadas del Aula -->
+            <div id="aulaInnerTabsBar" class="aula-subtab-bar" data-active-idx="0">
+              <span class="aula-subtab-indicator" aria-hidden="true"></span>
+              <button type="button" onclick="switchAulaInnerTab('asistencia', 0)" data-aulatab="asistencia" class="aula-subtab-btn is-active">
+                <i class="fa-solid fa-clipboard-user"></i><span class="hidden sm:inline">Asistencia</span><span class="sm:hidden">Asist.</span>
+              </button>
+              <button type="button" onclick="switchAulaInnerTab('notas', 1)" data-aulatab="notas" class="aula-subtab-btn">
+                <i class="fa-solid fa-award"></i><span>Notas</span>
+              </button>
+              <button type="button" onclick="switchAulaInnerTab('temas', 2)" data-aulatab="temas" class="aula-subtab-btn">
+                <i class="fa-solid fa-book-open"></i><span class="hidden sm:inline">Temas &amp; Clases</span><span class="sm:hidden">Temas</span>
+              </button>
+              <button type="button" onclick="switchAulaInnerTab('config', 3)" data-aulatab="config" class="aula-subtab-btn">
+                <i class="fa-solid fa-users-gear"></i><span class="hidden sm:inline">Alumnos &amp; Config</span><span class="sm:hidden">Config</span>
+              </button>
+            </div>
+
+            <!-- SUB-TAB 1: ASISTENCIA -->
+            <div id="aulaSubAsistencia" class="mitagi-card p-5 space-y-4 panel-fade-in">
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                  <select id="aulaAttWeekSelect" onchange="onAulaAttFilterChange()" class="flex-1 min-w-[180px] rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold"></select>
+                  <input type="date" id="aulaAttDateInput" onchange="saveAulaAttSessionDate()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="markAllAulaAttendance('P')" class="px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">✓ Todos P</button>
+                  <button type="button" onclick="switchAulaInnerTab('config', 3)" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno / Excel</button>
+                </div>
+              </div>
+              <div id="aulaAttQuickKpis" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+              <div id="aulaAttMobileCards" class="md:hidden space-y-2.5"></div>
+              <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
+                      <th class="py-2.5 px-3">#</th>
+                      <th class="py-2.5 px-3">Estudiante</th>
+                      <th class="py-2.5 px-3">Código</th>
+                      <th class="py-2.5 px-3 text-center">Asistencia</th>
+                      <th class="py-2.5 px-3 text-center">% Oficial</th>
+                      <th class="py-2.5 px-3 text-right">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="aulaAttTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 2: NOTAS -->
+            <div id="aulaSubNotas" class="hidden mitagi-card p-5 space-y-4 panel-fade-in">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">HOJA DE NOTAS EN VIVO (AZUL ≥ 10.5 · ROJO &lt; 10.5)</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="addPracticeColumn(); renderAulaNotasSub();" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">+ Práctica Normal</button>
+                  <button type="button" id="btnAulaAddExpoPractice" onclick="addExpoPracticeColumn(); renderAulaNotasSub();" class="hidden px-3 py-1.5 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold">+ Exposición (Rúbrica UNFV)</button>
+                  <button type="button" onclick="removePracticeColumn(); renderAulaNotasSub();" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">− Práctica</button>
+                  <button type="button" onclick="exportCourseGradesExcel()" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold">Acta Simple</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead id="aulaGradeTableHead"></thead>
+                  <tbody id="aulaGradeTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                </table>
+              </div>
+              <div id="aulaExpoRubricPanel" class="hidden pt-2"></div>
+            </div>
+
+            <!-- SUB-TAB 3: TEMAS & CLASES -->
+            <div id="aulaSubTemas" class="hidden space-y-4 panel-fade-in">
+            <div class="flex justify-end">
+              <button type="button" id="btnAddWeekInsideWorkspace" onclick="addCustomWeekToActiveCourse()" class="hidden px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">
+                + Añadir Semana
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <aside class="lg:col-span-4 mitagi-card p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div id="classroomUniLogo"></div>
+                  <div class="min-w-0">
+                    <h3 id="sidebarCourseName" class="font-display font-bold text-sm text-slate-900 truncate">Curso</h3>
+                    <p id="sidebarTeacherInfo" class="text-xs text-slate-600 truncate"></p>
+                  </div>
+                </div>
+                <span id="sidebarWeekCountBadge" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 text-xs font-bold shrink-0">0</span>
+              </div>
+              <div id="weeksSidebarList" class="space-y-2 max-h-[60vh] overflow-y-auto mitagi-scroll pr-1"></div>
+            </aside>
+
+            <div id="classroomDetailCol" class="lg:col-span-8 space-y-5">
+              <div class="mitagi-card p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                      <span id="activeWeekBadge" class="px-3 py-0.5 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Semana 1</span>
+                      <span id="activeWeekUniBadge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UNMSM</span>
+                    </div>
+                    <h2 id="activeWeekTitle" class="font-display font-bold text-xl sm:text-2xl text-slate-900">Título</h2>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" id="btnToggleWeekDone" onclick="toggleCurrentWeekCompleted()" class="px-4 py-2 rounded-full border border-slate-300 text-xs font-bold inline-flex items-center gap-1.5">
+                      <i class="fa-regular fa-circle-check"></i><span>Completada</span>
+                    </button>
+                    <button type="button" id="btnDeleteActiveWeek" onclick="deleteActiveWeek()" class="hidden px-3 py-2 rounded-full bg-rose-50 text-rose-700 text-xs font-bold">
+                      Eliminar Semana
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Compositor Visual de Tema y Materiales (Docente / Admin) -->
+                <form id="teacherInlineWeekForm" onsubmit="event.preventDefault(); saveInlineWeekEdit();" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-4 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                    <div>
+                      <span class="font-mono-tech text-[10px] font-bold text-[#1d4ed8] block">COMPOSITOR DE TEMA &amp; MATERIALES</span>
+                      <h4 class="font-display font-bold text-sm text-slate-900">Encabezado, Video YouTube, PDF, PPTX y Enlaces</h4>
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-floppy-disk"></i><span>Guardar Tema</span>
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Etiqueta</label>
+                      <input type="text" id="ewLabel" placeholder="Tema 1" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-bold">
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block font-bold text-slate-700 mb-1">Título del Tema (Encabezado)</label>
+                      <input type="text" id="ewTitle" placeholder="Título principal de la sesión" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold">
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Información / Objetivo del Tema</label>
+                    <textarea id="ewSummary" rows="2" placeholder="Resumen o indicaciones clave para los estudiantes..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"></textarea>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1"><i class="fa-brands fa-youtube text-rose-600 mr-1"></i>Enlace YouTube de la clase</label>
+                      <input type="text" id="ewYoutube" placeholder="https://www.youtube.com/watch?v=..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Fórmula LaTeX (vista previa en vivo)</label>
+                      <input type="text" id="ewFormula" oninput="previewInlineFormula()" placeholder="\\int_a^b f(x)dx" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono">
+                      <div id="ewFormulaPreview" class="mt-1.5 px-2.5 py-1 rounded-lg bg-[#0a1628] text-cyan-200 text-center overflow-x-auto min-h-[26px]"></div>
+                    </div>
+                  </div>
+
+                  <div class="pt-3 border-t border-slate-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="font-bold text-slate-800">Adjuntar PDF, PPTX, Word o Enlace Drive/MEGA</span>
+                      <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-[#0a1628] hover:bg-[#1d4ed8] text-white font-bold inline-flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-cloud-arrow-up"></i><span>Subir PDF / PPTX / Archivo</span>
+                        <input id="ewFileUploadInput" type="file" multiple accept=".pdf,.ppt,.pptx,.doc,.docx,.png,.jpg,.jpeg,.webp" class="hidden" onchange="handleInlineMaterialUpload(event)">
+                      </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                      <select id="ewResKind" class="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-bold">
+                        <option value="PDF">PDF</option>
+                        <option value="PPTX">PPTX</option>
+                        <option value="Drive">Drive</option>
+                        <option value="MEGA">MEGA</option>
+                        <option value="Guía">Guía</option>
+                      </select>
+                      <input type="text" id="ewResTitle" placeholder="Nombre del material (ej. Diapositivas Semana 1)" class="sm:col-span-4 rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold">
+                      <input type="url" id="ewResUrl" placeholder="URL (https://...)" class="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-3 py-2">
+                      <button type="button" onclick="addInlineLinkResource()" class="sm:col-span-2 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold">+ Añadir</button>
+                    </div>
+                  </div>
+                </form>
+
+                <div id="activeVideoContainer" class="yt-aspect-box shadow-lg"></div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                  <div class="md:col-span-7 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Resumen</span>
+                    <p id="activeWeekSummary" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+                  </div>
+                  <div class="md:col-span-5 formula-highlight-box p-4 flex flex-col justify-center items-center text-center overflow-x-auto">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-1.5">Fórmula Clave</span>
+                    <div id="activeWeekFormula" class="text-sm sm:text-base"></div>
+                  </div>
+                </div>
+
+                <div id="activeWeekMaterialsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+              </div>
+            </div>
+            </div>
+            </div>
+
+            <!-- SUB-TAB 4: ALUMNOS & CONFIGURACIÓN -->
+            <div id="aulaSubConfig" class="hidden space-y-4 panel-fade-in">
+              <div class="mitagi-card p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="font-mono-tech text-xs font-bold text-emerald-700">GESTIÓN DE ALUMNOS DEL AULA</span>
+                    <h3 class="font-display font-bold text-base text-slate-900">Padrón, Importación Excel y Pegado Rápido</h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="toggleAddStudentAulaBox()" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno</button>
+                    <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-paste"></i><span>Pegar Excel</span></button>
+                    <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Ordenar A-Z</button>
+                    <label class="px-3.5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
+                      <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelRosterFile(event)">
+                    </label>
+                  </div>
+                </div>
+                <form id="addStudentAulaForm" onsubmit="event.preventDefault(); submitNewStudentFromAulaConfig();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
+                  <input type="text" id="aulaNsName" required placeholder="Apellidos y Nombres *" class="sm:col-span-6 rounded-lg bg-white border border-slate-300 px-3 py-2">
+                  <input type="text" id="aulaNsCode" placeholder="Código" class="sm:col-span-4 rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono">
+                  <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-[#1d4ed8] text-white font-bold">Guardar</button>
+                </form>
+                <div id="aulaConfigMetaSummary" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
+              </div>
+            </div>
+            </div>
+
+            <!-- SUB-TAB 4: ALUMNOS & CONFIGURACIÓN -->
+            <div id="aulaSubConfig" class="hidden space-y-4 panel-fade-in">
+              <div class="mitagi-card p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="font-mono-tech text-xs font-bold text-emerald-700">GESTIÓN DE ALUMNOS DEL AULA</span>
+                    <h3 class="font-display font-bold text-base text-slate-900">Padrón, Importación Excel y Pegado Rápido</h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="toggleAddStudentAulaBox()" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno</button>
+                    <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-paste"></i><span>Pegar Excel</span></button>
+                    <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Ordenar A-Z</button>
+                    <label class="px-3.5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
+                      <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelRosterFile(event)">
+                    </label>
+                  </div>
+                </div>
+                <form id="addStudentAulaForm" onsubmit="event.preventDefault(); submitNewStudentFromAulaConfig();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
+                  <input type="text" id="aulaNsName" required placeholder="Apellidos y Nombres *" class="sm:col-span-6 rounded-lg bg-white border border-slate-300 px-3 py-2">
+                  <input type="text" id="aulaNsCode" placeholder="Código" class="sm:col-span-4 rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono">
+                  <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-[#1d4ed8] text-white font-bold">Guardar</button>
+                </form>
+                <div id="aulaConfigMetaSummary" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
+              </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: HORARIOS SEMANALES ==================== -->
+        <section id="tabSchedule" class="hidden space-y-6">
+          <div class="mitagi-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">PLANIFICACIÓN SEMANAL</span>
+              <h2 class="font-display text-2xl font-bold text-slate-900">Horarios por Universidad y Aula</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="setScheduleViewMode('cards')" id="btnSchModeCards" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">Tarjetas por Día</button>
+              <button type="button" onclick="setScheduleViewMode('calendar')" id="btnSchModeCal" class="px-3.5 py-2 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">Calendario (07:00–22:00)</button>
+              <button type="button" id="btnToggleScheduleForm" onclick="toggleScheduleSlotForm()"
+                class="hidden px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">
+                + Agregar Bloque Horario
+              </button>
+            </div>
+          </div>
+
+          <form id="scheduleSlotForm" onsubmit="event.preventDefault(); addScheduleSlot();" class="hidden mitagi-card modal-pop-in p-5 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end text-xs">
+            <div class="sm:col-span-2">
+              <label class="block font-bold mb-1">Curso</label>
+              <input type="hidden" id="schCourseSelect" value="">
+              <div id="schCourseDropdown"></div>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Tipo</label>
+              <input type="hidden" id="schTypeSelect" value="Teoría">
+              <div id="schTypeDropdown"></div>
+            </div>
+            <div><label class="block font-bold mb-1">Inicio</label><input type="time" id="schStartInput" value="18:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+            <div><label class="block font-bold mb-1">Fin</label><input type="time" id="schEndInput" value="20:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+            <div><label class="block font-bold mb-1">Aula / Meet</label><input type="text" id="schRoomInput" required placeholder="Aula 204" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+            <div class="sm:col-span-6 flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-700">Días (puedes elegir varios):</span>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Lunes" checked> Lun</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Martes"> Mar</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Miércoles"> Mié</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Jueves"> Jue</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Viernes"> Vie</label>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 cursor-pointer font-semibold"><input type="checkbox" name="schDays" value="Sábado"> Sáb</label>
+              </div>
+              <button type="submit" class="px-5 py-2 rounded-full bg-[#0a1628] text-white font-bold">Guardar Horario</button>
+            </div>
+          </form>
+
+          <div id="scheduleGridBoard" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ==================== TAB 4: SISTEMA DE NOTAS (40/30/30 + SUSTITUTORIO) ==================== -->
+        <section id="tabGrades" class="hidden space-y-6">
+          <!-- Vista Docente / Admin -->
+          <div id="teacherGradesPanel" class="hidden space-y-5">
+            <!-- Paso 1: Tablero de Aulas para Notas -->
+            <div id="gradePickerView" class="space-y-5">
+              <div class="mitagi-card p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">40% PRÁCTICAS · 30% PARCIAL · 30% FINAL + SUSTITUTORIO</span>
+                  <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Selecciona un Aula para Calificar</h2>
+                </div>
+              </div>
+              <div id="gradeGroupedCards" class="space-y-6"></div>
+            </div>
+
+            <!-- Paso 2: Planilla de Notas del Aula -->
+            <div id="gradeWorkspaceView" class="hidden mitagi-card p-5 sm:p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <button type="button" onclick="backToGradePicker()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i><span>Cambiar de aula</span>
+                  </button>
+                  <div>
+                    <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">40% PP · 30% EP · 30% EF + SUSTITUTORIO</span>
+                    <h2 id="gradeActiveCourseTitle" class="font-display text-lg sm:text-xl font-bold text-slate-900">Registro Oficial de Notas</h2>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div id="stdGradeActions" class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="addPracticeColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">+ Práctica Clásica</button>
+                    <button type="button" id="btnAddExpoPractice" onclick="addExpoPracticeColumn()" class="hidden px-3.5 py-2 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold">+ Exposición (Rúbrica UNFV)</button>
+                    <button type="button" onclick="removePracticeColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">− Práctica</button>
+                  </div>
+                  <div id="ucvGradeActions" class="hidden flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="addUcvColumn()" class="px-3.5 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">+ Evaluación</button>
+                    <button type="button" onclick="renameUcvColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Renombrar</button>
+                    <button type="button" onclick="removeUcvColumn()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">− Quitar</button>
+                  </div>
+                  <button type="button" id="btnExportGradeUnfv" onclick="exportCourseOfficialUnfvExcel(uiState.gradeCourseId)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel"></i><span>Descargar Excel Oficial UNFV (.xlsx)</span>
+                  </button>
+                  <button type="button" onclick="exportCourseGradesExcel()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5">
+                    <span>Acta Simple</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="gradeCourseKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead id="gradeTableHead"></thead>
+                  <tbody id="gradeTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                </table>
+              </div>
+
+              <div id="expoRubricPanel" class="hidden"></div>
+            </div>
+          </div>
+
+          <!-- Vista Estudiante (Boleta Universitaria) -->
+          <div id="studentGradesPanel" class="hidden space-y-5">
+            <div class="no-print flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display text-2xl font-bold text-slate-900">Mis Notas &amp; Examen Sustitutorio</h2>
+                <p class="text-xs text-slate-600">Promedio: 40% Prácticas + 30% Parcial + 30% Final (Sustitutorio reemplaza la nota menor).</p>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="exportReportElementPng('studentGradesBoleta', 'MITAGI_Boleta_Notas.png')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Guardar PNG</button>
+                <button type="button" onclick="printMitagiReport()" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">Imprimir / PDF</button>
+              </div>
+            </div>
+            <div id="studentGradesBoleta" class="mitagi-printable-sheet rounded-2xl p-5 sm:p-7 space-y-5"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: ASISTENCIA + SUBIR EXCEL + REPORTE ADMIN ==================== -->
+        <section id="tabAttendance" class="hidden space-y-6">
+          <div id="teacherAttendancePanel" class="hidden space-y-6">
+            <!-- Paso 1: Tablero de Aulas para Asistencia -->
+            <div id="attPickerView" class="space-y-5">
+              <div class="mitagi-card p-5">
+                <span class="font-mono-tech text-xs font-bold text-emerald-700">ASISTENCIA &amp; IMPORTACIÓN EXCEL</span>
+                <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Selecciona un Aula para Asistencia</h2>
+              </div>
+              <div id="attGroupedCards" class="space-y-6"></div>
+            </div>
+
+            <!-- Paso 2: Workspace Asistencia + Excel + Reporte -->
+            <div id="attWorkspaceView" class="hidden space-y-6">
+            <!-- Subir Lista Excel -->
+            <div class="no-print mitagi-card p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <button type="button" onclick="backToAttPicker()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i><span>Cambiar de aula</span>
+                  </button>
+                  <div>
+                    <span class="font-mono-tech text-xs font-bold text-emerald-700">IMPORTACIÓN EXCEL (.XLSX / .XLS / .CSV)</span>
+                    <h3 id="attActiveCourseTitle" class="font-display text-lg font-bold text-slate-900">Asistencia del Aula</h3>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="btnExportAttUnfv" onclick="exportCourseOfficialUnfvExcel(uiState.attCourseId)" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel"></i><span>Descargar Excel Oficial UNFV (.xlsx)</span>
+                  </button>
+                  <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-paste"></i><span>Pegar desde Excel</span>
+                  </button>
+                  <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">
+                    Ordenar A-Z
+                  </button>
+                  <button type="button" onclick="downloadExcelRosterTemplate()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">
+                    <i class="fa-solid fa-download mr-1"></i>Plantilla
+                  </button>
+                  <label class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
+                    <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelRosterFile(event)">
+                  </label>
+                </div>
+              </div>
+              <div id="excelImportPreview" class="hidden"></div>
+            </div>
+
+            <!-- Control Diario de Asistencia -->
+            <div class="no-print mitagi-card p-5 sm:p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                  <select id="attWeekSelect" onchange="onAttendanceFilterChange()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold"></select>
+                  <input type="date" id="attDateInput" onchange="saveAttendanceSessionDate()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="markAllStudentsAttendance('P')" class="px-3.5 py-2 rounded-full bg-emerald-700 text-white text-xs font-bold">✓ Todos P</button>
+                  <button type="button" onclick="toggleAddStudentBox()" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno</button>
+                </div>
+              </div>
+
+              <form id="addStudentInlineForm" onsubmit="event.preventDefault(); submitNewStudentRoster();"
+                class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
+                <input type="text" id="nsName" required placeholder="Apellidos y Nombres *" class="sm:col-span-4 rounded-lg bg-white border border-slate-300 px-3 py-2">
+                <input type="text" id="nsCode" placeholder="Código" class="sm:col-span-3 rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono">
+                <select id="nsUni" class="sm:col-span-3 rounded-lg bg-white border border-slate-300 px-3 py-2 font-bold">
+                  <option value="UNMSM">UNMSM</option><option value="UNFV">UNFV</option><option value="UCV">UCV</option>
+                </select>
+                <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-[#1d4ed8] text-white font-bold">Guardar</button>
+              </form>
+
+              <div id="attSummaryKpis" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-[#0a1628] text-white uppercase tracking-wider">
+                      <th class="py-2.5 px-3">#</th>
+                      <th class="py-2.5 px-3">Estudiante</th>
+                      <th class="py-2.5 px-3">Código / Univ.</th>
+                      <th class="py-2.5 px-3 text-center">Asistencia</th>
+                      <th class="py-2.5 px-3 text-center">% Oficial</th>
+                      <th class="py-2.5 px-3 text-right">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="attendanceTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Configurador de Reporte Oficial -->
+            <div class="mitagi-card p-5 sm:p-6 space-y-4">
+              <div class="no-print flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                <h3 class="font-display font-bold text-lg text-slate-900">Reporte de Asistencia Configurable</h3>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="exportAdminAttendanceExcel()" class="px-3.5 py-2 rounded-full bg-emerald-700 text-white text-xs font-bold">Excel</button>
+                  <button type="button" onclick="exportAdminAttendanceCsv()" class="px-3.5 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">CSV</button>
+                  <button type="button" onclick="exportReportElementPng('adminAttReportPreview', 'MITAGI_Reporte_Asistencia.png')" class="px-3.5 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">PNG</button>
+                  <button type="button" onclick="printMitagiReport()" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">PDF</button>
+                </div>
+              </div>
+
+              <div class="no-print grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-xs">
+                <div><label class="block font-bold mb-1">Peso P%</label><input type="number" id="repWeightP" min="0" max="100" oninput="updateReportConfigFromUI()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso T%</label><input type="number" id="repWeightT" min="0" max="100" oninput="updateReportConfigFromUI()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso J%</label><input type="number" id="repWeightJ" min="0" max="100" oninput="updateReportConfigFromUI()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 font-mono"></div>
+                <div><label class="block font-bold mb-1">Peso F%</label><input type="number" id="repWeightF" min="0" max="100" oninput="updateReportConfigFromUI()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 font-mono"></div>
+                <div><label class="block font-bold mb-1">Mínimo%</label><input type="number" id="repMinPercent" min="0" max="100" oninput="updateReportConfigFromUI()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 font-mono"></div>
+                <div><label class="block font-bold mb-1">Desde</label><select id="repWeekFrom" onchange="renderAdminAttendanceReportPreview()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 font-semibold"></select></div>
+                <div><label class="block font-bold mb-1">Hasta</label><select id="repWeekTo" onchange="renderAdminAttendanceReportPreview()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 font-semibold"></select></div>
+              </div>
+
+              <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <input type="text" id="repTitleInput" oninput="updateReportConfigFromUI()" placeholder="Título del reporte" class="rounded-lg border border-slate-300 px-3 py-1.5">
+                <input type="text" id="repCycleInput" oninput="updateReportConfigFromUI()" placeholder="Ciclo" class="rounded-lg border border-slate-300 px-3 py-1.5">
+                <input type="text" id="repSignerInput" oninput="updateReportConfigFromUI()" placeholder="Firmante" class="rounded-lg border border-slate-300 px-3 py-1.5">
+              </div>
+
+              <div class="no-print flex flex-wrap gap-4 text-xs font-semibold">
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="repColCode" onchange="updateReportConfigFromUI()"> Código</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="repColUni" onchange="updateReportConfigFromUI()"> Universidad</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="repColWeekly" onchange="updateReportConfigFromUI()"> Semanas</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="repColTotals" onchange="updateReportConfigFromUI()"> P/T/J/F</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="repColPercent" onchange="updateReportConfigFromUI()"> %</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="repColStatus" onchange="updateReportConfigFromUI()"> Condición</label>
+              </div>
+
+              <div id="adminAttReportPreview" class="mitagi-printable-sheet rounded-2xl p-5 sm:p-6"></div>
+            </div>
+            </div>
+          </div>
+
+          <!-- Vista Asistencia Estudiante -->
+          <div id="studentAttendancePanel" class="hidden space-y-4">
+            <h2 class="font-display text-2xl font-bold text-slate-900">Mi Récord de Asistencia</h2>
+            <div id="studentAttendanceCards" class="space-y-4"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5B: BIBLIOTECA VIRTUAL (DRIVE / MEGA / BOX LATEX) ==================== -->
+        <section id="tabLibrary" class="hidden space-y-6">
+          <!-- Biblioteca General (Todos los alumnos) -->
+          <div class="mitagi-card p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">PARA TODOS LOS ESTUDIANTES</span>
+                <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Biblioteca General (Drive &amp; MEGA)</h2>
+              </div>
+              <button type="button" id="btnToggleGeneralLibForm" onclick="toggleLibraryForm('generalLibForm')" class="hidden px-4 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">
+                + Agregar Tema
+              </button>
+            </div>
+            <form id="generalLibForm" onsubmit="event.preventDefault(); addGeneralLibraryItem();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <input type="text" id="glTopic" required placeholder="Tema (ej. Formularios de Cálculo)" class="rounded-lg border border-slate-300 px-3 py-2 font-semibold">
+              <input type="text" id="glDesc" placeholder="Descripción corta" class="rounded-lg border border-slate-300 px-3 py-2">
+              <input type="url" id="glDrive" placeholder="Enlace Google Drive (https://...)" class="rounded-lg border border-slate-300 px-3 py-2">
+              <input type="url" id="glMega" placeholder="Enlace MEGA (https://...)" class="rounded-lg border border-slate-300 px-3 py-2">
+              <div class="sm:col-span-2 flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Guardar en Biblioteca General</button></div>
+            </form>
+            <div id="generalLibraryGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Biblioteca Virtual por Universidad (MEGA & Drive) -->
+          <div class="mitagi-card p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="font-mono-tech text-xs font-bold text-emerald-700">POR UNIVERSIDAD</span>
+                <h2 class="font-display text-xl font-bold text-slate-900">Biblioteca Virtual (Drive &amp; MEGA)</h2>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="uniLibSelector" onchange="renderLibraryTab()" class="hidden rounded-full border border-slate-300 px-3 py-1.5 text-xs font-bold">
+                  <option value="UNFV">UNFV · Villarreal</option><option value="UNMSM">UNMSM · San Marcos</option><option value="UCV">UCV · Vallejo</option>
+                </select>
+                <button type="button" id="btnToggleUniLibForm" onclick="toggleLibraryForm('uniLibForm')" class="hidden px-4 py-2 rounded-full bg-emerald-700 text-white text-xs font-bold">
+                  + Agregar Recurso
+                </button>
+              </div>
+            </div>
+            <form id="uniLibForm" onsubmit="event.preventDefault(); addUniLibraryItem();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <input type="text" id="ulTopic" required placeholder="Título del libro, tema o material" class="rounded-lg border border-slate-300 px-3 py-2 font-semibold">
+              <select id="ulCourse" class="rounded-lg border border-slate-300 px-3 py-2 font-bold bg-white">
+                <option value="">Toda la universidad</option>
+              </select>
+              <select id="ulKind" class="rounded-lg border border-slate-300 px-3 py-2 font-bold bg-white">
+                <option value="Libro PDF">Libro PDF</option>
+                <option value="Guía">Guía / Práctica</option>
+                <option value="PPTX">Diapositivas PPTX</option>
+                <option value="Examen">Banco Exámenes</option>
+                <option value="Tema">Tema</option>
+              </select>
+              <input type="text" id="ulDesc" placeholder="Descripción" class="rounded-lg border border-slate-300 px-3 py-2">
+              <input type="url" id="ulDrive" placeholder="Enlace Google Drive (https://...)" class="rounded-lg border border-slate-300 px-3 py-2">
+              <input type="url" id="ulMega" placeholder="Enlace MEGA (https://...)" class="rounded-lg border border-slate-300 px-3 py-2">
+              <div class="sm:col-span-3 flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-emerald-700 text-white font-bold">Guardar en Biblioteca</button></div>
+            </form>
+            <div id="uniLibraryGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Box Privado Solo Docente (Archivos LaTeX) -->
+          <div id="teacherBoxLatexSection" class="hidden rounded-2xl bg-[#0a1628] text-white border border-white/15 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="font-mono-tech text-xs font-bold text-amber-300">SOLO DOCENTE · REPOSITORIO PRIVADO</span>
+                <h2 class="font-display text-xl font-bold text-white">Box — Archivos LaTeX (.tex)</h2>
+                <p class="text-xs text-slate-300">Espacio exclusivo para el docente: plantillas, exámenes y guías fuente en LaTeX (oculto para alumnos).</p>
+              </div>
+              <button type="button" onclick="toggleLibraryForm('boxLatexForm')" class="px-4 py-2 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold">
+                + Agregar Box LaTeX
+              </button>
+            </div>
+            <form id="boxLatexForm" onsubmit="event.preventDefault(); addTeacherBoxItem();" class="hidden p-4 rounded-xl bg-white/10 border border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <select id="bxUni" class="rounded-lg bg-slate-900 border border-white/20 px-3 py-2 text-white font-bold">
+                <option value="UNFV">UNFV</option><option value="UNMSM">UNMSM</option><option value="UCV">UCV</option><option value="GENERAL">General</option>
+              </select>
+              <input type="text" id="bxTitle" required placeholder="Nombre del archivo o carpeta LaTeX" class="rounded-lg bg-slate-900 border border-white/20 px-3 py-2 text-white font-semibold">
+              <input type="text" id="bxType" placeholder="Tipo (ej. Paquete .tex, Examen)" value="Paquete .tex" class="rounded-lg bg-slate-900 border border-white/20 px-3 py-2 text-white">
+              <input type="url" id="bxUrl" required placeholder="Enlace Box (https://app.box.com/...)" class="rounded-lg bg-slate-900 border border-white/20 px-3 py-2 text-white">
+              <input type="text" id="bxNotes" placeholder="Notas internas" class="sm:col-span-2 rounded-lg bg-slate-900 border border-white/20 px-3 py-2 text-white">
+              <div class="sm:col-span-2 flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-amber-400 text-slate-950 font-extrabold">Guardar en Box LaTeX</button></div>
+            </form>
+            <div id="teacherBoxLatexGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: ADMIN & SOPORTE (DC CORP) ==================== -->
+        <section id="tabSupport" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7 mitagi-card p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">SOPORTE DC CORP</span>
+                  <h3 class="font-display font-bold text-lg text-slate-900">Accesos Registrados (Google / Outlook / Local)</h3>
+                </div>
+              </div>
+              <div id="supportAuthLogsTable" class="overflow-x-auto"></div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-5">
+              <div class="mitagi-card p-6 space-y-3">
+                <h3 class="font-display font-bold text-lg text-slate-900">Publicar Aviso</h3>
+                <form onsubmit="event.preventDefault(); addAdminNotice();" class="space-y-2.5 text-xs">
+                  <select id="noticeUniInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                    <option value="TODAS">Todas las universidades</option><option value="UNMSM">UNMSM</option><option value="UNFV">UNFV</option><option value="UCV">UCV</option>
+                  </select>
+                  <input type="text" id="noticeTitleInput" required placeholder="Título del aviso" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
+                  <textarea id="noticeBodyInput" rows="2" required placeholder="Mensaje..." class="w-full rounded-xl border border-slate-300 px-3 py-2 resize-none"></textarea>
+                  <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Publicar</button>
+                </form>
+              </div>
+
+              <div class="mitagi-card p-6 space-y-3">
+                <h3 class="font-display font-bold text-lg text-slate-900">Respaldo Total (JSON)</h3>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="exportMitagiBackupJson()" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">Exportar JSON</button>
+                  <label class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold cursor-pointer">
+                    Importar JSON<input type="file" accept=".json" class="hidden" onchange="importMitagiBackupJson(event)">
+                  </label>
+                  <button type="button" onclick="resetDemoAcademyData()" class="px-4 py-2 rounded-full bg-rose-50 text-rose-700 text-xs font-bold">Restaurar Demo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Dock inferior móvil nativo -->
+    <nav id="mobileBottomDock" class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 px-2 pt-1.5 grid grid-cols-4 gap-1 text-[11px] font-bold">
+      <button type="button" data-mobtab="classroom" onclick="switchWorkspaceTab('classroom')" class="mob-dock-btn is-active py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-700"><i class="fa-solid fa-chalkboard text-sm"></i><span>Aulas</span></button>
+      <button type="button" data-mobtab="schedule" onclick="switchWorkspaceTab('schedule')" class="mob-dock-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-700"><i class="fa-solid fa-calendar-days text-sm"></i><span>Horarios</span></button>
+      <button type="button" data-mobtab="library" onclick="switchWorkspaceTab('library')" class="mob-dock-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-700"><i class="fa-solid fa-book-open text-sm"></i><span>Biblioteca</span></button>
+      <button type="button" data-mobtab="support" onclick="switchWorkspaceTab('support')" class="mob-dock-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-700"><i class="fa-solid fa-shield-halved text-sm"></i><span>Soporte</span></button>
+    </nav>
+  </div>
+
+  <!-- Popover Interactivo de Paleta según Momento del Día -->
+  <div id="dayPalettePopover" class="palette-popover hidden space-y-3" role="dialog" aria-label="Paleta según momento del día">
+    <div class="flex items-center justify-between">
+      <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">PALETA DEL DÍA</span>
+      <button type="button" onclick="closeDayPalettePopover()" class="text-xs font-bold opacity-70 hover:opacity-100">✕</button>
+    </div>
+    <div class="grid grid-cols-1 gap-1.5 text-xs font-bold">
+      <button type="button" onclick="setDayPhase('auto')" data-phase-opt="auto" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
+        <span><i class="fa-solid fa-clock mr-2 text-[#1d4ed8]"></i>Automático (según hora)</span>
+        <span class="font-mono-tech text-[10px] opacity-75">AUTO</span>
+      </button>
+      <button type="button" onclick="setDayPhase('amanecer')" data-phase-opt="amanecer" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
+        <span><i class="fa-solid fa-sun mr-2 text-orange-500"></i>Amanecer (05:00–08:59)</span>
+        <span class="w-4 h-4 rounded-full bg-[#c2410c] border border-white"></span>
+      </button>
+      <button type="button" onclick="setDayPhase('dia')" data-phase-opt="dia" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
+        <span><i class="fa-solid fa-cloud-sun mr-2 text-sky-500"></i>Día (09:00–16:59)</span>
+        <span class="w-4 h-4 rounded-full bg-[#1d4ed8] border border-white"></span>
+      </button>
+      <button type="button" onclick="setDayPhase('atardecer')" data-phase-opt="atardecer" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
+        <span><i class="fa-solid fa-mountain-sun mr-2 text-amber-600"></i>Atardecer (17:00–19:59)</span>
+        <span class="w-4 h-4 rounded-full bg-[#9a3412] border border-white"></span>
+      </button>
+      <button type="button" onclick="setDayPhase('noche')" data-phase-opt="noche" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
+        <span><i class="fa-solid fa-moon mr-2 text-sky-400"></i>Noche (20:00–04:59)</span>
+        <span class="w-4 h-4 rounded-full bg-[#081020] border border-sky-300"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL OAUTH (GOOGLE / OUTLOOK) ==================== -->
+  <div id="oauthModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeOAuthModal()">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl modal-card-anim mobile-sheet-anim" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between">
+        <div>
+          <span id="oauthProviderBadge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-bold uppercase">Google</span>
+          <h3 id="oauthModalTitle" class="font-display font-bold text-xl text-slate-900 mt-1">Acceder con Google</h3>
+          <p class="text-xs text-slate-600">Detectamos tu universidad automáticamente si usas correo institucional (@unmsm, @unfv, @ucvvirtual).</p>
+        </div>
+        <button type="button" onclick="closeOAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="event.preventDefault(); submitOAuthSignIn();" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nombre completo *</label>
+          <input type="text" id="oauthNameInput" required placeholder="Ej: Pérez Quispe, Lucía" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Correo electrónico *</label>
+          <input type="email" id="oauthEmailInput" required oninput="autoDetectUniFromEmail(this.value)" placeholder="nombre@unfv.edu.pe / @gmail.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Universidad</label>
+            <select id="oauthUniSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-bold">
+              <option value="UNMSM">UNMSM</option><option value="UNFV">UNFV</option><option value="UCV">UCV</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Perfil</label>
+            <select id="oauthRoleSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-bold">
+              <option value="student">Estudiante</option><option value="teacher">Docente</option><option value="admin">Admin Soporte</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" id="oauthSubmitBtn" class="w-full py-3 rounded-full bg-[#1d4ed8] text-white font-bold transition">
+          Confirmar e Ingresar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== GUÍA FLOTANTE CONTEXTUAL (CONTROLADA POR SHOWROOM) ==================== -->
+  <aside id="mitagiGuideBubble" class="hidden no-print mitagi-guide-bubble p-4 space-y-2" aria-label="Guía de uso">
+    <div class="flex items-center justify-between gap-2">
+      <span class="font-mono-tech text-xs font-bold text-sky-300"><i class="fa-solid fa-circle-info mr-1"></i>GUÍA DE USO</span>
+      <button type="button" onclick="minimizeMitagiGuide(true)" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-xs font-bold">Ocultar</button>
+    </div>
+    <h4 id="mitagiGuideTitle" class="font-display font-bold text-sm text-white"></h4>
+    <p id="mitagiGuideText" class="text-xs text-slate-200 leading-relaxed"></p>
+  </aside>
+  <button type="button" id="mitagiGuideMiniBtn" onclick="minimizeMitagiGuide(false)" class="hidden no-print mitagi-guide-mini px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5">
+    <i class="fa-solid fa-circle-question text-sky-300"></i><span>Guía</span>
+  </button>
+
+  <!-- ==================== MODAL PEGAR LISTA DESDE EXCEL ==================== -->
+  <div id="pasteRosterModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closePasteRosterModal()">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl modal-card-anim mobile-sheet-anim" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="font-mono-tech text-[10px] font-bold text-[#1d4ed8]">IMPORTACIÓN RÁPIDA</span>
+          <h3 class="font-display font-bold text-lg text-slate-900">Pegar lista de alumnos desde Excel</h3>
+          <p class="text-xs text-slate-600">Pega columnas <code>Código [TAB] Apellidos y Nombres</code> o solo nombres (uno por línea).</p>
+        </div>
+        <button type="button" onclick="closePasteRosterModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">✕</button>
+      </div>
+      <textarea id="pasteRosterTextarea" rows="7" placeholder="20261001&#9;ALARCÓN QUISPE, RENATO&#10;20261002&#9;BENITES CHÁVEZ, VALERIA" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <label class="inline-flex items-center gap-2 font-semibold text-slate-700">
+          <input type="radio" name="pasteRosterMode" value="append" checked> Agregar (mantener existentes)
+        </label>
+        <label class="inline-flex items-center gap-2 font-semibold text-rose-700">
+          <input type="radio" name="pasteRosterMode" value="replace"> Reemplazar lista del aula
+        </label>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closePasteRosterModal()" class="px-4 py-2 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">Cancelar</button>
+        <button type="button" onclick="confirmPasteRosterImport()" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white text-xs font-bold">Importar Lista</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mitagiToast" class="hidden no-print fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-[#0a1628] text-white text-xs font-bold shadow-2xl border border-sky-400/30"></div>
+
+  <div id="expoBoletaModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl modal-pop-in">
+      <div class="no-print flex items-center justify-between">
+        <span class="font-mono-tech text-xs font-bold text-[#c2410c]">BOLETA INDIVIDUAL DE EXPOSICIÓN</span>
+        <button type="button" onclick="closeExpoBoletaModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">✕</button>
+      </div>
+      <div id="expoBoletaContent" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="./data.js?v=20261212c"></script>
+  <script src="./excel-import.js?v=20261212c"></script>
+  <script src="./reports.js?v=20261212h"></script>
+  <script src="./ui-glass.js?v=20261212c"></script>
+  <script src="./expo-rubric.js?v=20261212f"></script>
+  <script src="./app.js?v=20261212h"></script>
 </body>
 </html>
