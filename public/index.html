@@ -1278,6 +1278,40 @@
 
         <!-- ==================== TAB 6: ADMIN & SOPORTE (DC CORP) ==================== -->
         <section id="tabSupport" class="hidden space-y-6">
+          <div id="adminMetricsSection" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">TELEMETRÍA &amp; BASE DE DATOS</span>
+                <h2 class="font-display font-bold text-xl text-slate-900">Rendimiento del Servidor y SQLite</h2>
+              </div>
+              <button type="button" onclick="loadAdminMetrics()" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate"></i><span>Actualizar</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="mitagi-card p-4 space-y-1"><span class="text-xs font-bold text-slate-500">CPU &amp; Carga</span><div id="kpiCpu" class="font-display font-bold text-lg text-slate-900">—</div></div>
+              <div class="mitagi-card p-4 space-y-1"><span class="text-xs font-bold text-slate-500">Memoria RAM</span><div id="kpiRam" class="font-display font-bold text-lg text-slate-900">—</div></div>
+              <div class="mitagi-card p-4 space-y-1"><span class="text-xs font-bold text-slate-500">SQLite &amp; Cuentas</span><div id="kpiDb" class="font-display font-bold text-lg text-slate-900">—</div></div>
+              <div class="mitagi-card p-4 space-y-1"><span class="text-xs font-bold text-slate-500">Uptime &amp; Node</span><div id="kpiUptime" class="font-display font-bold text-lg text-slate-900">—</div></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div class="lg:col-span-5 mitagi-card p-5 space-y-2">
+                <span class="text-xs font-bold text-slate-700 block">Historial reciente (RAM % / Carga %)</span>
+                <div id="adminSparkline" class="h-16 flex items-center text-xs text-slate-400">Sin datos aún</div>
+              </div>
+              <div class="lg:col-span-7 mitagi-card p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-display font-bold text-sm text-slate-900">Base de Datos &amp; Backups</span>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="triggerAdminBackup()" class="px-3.5 py-1.5 rounded-full bg-emerald-700 text-white text-xs font-bold">Crear Backup ahora</button>
+                    <button type="button" onclick="triggerAdminVacuum()" class="px-3.5 py-1.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">Optimizar BD (VACUUM)</button>
+                  </div>
+                </div>
+                <div id="adminDbTables" class="text-xs text-slate-700 font-mono-tech"></div>
+                <div id="adminBackupsList" class="space-y-1 text-xs max-h-36 overflow-y-auto"></div>
+              </div>
+            </div>
+          </div>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="lg:col-span-7 mitagi-card p-6 space-y-4">
               <div class="flex items-center justify-between">
@@ -1341,10 +1375,27 @@
                     <button type="button" id="bulkDownloadBtn" onclick="downloadBulkCredentials()" class="hidden px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">Descargar credenciales (CSV)</button>
                   </div>
                 </div>
-                <div id="managedUsersList" class="space-y-1.5 pt-2 text-xs"></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                  <input type="search" id="managedUsersSearch" oninput="renderFilteredManagedUsers()" placeholder="Buscar usuario, nombre o correo..." class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
+                  <select id="managedUsersRoleFilter" onchange="renderFilteredManagedUsers()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold">
+                    <option value="ALL">Todos los roles</option>
+                    <option value="estudiante">Estudiantes</option>
+                    <option value="docente">Docentes</option>
+                    <option value="admin">Administradores</option>
+                  </select>
+                </div>
+                <div id="managedUsersList" class="space-y-1.5 pt-1 text-xs max-h-72 overflow-y-auto"></div>
               </div>
               <div class="mitagi-card p-6 space-y-2">
-                <h3 class="font-display font-bold text-lg text-slate-900">Accesos Reales (Auditoría)</h3>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-display font-bold text-lg text-slate-900">Accesos Reales (Auditoría)</h3>
+                  <select id="auditFilterSelect" onchange="renderFilteredAuditLogs()" class="rounded-xl border border-slate-300 px-2.5 py-1 text-xs font-bold">
+                    <option value="ALL">Todos</option>
+                    <option value="FAILS">Fallos y Bloqueos</option>
+                    <option value="2FA">2FA</option>
+                    <option value="USERS">Gestión de cuentas</option>
+                  </select>
+                </div>
                 <div id="auditLogList" class="space-y-1 text-[11px] font-mono-tech max-h-64 overflow-y-auto"></div>
               </div>
             </div>

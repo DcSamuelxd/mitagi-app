@@ -2464,6 +2464,7 @@ function renderSupportTab() {
           <tr><td class="py-2 px-3 font-bold">${esc(l.name)}</td><td class="py-2 px-3 font-mono-tech">${esc(l.email)}</td><td class="py-2 px-3">${esc(l.role)}</td><td class="py-2 px-3 font-bold text-[#1d4ed8]">${esc(l.provider)}</td><td class="py-2 px-3 font-mono-tech text-slate-500">${esc(l.date)}</td></tr>`).join('')}
       </tbody>
     </table>`;
+  loadAdminMetrics();
   loadManagedUsers();
   loadAuditLog();
 }
@@ -2481,6 +2482,142 @@ function addAdminNotice() {
 }
 
 let lastBulkCredentials = [];
+let cachedManagedUsers = [];
+let cachedAuditLogs = [];
+const adminMetricsHistory = [];
+
+function fmtBytes(b) {
+  const n = Number(b || 0);
+  if (n < 1024) return `${n} B`;
+  if (n < 1048576) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1073741824) return `${(n / 1048576).toFixed(1)} MB`;
+  return `${(n / 1073741824).toFixed(2)} GB`;
+}
+
+function fmtUptime(sec) {
+  const s = Number(sec || 0);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return d ? `${d}d ${h}h` : `${h}h ${m}m`;
+}
+
+function renderAdminSparkline() {
+  const box = document.getElementById('adminSparkline');
+  if (!box || !adminMetricsHistory.length) return;
+  const w = 260, h = 56, pts = adminMetricsHistory;
+  const line = (key, color) => {
+    if (pts.length === 1) return `<circle cx="10" cy="${h - (pts[0][key] / 100) * (h - 8) - 4}" r="3" fill="${color}"/>`;
+    const d = pts.map((p, i) => `${(i / (pts.length - 1)) * (w - 8) + 4},${h - (p[key] / 100) * (h - 8) - 4}`).join(' ');
+    return `<polyline fill="none" stroke="${color}" stroke-width="2" points="${d}"/>`;
+  };
+  const last = pts[pts.length - 1];
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-14">${line('ram', '#1d4ed8')}${line('cpu', '#059669')}</svg><span class="ml-2 text-[11px] font-mono-tech text-slate-600 whitespace-nowrap">RAM ${last.ram}% · CPU ${last.cpu}%</span>`;
+}
+
+async function loadAdminMetrics() {
+  const sec = document.getElementById('adminMetricsSection');
+  if (!sec) return;
+  if (uiState.session?.role !== 'admin') { sec.classList.add('hidden'); return; }
+  sec.classList.remove('hidden');
+  try {
+    const res = await apiFetch('/api/admin/metrics');
+    if (!res.ok) return;
+    const m = await res.json();
+    document.getElementById('kpiCpu').innerHTML = `${m.loadPct}% <span class="text-xs font-normal text-slate-500">(${m.cpus} núcleos · ${m.loadavg[0].toFixed(2)})</span>`;
+    document.getElementById('kpiRam').innerHTML = `${m.usedPct}% <span class="text-xs font-normal text-slate-500">(${fmtBytes(m.usedBytes)} / ${fmtBytes(m.totalBytes)} · Node ${fmtBytes(m.nodeRssBytes)})</span>`;
+    document.getElementById('kpiDb').innerHTML = `${fmtBytes(m.db.fileBytes)} <span class="text-xs font-normal text-slate-500">(${m.db.counts.users} cuentas · ${(db.courses || []).length} cursos)</span>`;
+    document.getElementById('kpiUptime').innerHTML = `${fmtUptime(m.uptimeSec)} <span class="text-xs font-normal text-slate-500">(Node ${m.nodeVersion})</span>`;
+
+    adminMetricsHistory.push({ ram: m.usedPct, cpu: m.loadPct });
+    if (adminMetricsHistory.length > 20) adminMetricsHistory.shift();
+    renderAdminSparkline();
+
+    const c = m.db.counts;
+    const tblEl = document.getElementById('adminDbTables');
+    if (tblEl) tblEl.textContent = `Modo: ${m.db.journalMode} · Usuarios: ${c.users} (Admin ${c.admins} · Docente ${c.docentes} · Est. ${c.estudiantes}) · Auditoría: ${c.auditLogs} · Estado: ${fmtBytes(c.appStateBytes)}`;
+
+    const bEl = document.getElementById('adminBackupsList');
+    if (bEl) {
+      bEl.innerHTML = (m.db.backups || []).map(b => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+          <span class="font-mono-tech">${esc(b.name)} (${fmtBytes(b.bytes)})</span>
+          <a href="/api/admin/backups/${encodeURIComponent(b.name)}" class="px-2.5 py-0.5 rounded-full bg-[#1d4ed8] text-white font-bold">Descargar</a>
+        </div>`).join('') || '<p class="text-slate-500">Sin backups aún.</p>';
+    }
+  } catch {}
+}
+
+async function triggerAdminBackup() {
+  try {
+    const res = await apiFetch('/api/admin/backup', { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showMitagiToast(data.error || 'Error al crear backup.'); return; }
+    showMitagiToast(`Backup creado: ${data.file}`);
+    loadAdminMetrics();
+  } catch { showMitagiToast('Error de conexión.'); }
+}
+
+async function triggerAdminVacuum() {
+  try {
+    const res = await apiFetch('/api/admin/db/vacuum', { method: 'POST' });
+    if (!res.ok) { showMitagiToast('No se pudo optimizar la BD.'); return; }
+    showMitagiToast('Base de datos optimizada (VACUUM).');
+    loadAdminMetrics();
+  } catch { showMitagiToast('Error de conexión.'); }
+}
+
+function renderFilteredManagedUsers() {
+  const box = document.getElementById('managedUsersList');
+  if (!box) return;
+  const q = (document.getElementById('managedUsersSearch')?.value || '').trim().toLowerCase();
+  const roleF = document.getElementById('managedUsersRoleFilter')?.value || 'ALL';
+  const now = Date.now();
+  const isAdmin = uiState.session?.role === 'admin';
+  const list = cachedManagedUsers.filter(u => {
+    if (roleF !== 'ALL' && u.role !== roleF) return false;
+    if (q && !`${u.username} ${u.full_name} ${u.email || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  box.innerHTML = list.map(u => {
+    const locked = Number(u.locked_until || 0) > now;
+    return `
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border ${u.active ? 'bg-slate-50 border-slate-200' : 'bg-rose-50 border-rose-200'}">
+        <div>
+          <span class="font-bold text-slate-900">${esc(u.full_name)}</span>
+          <span class="text-slate-500 font-mono-tech ml-1.5">${esc(u.username)}</span>
+          <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold uppercase text-[10px] ml-1">${esc(u.role)}</span>
+          ${u.totp_enabled ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] ml-1">2FA</span>' : ''}
+          ${locked ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px] ml-1">Bloqueada</span>' : ''}
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${locked ? `<button type="button" onclick="unlockManagedUser(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold">Desbloquear</button>` : ''}
+          ${isAdmin && u.totp_enabled ? `<button type="button" onclick="resetManaged2fa(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-800 font-bold">Reset 2FA</button>` : ''}
+          <button type="button" onclick="resetManagedPassword(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">Reset clave</button>
+          <button type="button" onclick="toggleManagedUser(${Number(u.id)}, ${u.active ? 0 : 1})" class="px-2.5 py-1 rounded-full ${u.active ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'} font-bold">${u.active ? 'Desactivar' : 'Activar'}</button>
+        </div>
+      </div>`;
+  }).join('') || '<p class="text-slate-500">Sin usuarios que coincidan.</p>';
+}
+
+async function unlockManagedUser(id) {
+  try {
+    const res = await apiFetch(`/api/auth/users/${id}/unlock`, { method: 'POST' });
+    if (!res.ok) { showMitagiToast('No se pudo desbloquear.'); return; }
+    showMitagiToast('Cuenta desbloqueada.');
+    loadManagedUsers();
+  } catch { showMitagiToast('Error de conexión.'); }
+}
+
+async function resetManaged2fa(id) {
+  if (!confirm('¿Reiniciar el 2FA de esta cuenta?')) return;
+  try {
+    const res = await apiFetch(`/api/auth/users/${id}/reset-2fa`, { method: 'POST' });
+    if (!res.ok) { showMitagiToast('No se pudo reiniciar 2FA.'); return; }
+    showMitagiToast('2FA reiniciado.');
+    loadManagedUsers();
+  } catch { showMitagiToast('Error de conexión.'); }
+}
 
 async function loadManagedUsers() {
   const box = document.getElementById('managedUsersList');
@@ -2492,21 +2629,8 @@ async function loadManagedUsers() {
       return;
     }
     const data = await res.json();
-    const users = data.users || [];
-    box.innerHTML = users.map(u => `
-      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border ${u.active ? 'bg-slate-50 border-slate-200' : 'bg-rose-50 border-rose-200'}">
-        <div>
-          <span class="font-bold text-slate-900">${esc(u.full_name)}</span>
-          <span class="text-slate-500 font-mono-tech ml-1.5">${esc(u.username)}</span>
-          <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold uppercase text-[10px] ml-1">${esc(u.role)}</span>
-          ${u.totp_enabled ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] ml-1">2FA</span>' : ''}
-        </div>
-        <div class="flex gap-1.5">
-          <button type="button" onclick="resetManagedPassword(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">Reset clave</button>
-          <button type="button" onclick="toggleManagedUser(${Number(u.id)}, ${u.active ? 0 : 1})" class="px-2.5 py-1 rounded-full ${u.active ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'} font-bold">${u.active ? 'Desactivar' : 'Activar'}</button>
-        </div>
-      </div>
-    `).join('') || '<p class="text-slate-500">Sin usuarios registrados.</p>';
+    cachedManagedUsers = data.users || [];
+    renderFilteredManagedUsers();
   } catch {
     box.innerHTML = '<p class="text-rose-600">Error al cargar cuentas.</p>';
   }
@@ -2646,6 +2770,24 @@ async function createAccountsForActiveCourse() {
   }
 }
 
+function renderFilteredAuditLogs() {
+  const box = document.getElementById('auditLogList');
+  if (!box) return;
+  const f = document.getElementById('auditFilterSelect')?.value || 'ALL';
+  const list = cachedAuditLogs.filter(l => {
+    const a = String(l.action || '');
+    if (f === 'FAILS') return /FAIL|LOCKED|UNLOCKED/.test(a);
+    if (f === '2FA') return /2FA|TOTP/.test(a);
+    if (f === 'USERS') return /USER_|BULK_|PASSWORD_|CREDENTIALS/.test(a);
+    return true;
+  });
+  box.innerHTML = list.map(l => `
+      <div class="flex justify-between gap-2 border-b border-slate-100 py-1">
+        <span><strong>${esc(l.action)}</strong> ${esc(l.username || '')} <span class="text-slate-500">${esc(l.details || '')}</span></span>
+        <span class="text-slate-400 whitespace-nowrap">${esc(l.ip || '')} · ${esc(l.created_at || '')}</span>
+      </div>`).join('') || '<p class="text-slate-500">Sin registros.</p>';
+}
+
 async function loadAuditLog() {
   const box = document.getElementById('auditLogList');
   if (!box) return;
@@ -2653,11 +2795,8 @@ async function loadAuditLog() {
     const res = await apiFetch('/api/auth/audit?limit=100');
     if (!res.ok) { box.innerHTML = ''; return; }
     const data = await res.json();
-    box.innerHTML = (data.logs || data.audit || []).map(l => `
-      <div class="flex justify-between gap-2 border-b border-slate-100 py-1">
-        <span><strong>${esc(l.action)}</strong> ${esc(l.username || '')} <span class="text-slate-500">${esc(l.details || '')}</span></span>
-        <span class="text-slate-400 whitespace-nowrap">${esc(l.ip || '')} · ${esc(l.created_at || '')}</span>
-      </div>`).join('') || '<p class="text-slate-500">Sin registros.</p>';
+    cachedAuditLogs = data.logs || data.audit || [];
+    renderFilteredAuditLogs();
   } catch {}
 }
 

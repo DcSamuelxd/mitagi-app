@@ -179,7 +179,7 @@ router.post('/change-password', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-const USER_COLS = 'id, username, full_name, role, email, active, student_code, totp_enabled, must_change_password, created_at';
+const USER_COLS = 'id, username, full_name, role, email, active, student_code, totp_enabled, must_change_password, locked_until, created_at';
 
 function canManage(actor, target) {
   if (actor.role === 'admin') return true;
@@ -274,6 +274,15 @@ router.post('/users/:id/reset-2fa', requireAuth, requireRole('admin'), (req, res
   if (!target) return res.status(404).json({ error: 'No encontrado' });
   db.prepare("UPDATE users SET totp_secret = '', totp_enabled = 0 WHERE id = ?").run(target.id);
   sec.audit(db, req.user.id, 'TOTP_RESET', target.username, sec.clientIp(req));
+  res.json({ ok: true });
+});
+
+router.post('/users/:id/unlock', requireAuth, requireRole('admin', 'docente'), (req, res) => {
+  const target = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(req.params.id));
+  if (!target) return res.status(404).json({ error: 'No encontrado' });
+  if (!canManage(req.user, target)) return res.status(403).json({ error: 'Permisos insuficientes' });
+  db.prepare('UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE id = ?').run(target.id);
+  sec.audit(db, req.user.id, 'ACCOUNT_UNLOCKED', target.username, sec.clientIp(req));
   res.json({ ok: true });
 });
 
