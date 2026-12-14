@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server/index.js",
     "init-db": "node scripts/init-db.js",
-    "check": "node --check server/index.js && node --check server/db.js && node --check server/middleware/auth.js && node --check server/routes/auth.js && node --check server/routes/courses.js && node --check server/routes/academic.js && node --check server/routes/export.js && node --check scripts/init-db.js && node --check public/app.js && node --check public/excel-import.js && node --check public/sw.js"
+    "check": "node --check server/index.js && node --check server/db.js && node --check server/middleware/auth.js && node --check server/routes/auth.js && node --check server/routes/courses.js && node --check server/routes/academic.js && node --check server/routes/export.js && node --check scripts/init-db.js && node --check public/js/app.js && node --check public/js/store.js && node --check public/js/views.js && node --check public/js/calc.js && node --check public/js/excel-unfv.js && node --check public/js/api-sync.js && node --check public/sw.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
