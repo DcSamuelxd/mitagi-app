@@ -81,3 +81,9 @@ CREATE INDEX IF NOT EXISTS idx_enrollments_course ON enrollments(course_id);
 CREATE INDEX IF NOT EXISTS idx_attendance_course ON attendance(course_id);
 CREATE INDEX IF NOT EXISTS idx_grades_course ON grades(course_id);
 CREATE INDEX IF NOT EXISTS idx_materials_course ON materials(course_id);
+
+CREATE TABLE IF NOT EXISTS app_state (
+  id INTEGER PRIMARY KEY CHECK(id = 1),
+  state_json TEXT NOT NULL,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);

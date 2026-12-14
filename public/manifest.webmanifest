@@ -1,21 +1,32 @@
 {
-  "name": "MITAGI — Academia de Matemáticas Universitarias",
+  "name": "MITAGI — Gestión Académica Universitaria",
   "short_name": "MITAGI",
-  "description": "Gestión académica universitaria (UNMSM, UNFV, UCV) — Mg. Miguel Ángel Tarazona Giraldo",
-  "start_url": "/",
+  "description": "Workspace editorial de gestión académica universitaria para UNFV, UNMSM y UCV.",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#FFFFFF",
+  "orientation": "any",
   "theme_color": "#141413",
+  "background_color": "#FFFFFF",
+  "lang": "es-PE",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
