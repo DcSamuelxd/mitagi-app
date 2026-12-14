@@ -95,12 +95,19 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-function renderScheduleCalendarGrid(courses) {
-  const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+function renderScheduleCalendarGrid(courses, dayFilter = 'ALL') {
+  const allDays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const days = dayFilter && dayFilter !== 'ALL' && allDays.includes(dayFilter) ? [dayFilter] : allDays;
   const startHour = 7;
   const endHour = 22;
   const pxPerHour = 42;
   const totalHeight = (endHour - startHour) * pxPerHour;
+  const todayName = typeof getTodayDayName === 'function' ? getTodayDayName() : '';
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const showNowLine = nowMin >= startHour * 60 && nowMin <= endHour * 60;
+  const nowTop = ((nowMin - startHour * 60) / 60) * pxPerHour;
+  const staff = typeof isStaffRole === 'function' && isStaffRole();
 
   const toMinutes = (hhmm) => {
     const [h, m] = String(hhmm || '08:00').split(':').map(Number);
@@ -113,14 +120,16 @@ function renderScheduleCalendarGrid(courses) {
     UCV: 'bg-blue-600/15 border-blue-600/50 text-blue-950'
   };
 
+  const colsStyle = `grid-template-columns: 64px repeat(${days.length}, minmax(0, 1fr));`;
+
   return `
     <div class="mitagi-card p-4 overflow-x-auto dash-panel-enter">
-      <div class="min-w-[780px]">
-        <div class="grid grid-cols-[64px_repeat(6,1fr)] border-b border-slate-200 pb-2 mb-2 text-xs font-bold text-slate-700">
+      <div class="${days.length === 1 ? 'min-w-[340px]' : 'min-w-[780px]'}">
+        <div class="grid border-b border-slate-200 pb-2 mb-2 text-xs font-bold text-slate-700" style="${colsStyle}">
           <div class="font-mono-tech text-center">Hora</div>
-          ${days.map(d => `<div class="text-center">${d}</div>`).join('')}
+          ${days.map(d => `<div class="text-center ${d === todayName ? 'text-emerald-700' : ''}">${d}${d === todayName ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">HOY</span>' : ''}</div>`).join('')}
         </div>
-        <div class="grid grid-cols-[64px_repeat(6,1fr)] relative" style="height:${totalHeight}px;">
+        <div class="grid relative" style="${colsStyle}height:${totalHeight}px;">
           <div class="relative border-r border-slate-200">
             ${Array.from({ length: endHour - startHour }, (_, i) => {
               const hr = startHour + i;
@@ -134,9 +143,11 @@ function renderScheduleCalendarGrid(courses) {
                 if (sl.day === day) blocks.push({ course: c, slot: sl });
               });
             });
+            const isToday = day === todayName;
             return `
-              <div class="relative border-r border-slate-200/70">
+              <div class="relative border-r border-slate-200/70 ${isToday ? 'bg-emerald-50/45' : ''}">
                 ${Array.from({ length: endHour - startHour }, (_, i) => `<div class="absolute left-0 right-0 border-t border-slate-200/50" style="top:${i * pxPerHour}px"></div>`).join('')}
+                ${isToday && showNowLine ? `<div class="absolute left-0 right-0 border-t-2 border-emerald-500 z-20 pointer-events-none" style="top:${nowTop}px"></div>` : ''}
                 ${blocks.map(({ course, slot }, bIdx) => {
                   const sMin = Math.max(startHour * 60, toMinutes(slot.start));
                   const eMin = Math.min(endHour * 60, Math.max(sMin + 45, toMinutes(slot.end)));
@@ -144,9 +155,12 @@ function renderScheduleCalendarGrid(courses) {
                   const height = ((eMin - sMin) / 60) * pxPerHour;
                   const cls = uniColors[course.university] || uniColors.UNFV;
                   return `
-                    <div class="absolute left-1 right-1 rounded-xl border p-1.5 text-[11px] overflow-hidden backdrop-blur-sm vignette-stagger ${cls}"
+                    <div onclick="openCourseFromSchedule('${esc(course.id)}')" class="absolute left-1 right-1 rounded-xl border p-1.5 text-[11px] overflow-hidden backdrop-blur-sm vignette-stagger cursor-pointer hover:ring-2 hover:ring-[#1d4ed8]/40 ${cls}"
                       style="top:${top}px;height:${height}px;--stagger-i:${bIdx};">
-                      <div class="font-bold truncate">${esc(course.code)} · ${esc(slot.kind || 'Teoría')}</div>
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="font-bold truncate">${esc(course.code)} · ${esc(slot.kind || 'Teoría')}</span>
+                        ${staff ? `<span class="flex items-center gap-1 shrink-0"><button type="button" onclick="event.stopPropagation(); editScheduleSlot('${esc(course.id)}','${esc(slot.id)}')" title="Editar" class="px-1 rounded bg-white/70 text-[#1d4ed8] font-bold">✎</button><button type="button" onclick="event.stopPropagation(); removeScheduleSlot('${esc(course.id)}','${esc(slot.id)}')" title="Eliminar" class="px-1 rounded bg-white/70 text-rose-600 font-bold">✕</button></span>` : ''}
+                      </div>
                       <div class="truncate text-[10px] opacity-85">${esc(course.name)}</div>
                       <div class="font-mono-tech text-[10px] opacity-75">${esc(slot.start)}-${esc(slot.end)} · ${esc(slot.room)}</div>
                     </div>`;
