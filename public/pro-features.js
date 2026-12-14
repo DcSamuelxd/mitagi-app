@@ -276,8 +276,8 @@ function renderSidebarProfileCard() {
   const s = uiState.session;
   if (!box || !s) return;
   const avatarHtml = s.avatarUrl
-    ? `<img src="${esc(s.avatarUrl)}" alt="Foto" class="w-14 h-14 rounded-full object-cover border-2 border-white/30 mx-auto">`
-    : `<div class="flex justify-center"><span class="inline-flex items-center justify-center w-14 h-14 rounded-full text-white text-lg font-bold shadow-md" style="background: var(--uni-primary, #0f172a)">${esc(((s.name || 'U').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('') || 'U').toUpperCase())}</span></div>`;
+    ? `<img src="${esc(s.avatarUrl)}" alt="Foto" class="w-24 h-24 rounded-full object-cover border-2 border-white/40 shadow-md mx-auto">`
+    : `<div class="flex justify-center"><span class="inline-flex items-center justify-center w-24 h-24 rounded-full text-2xl font-bold shadow-md" style="background: var(--uni-primary, #c2410c); color: #ffffff !important;">${esc(((s.name || 'U').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('') || 'U').toUpperCase())}</span></div>`;
   box.innerHTML = `
     <div class="text-center space-y-1.5">
       ${avatarHtml}

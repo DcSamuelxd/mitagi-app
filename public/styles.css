@@ -1459,3 +1459,15 @@ body[data-uni] .mitagi-sidebar-btn.is-active {
 body[data-uni] #sidebarProfileCard {
   border-color: color-mix(in srgb, var(--uni-primary) 35%, transparent);
 }
+
+
+/* Logo y subtítulo de la barra superior adaptados al color institucional */
+#appShell header .bg-\[\#1d4ed8\],
+#appShell header .bg-blue-600 {
+  background-color: var(--uni-primary, #c2410c) !important;
+}
+#appShell header .text-sky-300,
+#appShell header .text-sky-400,
+#appShell header .text-blue-300 {
+  color: var(--uni-primary, #c2410c) !important;
+}
