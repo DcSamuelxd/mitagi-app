@@ -1437,3 +1437,25 @@ body.dark-mode .text-slate-600 {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+
+/* ==================== PALETA INSTITUCIONAL UNFV / UNMSM / UCV ==================== */
+body[data-uni="UNFV"] {
+  --uni-primary: #ea580c;
+  --uni-primary-dark: #c2410c;
+}
+body[data-uni="UNMSM"] {
+  --uni-primary: #881337;
+  --uni-primary-dark: #991b1b;
+}
+body[data-uni="UCV"] {
+  --uni-primary: #1d4ed8;
+  --uni-primary-dark: #1e3a8a;
+}
+body[data-uni] .mitagi-sidebar-btn.is-active {
+  background-color: var(--uni-primary) !important;
+  color: #ffffff !important;
+}
+body[data-uni] #sidebarProfileCard {
+  border-color: color-mix(in srgb, var(--uni-primary) 35%, transparent);
+}
