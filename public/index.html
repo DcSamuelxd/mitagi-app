@@ -466,8 +466,14 @@
               <div id="noticesDrawerList" class="space-y-2 max-h-72 overflow-y-auto"></div>
             </div>
           </div>
+          <button type="button" onclick="toggleTableDensity()" title="Alternar densidad de tablas" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
+            <i class="fa-solid fa-table-cells"></i>
+          </button>
           <button type="button" onclick="openChangePassword(false)" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
             <i class="fa-solid fa-key"></i> Clave
+          </button>
+          <button type="button" onclick="logoutAllSessions()" title="Cerrar todas las sesiones" class="px-3 py-2 rounded-full bg-amber-600/90 hover:bg-amber-700 text-white text-xs font-bold">
+            <i class="fa-solid fa-shield-halved"></i>
           </button>
           <button type="button" onclick="logoutMitagi()" class="px-3.5 py-2 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">
             Salir
@@ -520,6 +526,7 @@
 
         <!-- ==================== TAB 1: HUB UNIVERSITARIO (CON LOGOS) ==================== -->
         <section id="tabHub" class="space-y-6">
+          <div id="proDashboardInsights" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
           <div class="mitagi-card p-6 flex flex-wrap items-center justify-between gap-4">
             <div>
               <span id="hubRoleBanner" class="font-mono-tech text-xs font-bold text-[#1d4ed8]">INTRANET ACADÉMICA</span>
@@ -1069,6 +1076,7 @@
 
           <!-- Vista Estudiante (Boleta Universitaria) -->
           <div id="studentGradesPanel" class="hidden space-y-5">
+            <div id="studentGradeSimulator" class="mitagi-card p-5 space-y-3 text-xs"></div>
             <div class="no-print flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="font-display text-2xl font-bold text-slate-900">Mis Notas &amp; Examen Sustitutorio</h2>
@@ -1224,6 +1232,7 @@
 
         <!-- ==================== TAB 5B: BIBLIOTECA VIRTUAL (DRIVE / MEGA / BOX LATEX) ==================== -->
         <section id="tabLibrary" class="hidden space-y-6">
+          <div id="latexBankSection" class="mitagi-card p-5 space-y-3 text-xs"></div>
           <!-- Biblioteca General (Todos los alumnos) -->
           <div class="mitagi-card p-5 sm:p-6 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1549,5 +1558,6 @@
   <script src="./expo-rubric.js?v=20261214a"></script>
   <script src="./app.js?v=20261214a"></script>
   <script src="./admin-panel.js?v=20261214a"></script>
+  <script src="./pro-features.js?v=20261214b"></script>
 </body>
 </html>

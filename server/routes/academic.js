@@ -386,6 +386,30 @@ router.get('/state', requireAuth, (req, res) => {
   }
 });
 
+function syncRelationalTables(state) {
+  try {
+    const courses = Array.isArray(state?.courses) ? state.courses : [];
+    const students = Array.isArray(state?.students) ? state.students : [];
+    const insCourse = db.prepare(
+      'INSERT OR IGNORE INTO courses (university, name, code, faculty, school, semester, section, weekly_sessions, drop_lowest_practice, schedule) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    const findCourse = db.prepare('SELECT id FROM courses WHERE university = ? AND code = ? AND section = ?');
+    const insEnroll = db.prepare('INSERT OR IGNORE INTO enrollments (course_id, student_code, full_name, email) VALUES (?, ?, ?, ?)');
+    db.transaction(() => {
+      courses.forEach(c => {
+        if (!c?.university || !c?.code || !c?.name) return;
+        const sec = c.section || 'A';
+        insCourse.run(c.university, c.name, c.code, c.facultad || '', c.escuela || '', c.semestre || '', sec, c.frecuenciaSemanal === 2 ? 2 : 1, c.eliminarPracticaBaja === 'SI' ? 1 : 0, c.horario || '');
+        const row = findCourse.get(c.university, c.code, sec);
+        if (!row) return;
+        students.filter(s => Array.isArray(s.courses) && s.courses.includes(c.id)).forEach(s => {
+          if (s.code && s.name) insEnroll.run(row.id, String(s.code), s.name, s.email || '');
+        });
+      });
+    })();
+  } catch {}
+}
+
 router.put('/state', requireAuth, requireRole('docente', 'admin'), (req, res) => {
   try {
     const { state } = req.body;
@@ -396,6 +420,7 @@ router.put('/state', requireAuth, requireRole('docente', 'admin'), (req, res) =>
     db.prepare(
       'INSERT INTO app_state (id, state_json, updated_at) VALUES (1, ?, CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET state_json = excluded.state_json, updated_at = CURRENT_TIMESTAMP'
     ).run(json);
+    syncRelationalTables(state);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: 'Error al guardar estado' });

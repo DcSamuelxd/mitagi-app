@@ -12,9 +12,9 @@ function requireAuth(req, res, next) {
     try {
         const decoded = jwt.verify(token, JWT_SECRET);
         if (decoded.purpose) throw new Error('bad token purpose');
-        const row = db.prepare('SELECT id, username, full_name, role, active, must_change_password FROM users WHERE id = ?').get(decoded.id);
-        if (!row || !row.active) {
-            return res.status(401).json({ error: 'No autorizado: cuenta inactiva' });
+        const row = db.prepare('SELECT id, username, full_name, role, active, must_change_password, token_version FROM users WHERE id = ?').get(decoded.id);
+        if (!row || !row.active || (decoded.tv && (row.token_version || 1) !== decoded.tv)) {
+            return res.status(401).json({ error: 'No autorizado: sesión revocada o inactiva' });
         }
         req.user = {
             id: row.id,

@@ -1378,3 +1378,62 @@ button:not(:disabled):active, a.rounded-full:active {
 #schTypeDropdown > div {
   z-index: 80;
 }
+
+
+/* ==================== MEJORAS PRO: MODO OSCURO, SKELETON, DENSIDAD & MÓVIL ==================== */
+body.dark-mode .mitagi-card,
+body.dark-mode #noticesDrawer {
+  background: rgba(15, 23, 42, 0.92);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.35) !important;
+}
+body.dark-mode table tbody {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+body.dark-mode .text-slate-900,
+body.dark-mode .text-slate-800 {
+  color: #f1f5f9;
+}
+body.dark-mode .text-slate-700,
+body.dark-mode .text-slate-600 {
+  color: #cbd5e1;
+}
+
+@keyframes mitagiShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.mitagi-skeleton {
+  background: linear-gradient(90deg, rgba(148,163,184,0.16) 25%, rgba(148,163,184,0.32) 50%, rgba(148,163,184,0.16) 75%);
+  background-size: 200% 100%;
+  animation: mitagiShimmer 1.4s infinite linear;
+  border-radius: 0.75rem;
+}
+
+.uni-accent-UNFV { border-top: 3px solid #ea580c !important; }
+.uni-accent-UNMSM { border-top: 3px solid #991b1b !important; }
+.uni-accent-UCV { border-top: 3px solid #1d4ed8 !important; }
+
+.table-compact th,
+.table-compact td {
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+  font-size: 11px !important;
+}
+
+@media (max-width: 640px) {
+  #tabAttendance button, #tabGrades button {
+    min-height: 36px;
+  }
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+}

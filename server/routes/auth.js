@@ -26,7 +26,7 @@ function publicUser(u) {
 
 function issueSession(req, res, user) {
   const token = jwt.sign(
-    { id: user.id, username: user.username, full_name: user.full_name, role: user.role },
+    { id: user.id, username: user.username, full_name: user.full_name, role: user.role, tv: user.token_version || 1 },
     JWT_SECRET,
     { expiresIn: '12h' }
   );
@@ -156,6 +156,13 @@ router.post('/logout', (req, res) => {
     const d = jwt.verify(req.cookies?.mitagi_token || '', JWT_SECRET);
     sec.audit(db, d.id, 'LOGOUT', '', sec.clientIp(req));
   } catch {}
+  res.clearCookie('mitagi_token');
+  res.json({ success: true });
+});
+
+router.post('/logout-all', requireAuth, (req, res) => {
+  db.prepare('UPDATE users SET token_version = COALESCE(token_version, 1) + 1 WHERE id = ?').run(req.user.id);
+  sec.audit(db, req.user.id, 'LOGOUT_ALL', '', sec.clientIp(req));
   res.clearCookie('mitagi_token');
   res.json({ success: true });
 });
