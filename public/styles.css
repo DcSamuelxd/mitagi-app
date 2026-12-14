@@ -1475,3 +1475,22 @@ body[data-uni-theme] #sidebarProfileCard {
 #appShell header .text-blue-300 {
   color: var(--uni-primary, #c2410c) !important;
 }
+
+
+/* Fix pestañas de universidad (#teacherUniTabsWrap) en modo oscuro y una sola línea */
+#teacherUniTabsWrap button {
+  white-space: nowrap;
+}
+#teacherUniTabsWrap button.is-active {
+  background-color: var(--uni-primary, #ea580c) !important;
+  color: #ffffff !important;
+}
+body.dark-mode #teacherUniTabsWrap,
+html.dark #teacherUniTabsWrap {
+  background-color: rgba(15, 23, 42, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+body.dark-mode #teacherUniTabsWrap button:not(.is-active),
+html.dark #teacherUniTabsWrap button:not(.is-active) {
+  color: #cbd5e1 !important;
+}
