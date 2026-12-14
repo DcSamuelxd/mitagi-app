@@ -7,33 +7,7 @@ const CONFIG = {
   subtitulo: 'Gestión Académica Universitaria',
   docentePrincipal: 'Mg. Miguel Ángel Tarazona Giraldo',
   whatsappDocente: '51992507489',
-  accounts: {
-    teacher: {
-      email: 'prof.tarazona@mitagi.edu.pe',
-      pass: 'TARAZONA2026',
-      name: 'Mg. Miguel Ángel Tarazona Giraldo',
-      role: 'teacher',
-      provider: 'local',
-      university: 'TODAS'
-    },
-    admin: {
-      email: 'admin@dccorp.lat',
-      pass: 'ADMIN2026',
-      name: 'Soporte DC CORP (Admin)',
-      role: 'admin',
-      provider: 'local',
-      university: 'TODAS'
-    },
-    student: {
-      email: 'a.quispe@unmsm.edu.pe',
-      pass: 'MITAGI2026',
-      name: 'Quispe Huamán, Alejandro',
-      role: 'student',
-      studentId: 'st-1',
-      provider: 'google',
-      university: 'UNMSM'
-    }
-  }
+  accounts: {}
 };
 
 const STORAGE_KEY = 'mitagi_uni_intranet_v3';
@@ -500,22 +474,7 @@ function getInitialSeedData() {
     }
   ];
 
-  const students = [
-    { id: 'st-1', name: 'Quispe Huamán, Alejandro', code: '20251042', uni: 'UNMSM', email: 'a.quispe@unmsm.edu.pe', provider: 'google', courses: ['unmsm-calc1', 'unmsm-alg', 'unmsm-aga', 'unmsm-an1', 'unfv-edo'] },
-    { id: 'st-2', name: 'Rojas Mendoza, Valeria', code: '20252118', uni: 'UNMSM', email: 'v.rojas@unmsm.edu.pe', provider: 'google', courses: ['unmsm-calc1', 'unmsm-alg', 'unmsm-an2', 'unmsm-topo', 'unfv-edp'] },
-    { id: 'st-3', name: 'Paredes Silva, Mateo', code: '20250891', uni: 'UNMSM', email: 'm.paredes@unmsm.edu.pe', provider: 'local', courses: ['unmsm-calc1', 'unmsm-afunc', 'unmsm-algmod', 'unfv-edo'] },
-    { id: 'st-4', name: 'Huamán Castillo, Sofía', code: '20253304', uni: 'UNMSM', email: 's.huaman@unmsm.edu.pe', provider: 'google', courses: ['unmsm-calc1', 'unmsm-alg', 'unmsm-aga', 'unfv-edp'] },
-
-    { id: 'st-5', name: 'Salazar Torres, Sebastián', code: '20241975', uni: 'UNFV', email: '20241975@unfv.edu.pe', provider: 'outlook', courses: ['unfv-calc2', 'unfv-matbas', 'unfv-metnum'] },
-    { id: 'st-6', name: 'Delgado Vargas, Camila', code: '20244120', uni: 'UNFV', email: '20244120@unfv.edu.pe', provider: 'outlook', courses: ['unfv-calc2', 'unfv-matsup'] },
-    { id: 'st-7', name: 'Cárdenas Ruiz, Diego', code: '20245509', uni: 'UNFV', email: '20245509@unfv.edu.pe', provider: 'outlook', courses: ['unfv-calc2', 'unfv-matav', 'unfv-metnum'] },
-    { id: 'st-8', name: 'Flores Gálvez, Luciana', code: '20246012', uni: 'UNFV', email: '20246012@unfv.edu.pe', provider: 'local', courses: ['unfv-calc2', 'unfv-matbas'] },
-
-    { id: 'st-9', name: 'Mendoza Cruz, Fabricio', code: '70024189', uni: 'UCV', email: 'fmendoza@ucvvirtual.edu.pe', provider: 'outlook', courses: ['ucv-mat1', 'ucv-est'] },
-    { id: 'st-10', name: 'Vásquez León, Daniela', code: '70024910', uni: 'UCV', email: 'dvasquez@ucvvirtual.edu.pe', provider: 'google', courses: ['ucv-mat1', 'ucv-est'] },
-    { id: 'st-11', name: 'Torres Medina, Piero', code: '70025301', uni: 'UCV', email: 'ptorres@ucvvirtual.edu.pe', provider: 'outlook', courses: ['ucv-mat1'] },
-    { id: 'st-12', name: 'Chávez Romero, Ariana', code: '70026044', uni: 'UCV', email: 'achavez@ucvvirtual.edu.pe', provider: 'google', courses: ['ucv-mat1', 'ucv-est'] }
-  ];
+  const students = [];
 
   const attendance = {};
   const grades = {};
@@ -585,11 +544,7 @@ function getInitialSeedData() {
     }
   ];
 
-  const authLogs = [
-    { name: 'Mg. Miguel Ángel Tarazona Giraldo', email: 'prof.tarazona@mitagi.edu.pe', role: 'Docente', provider: 'Local', date: '2026-12-06 12:30' },
-    { name: 'Quispe Huamán, Alejandro', email: 'a.quispe@unmsm.edu.pe', role: 'Estudiante', provider: 'Google', date: '2026-12-06 11:45' },
-    { name: 'Salazar Torres, Sebastián', email: '20241975@unfv.edu.pe', role: 'Estudiante', provider: 'Outlook', date: '2026-12-06 10:20' }
-  ];
+  const authLogs = [];
 
   const generalLibrary = [
     {

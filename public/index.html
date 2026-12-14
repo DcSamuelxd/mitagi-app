@@ -375,38 +375,18 @@
       <div class="w-full max-w-md mitagi-card p-7 sm:p-8 space-y-6 stagger-item" style="--stagger-i:1">
         <div class="space-y-1">
           <h2 class="font-display font-bold text-2xl text-slate-900">Ingresar a la Intranet</h2>
-          <p class="text-xs text-slate-600">Inicia sesión o regístrate con tu cuenta institucional o correo personal.</p>
-        </div>
-
-        <!-- Botones OAuth Google y Outlook -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button type="button" onclick="openOAuthModal('google')"
-            class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-bold inline-flex items-center justify-center gap-2 transition">
-            <i class="fa-brands fa-google text-rose-600 text-sm"></i>
-            <span>Continuar con Google</span>
-          </button>
-          <button type="button" onclick="openOAuthModal('outlook')"
-            class="w-full py-2.5 px-4 rounded-xl bg-[#0078d4] hover:bg-[#0064b1] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition">
-            <i class="fa-brands fa-microsoft text-sm"></i>
-            <span>Continuar con Outlook</span>
-          </button>
-        </div>
-
-        <div class="flex items-center gap-3 text-xs text-slate-500">
-          <span class="flex-1 h-px bg-slate-200"></span>
-          <span>o con correo y clave</span>
-          <span class="flex-1 h-px bg-slate-200"></span>
+          <p class="text-xs text-slate-600">Inicia sesión con tu usuario y contraseña asignados.</p>
         </div>
 
         <form onsubmit="event.preventDefault(); submitLocalLogin();" class="space-y-3.5">
           <div>
-            <label for="loginEmail" class="block text-xs font-bold text-slate-700 mb-1">Correo</label>
-            <input type="email" id="loginEmail" required value="prof.tarazona@mitagi.edu.pe"
+            <label for="loginEmail" class="block text-xs font-bold text-slate-700 mb-1">Usuario o Correo</label>
+            <input type="text" id="loginEmail" required placeholder="Ej: mtarazona"
               class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold">
           </div>
           <div>
             <label for="loginPass" class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
-            <input type="password" id="loginPass" required value="TARAZONA2026"
+            <input type="password" id="loginPass" required placeholder="••••••••"
               class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-mono">
           </div>
           <p id="loginErrorMsg" class="hidden text-xs font-bold text-rose-700 bg-rose-50 px-3 py-2 rounded-xl"></p>
@@ -414,27 +394,6 @@
             Iniciar Sesión
           </button>
         </form>
-
-        <!-- Cuentas de Prueba + Acceso 1 clic -->
-        <div class="pt-4 border-t border-slate-200 space-y-2.5">
-          <span class="block text-xs font-bold text-slate-700">Cuentas de prueba (1 clic para probar):</span>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button type="button" onclick="quickDemoLogin('teacher')" class="py-2 px-2.5 rounded-xl bg-[#0a1628] text-white text-xs font-bold transition">
-              Docente Tarazona
-            </button>
-            <button type="button" onclick="quickDemoLogin('random_student')" class="py-2 px-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold transition">
-              Estudiante Random
-            </button>
-            <button type="button" onclick="quickDemoLogin('admin')" class="py-2 px-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold transition">
-              Admin Soporte
-            </button>
-          </div>
-          <div class="text-xs text-slate-600 font-mono-tech space-y-0.5 pt-1">
-            <p>Docente: prof.tarazona@mitagi.edu.pe / TARAZONA2026</p>
-            <p>Admin: admin@dccorp.lat / ADMIN2026</p>
-            <p>Alumno: a.quispe@unmsm.edu.pe / MITAGI2026</p>
-          </div>
-        </div>
       </div>
     </div>
   </main>
@@ -1315,8 +1274,25 @@
                   <label class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold cursor-pointer">
                     Importar JSON<input type="file" accept=".json" class="hidden" onchange="importMitagiBackupJson(event)">
                   </label>
-                  <button type="button" onclick="resetDemoAcademyData()" class="px-4 py-2 rounded-full bg-rose-50 text-rose-700 text-xs font-bold">Restaurar Demo</button>
                 </div>
+              </div>
+
+              <div class="mitagi-card p-6 space-y-3">
+                <h3 class="font-display font-bold text-lg text-slate-900">Gestión de Cuentas Reales</h3>
+                <form onsubmit="event.preventDefault(); createManagedUser();" class="space-y-2 text-xs">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" id="newAccUsername" required placeholder="Usuario (ej: j.perez)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
+                    <select id="newAccRole" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                      <option value="estudiante">Estudiante</option>
+                      <option value="docente">Docente</option>
+                      <option value="admin">Administrador</option>
+                    </select>
+                  </div>
+                  <input type="text" id="newAccFullName" required placeholder="Nombre completo" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
+                  <input type="password" id="newAccPassword" required minlength="8" placeholder="Contraseña (mín. 8 caracteres)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono">
+                  <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Crear Cuenta</button>
+                </form>
+                <div id="managedUsersList" class="space-y-1.5 pt-2 text-xs"></div>
               </div>
             </div>
           </div>
@@ -1363,46 +1339,6 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL OAUTH (GOOGLE / OUTLOOK) ==================== -->
-  <div id="oauthModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeOAuthModal()">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl modal-card-anim mobile-sheet-anim" onclick="event.stopPropagation()">
-      <div class="flex items-start justify-between">
-        <div>
-          <span id="oauthProviderBadge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-bold uppercase">Google</span>
-          <h3 id="oauthModalTitle" class="font-display font-bold text-xl text-slate-900 mt-1">Acceder con Google</h3>
-          <p class="text-xs text-slate-600">Detectamos tu universidad automáticamente si usas correo institucional (@unmsm, @unfv, @ucvvirtual).</p>
-        </div>
-        <button type="button" onclick="closeOAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">✕</button>
-      </div>
-      <form onsubmit="event.preventDefault(); submitOAuthSignIn();" class="space-y-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Nombre completo *</label>
-          <input type="text" id="oauthNameInput" required placeholder="Ej: Pérez Quispe, Lucía" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Correo electrónico *</label>
-          <input type="email" id="oauthEmailInput" required oninput="autoDetectUniFromEmail(this.value)" placeholder="nombre@unfv.edu.pe / @gmail.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Universidad</label>
-            <select id="oauthUniSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-bold">
-              <option value="UNMSM">UNMSM</option><option value="UNFV">UNFV</option><option value="UCV">UCV</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Perfil</label>
-            <select id="oauthRoleSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-bold">
-              <option value="student">Estudiante</option><option value="teacher">Docente</option><option value="admin">Admin Soporte</option>
-            </select>
-          </div>
-        </div>
-        <button type="submit" id="oauthSubmitBtn" class="w-full py-3 rounded-full bg-[#1d4ed8] text-white font-bold transition">
-          Confirmar e Ingresar
-        </button>
-      </form>
-    </div>
-  </div>
 
   <!-- ==================== GUÍA FLOTANTE CONTEXTUAL (CONTROLADA POR SHOWROOM) ==================== -->
   <aside id="mitagiGuideBubble" class="hidden no-print mitagi-guide-bubble p-4 space-y-2" aria-label="Guía de uso">

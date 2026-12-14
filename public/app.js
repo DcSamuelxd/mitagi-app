@@ -218,113 +218,48 @@ function renderAuthScreen() {
   }
 }
 
-function openOAuthModal(provider) {
-  uiState.oauthProvider = provider;
-  const isGoogle = provider === 'google';
-  document.getElementById('oauthProviderBadge').textContent = isGoogle ? 'Google OAuth' : 'Outlook / Microsoft';
-  document.getElementById('oauthProviderBadge').className = isGoogle
-    ? 'px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold uppercase'
-    : 'px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-bold uppercase';
-  document.getElementById('oauthModalTitle').textContent = isGoogle ? 'Continuar con Google' : 'Continuar con Outlook';
-  document.getElementById('oauthEmailInput').value = isGoogle ? 'estudiante@unmsm.edu.pe' : 'estudiante@unfv.edu.pe';
-  document.getElementById('oauthNameInput').value = '';
-  autoDetectUniFromEmail(document.getElementById('oauthEmailInput').value);
-  document.getElementById('oauthModal')?.classList.remove('hidden');
+function mapBackendRole(role) {
+  if (role === 'docente') return 'teacher';
+  if (role === 'admin') return 'admin';
+  return 'student';
 }
 
-function closeOAuthModal() {
-  document.getElementById('oauthModal')?.classList.add('hidden');
-}
-
-function autoDetectUniFromEmail(email) {
-  const e = String(email || '').toLowerCase();
-  const sel = document.getElementById('oauthUniSelect');
-  if (!sel) return;
-  if (e.includes('unfv')) sel.value = 'UNFV';
-  else if (e.includes('ucv')) sel.value = 'UCV';
-  else if (e.includes('unmsm')) sel.value = 'UNMSM';
-}
-
-function submitOAuthSignIn() {
-  const name = document.getElementById('oauthNameInput').value.trim();
-  const email = document.getElementById('oauthEmailInput').value.trim().toLowerCase();
-  const uni = document.getElementById('oauthUniSelect').value || 'UNMSM';
-  const role = document.getElementById('oauthRoleSelect').value || 'student';
-  if (!name || !email) return;
-
-  let studentId = null;
-  if (role === 'student') {
-    let stu = db.students.find(s => (s.email || '').toLowerCase() === email);
-    if (!stu) {
-      const uniCourses = db.courses.filter(c => c.university === uni).map(c => c.id);
-      stu = {
-        id: makeId('st'),
-        name,
-        code: String(Math.floor(20260000 + Math.random() * 8999)),
-        uni,
-        email,
-        provider: uiState.oauthProvider,
-        courses: uniCourses
-      };
-      db.students.unshift(stu);
-    }
-    studentId = stu.id;
-  }
-
-  db.authLogs.unshift({
-    name,
-    email,
-    role: role === 'teacher' ? 'Docente' : (role === 'admin' ? 'Admin' : 'Estudiante'),
-    provider: uiState.oauthProvider === 'google' ? 'Google' : 'Outlook',
-    date: new Date().toISOString().slice(0, 16).replace('T', ' ')
-  });
-  saveAcademyState();
-
-  completeSignIn({ name, email, role, uni, studentId, provider: uiState.oauthProvider });
-  closeOAuthModal();
-}
-
-function submitLocalLogin() {
-  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-  const pass = document.getElementById('loginPass').value.trim();
+async function submitLocalLogin() {
+  const username = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPass').value;
   const err = document.getElementById('loginErrorMsg');
+  err.classList.add('hidden');
 
-  const matchAcc = Object.values(CONFIG.accounts).find(a =>
-    a.email.toLowerCase() === email && (a.pass === pass || (a.role === 'teacher' && pass === 'MITAGI2026'))
-  );
-  if (matchAcc) {
-    err.classList.add('hidden');
-    completeSignIn({ ...matchAcc, uni: matchAcc.university === 'TODAS' ? 'TODAS' : matchAcc.university });
-    return;
-  }
-  const stu = db.students.find(s => (s.email || '').toLowerCase() === email);
-  if (stu && (pass === 'MITAGI2026' || pass === 'ESTUDIANTE')) {
-    err.classList.add('hidden');
-    completeSignIn({ name: stu.name, email: stu.email, role: 'student', studentId: stu.id, uni: stu.uni, provider: stu.provider || 'local' });
-    return;
-  }
-  err.textContent = 'Credenciales inválidas. Prueba prof.tarazona@mitagi.edu.pe / TARAZONA2026 o un botón de 1 clic.';
-  err.classList.remove('hidden');
-}
-
-function quickDemoLogin(role) {
-  if (role === 'random_student') {
-    const pool = db.students || [];
-    const stu = pool[Math.floor(Math.random() * pool.length)];
-    if (!stu) return;
-    completeSignIn({
-      name: stu.name,
-      email: stu.email,
-      role: 'student',
-      studentId: stu.id,
-      uni: stu.uni,
-      provider: stu.provider || 'google'
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ username, password })
     });
-    return;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.user) {
+      err.textContent = data.error || 'Credenciales inválidas.';
+      err.classList.remove('hidden');
+      return;
+    }
+    const role = mapBackendRole(data.user.role);
+    const stu = role === 'student'
+      ? (db.students || []).find(s => (s.email || '').toLowerCase() === data.user.username.toLowerCase() || s.code === data.user.username)
+      : null;
+    completeSignIn({
+      id: data.user.id,
+      name: data.user.full_name,
+      email: data.user.username,
+      role,
+      studentId: stu?.id || null,
+      uni: stu?.uni || 'TODAS',
+      provider: 'local'
+    });
+  } catch {
+    err.textContent = 'No se pudo conectar con el servidor de autenticación.';
+    err.classList.remove('hidden');
   }
-  const acc = CONFIG.accounts[role];
-  if (!acc) return;
-  completeSignIn({ ...acc, uni: acc.university === 'TODAS' ? 'TODAS' : acc.university });
 }
 
 function completeSignIn(sess) {
@@ -335,11 +270,44 @@ function completeSignIn(sess) {
   showMitagiToast(`Bienvenido, ${sess.name}`);
 }
 
-function logoutMitagi() {
+async function logoutMitagi() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {}
   saveSession(null);
   uiState.publicView = 'auth';
   renderAppMode();
 }
+
+(async function syncAuthSessionOnBoot() {
+  try {
+    const res = await fetch('/api/auth/me', { credentials: 'include' });
+    if (!res.ok) {
+      if (uiState.session) {
+        saveSession(null);
+        renderAppMode();
+      }
+      return;
+    }
+    const data = await res.json();
+    if (data?.user) {
+      const role = mapBackendRole(data.user.role);
+      const stu = role === 'student'
+        ? (db.students || []).find(s => (s.email || '').toLowerCase() === data.user.username.toLowerCase() || s.code === data.user.username)
+        : null;
+      saveSession({
+        id: data.user.id,
+        name: data.user.full_name,
+        email: data.user.username,
+        role,
+        studentId: stu?.id || null,
+        uni: stu?.uni || 'TODAS',
+        provider: 'local'
+      });
+      renderAppMode();
+    }
+  } catch {}
+})();
 
 function openAuthView(uniCode) {
   if (uniCode && ['UNMSM', 'UNFV', 'UCV'].includes(uniCode)) {
@@ -2294,6 +2262,7 @@ function renderSupportTab() {
           <tr><td class="py-2 px-3 font-bold">${esc(l.name)}</td><td class="py-2 px-3 font-mono-tech">${esc(l.email)}</td><td class="py-2 px-3">${esc(l.role)}</td><td class="py-2 px-3 font-bold text-[#1d4ed8]">${esc(l.provider)}</td><td class="py-2 px-3 font-mono-tech text-slate-500">${esc(l.date)}</td></tr>`).join('')}
       </tbody>
     </table>`;
+  loadManagedUsers();
 }
 
 function addAdminNotice() {
@@ -2308,11 +2277,60 @@ function addAdminNotice() {
   showMitagiToast('Aviso publicado.');
 }
 
-function resetDemoAcademyData() {
-  db = getInitialSeedData();
-  saveAcademyState();
-  renderAuthenticatedShell();
-  showMitagiToast('Datos demo MITAGI v3.0 restaurados.');
+async function loadManagedUsers() {
+  const box = document.getElementById('managedUsersList');
+  if (!box) return;
+  try {
+    const res = await fetch('/api/auth/users', { credentials: 'include' });
+    if (!res.ok) {
+      box.innerHTML = '<p class="text-slate-500">Solo docente o administrador pueden gestionar cuentas.</p>';
+      return;
+    }
+    const data = await res.json();
+    const users = data.users || [];
+    box.innerHTML = users.map(u => `
+      <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+        <div>
+          <span class="font-bold text-slate-900">${esc(u.full_name)}</span>
+          <span class="text-slate-500 font-mono-tech ml-1.5">${esc(u.username)}</span>
+        </div>
+        <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold uppercase text-[10px]">${esc(u.role)}</span>
+      </div>
+    `).join('') || '<p class="text-slate-500">Sin usuarios registrados.</p>';
+  } catch {
+    box.innerHTML = '<p class="text-rose-600">Error al cargar cuentas.</p>';
+  }
+}
+
+async function createManagedUser() {
+  const username = document.getElementById('newAccUsername')?.value.trim();
+  const full_name = document.getElementById('newAccFullName')?.value.trim();
+  const role = document.getElementById('newAccRole')?.value || 'estudiante';
+  const password = document.getElementById('newAccPassword')?.value || '';
+  if (!username || !full_name || password.length < 8) {
+    showMitagiToast('Completa todos los campos (clave mín. 8 caracteres).');
+    return;
+  }
+  try {
+    const res = await fetch('/api/auth/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ username, full_name, role, password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showMitagiToast(data.error || 'No se pudo crear la cuenta.');
+      return;
+    }
+    document.getElementById('newAccUsername').value = '';
+    document.getElementById('newAccFullName').value = '';
+    document.getElementById('newAccPassword').value = '';
+    showMitagiToast(`Cuenta ${data.user.username} creada.`);
+    loadManagedUsers();
+  } catch {
+    showMitagiToast('Error de conexión al crear cuenta.');
+  }
 }
 
 // ==================== VIÑETAS FLIP (⌘K) Y ATAJOS ====================
