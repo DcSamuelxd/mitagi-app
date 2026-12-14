@@ -219,6 +219,18 @@ function renderAuthScreen() {
   }
 }
 
+function togglePasswordVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  const icon = btn?.querySelector('i');
+  if (icon) {
+    icon.classList.toggle('fa-eye', !show);
+    icon.classList.toggle('fa-eye-slash', show);
+  }
+}
+
 function mapBackendRole(role) {
   if (role === 'docente') return 'teacher';
   if (role === 'admin') return 'admin';

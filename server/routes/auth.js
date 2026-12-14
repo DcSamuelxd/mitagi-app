@@ -24,16 +24,17 @@ function publicUser(u) {
   };
 }
 
-function issueSession(res, user) {
+function issueSession(req, res, user) {
   const token = jwt.sign(
     { id: user.id, username: user.username, full_name: user.full_name, role: user.role },
     JWT_SECRET,
     { expiresIn: '12h' }
   );
+  const isHttps = req.secure || req.get('x-forwarded-proto') === 'https';
   res.cookie('mitagi_token', token, {
     httpOnly: true,
     sameSite: 'strict',
-    secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_INSECURE !== '1',
+    secure: isHttps,
     maxAge: 12 * 3600 * 1000
   });
 }
@@ -41,7 +42,7 @@ function issueSession(res, user) {
 function finishLogin(req, res, user, method) {
   db.prepare('UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE id = ?').run(user.id);
   sec.audit(db, user.id, 'LOGIN_OK', method, sec.clientIp(req));
-  issueSession(res, user);
+  issueSession(req, res, user);
   return res.json({ user: publicUser(user) });
 }
 
