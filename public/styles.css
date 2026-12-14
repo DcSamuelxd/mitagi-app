@@ -1500,3 +1500,18 @@ body.theme-dark #classroomWorkspaceView .bg-white button:not(.is-active) {
   background-color: var(--uni-primary, #ea580c) !important;
   color: #ffffff !important;
 }
+
+
+/* Efecto glassmorphism en la barra lateral */
+body.theme-dark .mitagi-sidebar {
+  background: rgba(15, 23, 42, 0.56) !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+body:not(.theme-dark) .mitagi-sidebar {
+  background: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
+}

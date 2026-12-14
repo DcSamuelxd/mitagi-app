@@ -365,3 +365,26 @@ async function saveProfileChanges() {
     showMitagiToast('Error de conexión al guardar perfil.');
   }
 }
+
+
+// ==================== MODO OSCURO AUTOMÁTICO POR HORA (19:00 - 06:00) ====================
+function applyAutoTimeTheme() {
+  try {
+    if (localStorage.getItem('mitagi_theme_manual') === '1') return;
+    const hr = new Date().getHours();
+    const shouldDark = hr >= 19 || hr < 6;
+    document.body.classList.toggle('theme-dark', shouldDark);
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) btn.innerHTML = shouldDark ? '<i class="fa-solid fa-sun"></i> Claro' : '<i class="fa-solid fa-moon"></i> Oscuro';
+  } catch {}
+}
+
+(function hookAutoTheme() {
+  const origToggle = window.toggleMitagiTheme;
+  window.toggleMitagiTheme = function () {
+    try { localStorage.setItem('mitagi_theme_manual', '1'); } catch {}
+    if (typeof origToggle === 'function') origToggle();
+  };
+  applyAutoTimeTheme();
+  setInterval(applyAutoTimeTheme, 5 * 60 * 1000);
+})();
