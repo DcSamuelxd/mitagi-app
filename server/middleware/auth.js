@@ -1,6 +1,8 @@
 const jwt = require('jsonwebtoken');
+const { db } = require('../db');
+const { getJwtSecret } = require('../security');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'mitagi_dev_secret_change_in_prod';
+const JWT_SECRET = getJwtSecret();
 
 function requireAuth(req, res, next) {
     const token = req.cookies?.mitagi_token;
@@ -9,7 +11,18 @@ function requireAuth(req, res, next) {
     }
     try {
         const decoded = jwt.verify(token, JWT_SECRET);
-        req.user = decoded;
+        if (decoded.purpose) throw new Error('bad token purpose');
+        const row = db.prepare('SELECT id, username, full_name, role, active, must_change_password FROM users WHERE id = ?').get(decoded.id);
+        if (!row || !row.active) {
+            return res.status(401).json({ error: 'No autorizado: cuenta inactiva' });
+        }
+        req.user = {
+            id: row.id,
+            username: row.username,
+            full_name: row.full_name,
+            role: row.role,
+            must_change_password: !!row.must_change_password
+        };
         next();
     } catch (err) {
         return res.status(401).json({ error: 'No autorizado: Token inválido o expirado' });

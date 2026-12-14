@@ -7,18 +7,24 @@
   "scripts": {
     "start": "node server/index.js",
     "init-db": "node scripts/init-db.js",
-    "check": "node --check server/index.js && node --check server/db.js && node --check server/middleware/auth.js && node --check server/routes/auth.js && node --check server/routes/courses.js && node --check server/routes/academic.js && node --check server/routes/export.js && node --check scripts/init-db.js && node --check public/app.js && node --check public/data.js && node --check public/excel-import.js && node --check public/expo-rubric.js && node --check public/reports.js && node --check public/ui-glass.js && node --check public/sw.js"
+    "reset-credentials": "node scripts/reset-credentials.js",
+    "backup": "node scripts/backup-db.js",
+    "check": "node --check server/index.js && node --check server/db.js && node --check server/middleware/auth.js && node --check server/routes/auth.js && node --check server/routes/courses.js && node --check server/routes/academic.js && node --check server/routes/export.js && node --check server/security.js && node --check scripts/init-db.js && node --check scripts/reset-credentials.js && node --check scripts/backup-db.js && node --check public/app.js && node --check public/data.js && node --check public/excel-import.js && node --check public/expo-rubric.js && node --check public/reports.js && node --check public/ui-glass.js && node --check public/sw.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^13.2.0",
+    "better-sqlite3": "^11.10.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.7",
     "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
+    "geoip-lite": "^1.4.10",
+    "google-auth-library": "^9.15.0",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^1.4.5-lts.1"
+    "multer": "^1.4.5-lts.1",
+    "otplib": "^12.0.1",
+    "qrcode": "^1.5.4"
   }
 }

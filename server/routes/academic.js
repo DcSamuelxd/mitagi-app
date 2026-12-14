@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../db');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 
 const query = async (sql, params = []) => {
   const res = await db.query(sql, params);
@@ -336,7 +336,7 @@ router.post('/sync', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/student-portal', async (req, res) => {
+router.get('/student-portal', requireAuth, async (req, res) => {
   try {
     const { university, code } = req.query;
     if (!university || !code) return res.status(400).json({ error: 'university y code requeridos' });
@@ -374,16 +374,44 @@ router.get('/student-portal', async (req, res) => {
   }
 });
 
+function stateForStudent(state, studentCode) {
+  if (!state) return state;
+  const mine = (state.students || []).filter(s => String(s.code) === String(studentCode));
+  const ids = new Set(mine.map(s => s.id));
+  const pick = (obj) => {
+    const out = {};
+    Object.keys(obj || {}).forEach(cid => {
+      out[cid] = {};
+      Object.keys(obj[cid] || {}).forEach(k => {
+        const v = obj[cid][k];
+        if (ids.has(k)) out[cid][k] = v;
+        else if (v && typeof v === 'object') {
+          const inner = {};
+          Object.keys(v).forEach(sid => { if (ids.has(sid)) inner[sid] = v[sid]; });
+          if (Object.keys(inner).length) out[cid][k] = inner;
+        }
+      });
+    });
+    return out;
+  };
+  return { ...state, students: mine, grades: pick(state.grades), attendance: pick(state.attendance), authLogs: [], teacherBoxLatex: [] };
+}
+
 router.get('/state', requireAuth, (req, res) => {
   try {
     const row = db.prepare('SELECT state_json, updated_at FROM app_state WHERE id = 1').get();
-    res.json({ state: row ? JSON.parse(row.state_json) : null, updated_at: row ? row.updated_at : null });
+    let state = row ? JSON.parse(row.state_json) : null;
+    if (req.user.role === 'estudiante') {
+      const u = db.prepare('SELECT student_code FROM users WHERE id = ?').get(req.user.id);
+      state = stateForStudent(state, (u && u.student_code) || req.user.username);
+    }
+    res.json({ state, updated_at: row ? row.updated_at : null });
   } catch (err) {
     res.status(500).json({ error: 'Error al leer estado' });
   }
 });
 
-router.put('/state', requireAuth, (req, res) => {
+router.put('/state', requireAuth, requireRole('docente', 'admin'), (req, res) => {
   try {
     const { state } = req.body;
     if (!state || typeof state !== 'object') {

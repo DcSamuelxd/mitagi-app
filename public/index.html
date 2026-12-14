@@ -394,6 +394,24 @@
             Iniciar Sesión
           </button>
         </form>
+
+        <div id="loginTotpBox" class="hidden space-y-3 text-xs">
+          <p class="font-bold text-slate-800">Verificación en dos pasos (acceso fuera de Lima)</p>
+          <div id="loginTotpSetup" class="hidden space-y-2">
+            <p class="text-slate-600">Escanea este código con Google Authenticator o Authy y escribe el código de 6 dígitos:</p>
+            <img id="loginTotpQr" alt="QR 2FA" class="w-40 h-40 mx-auto rounded-xl border border-slate-200">
+            <p class="text-center font-mono-tech text-slate-500 break-all" id="loginTotpSecret"></p>
+          </div>
+          <input type="text" id="loginTotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Código de 6 dígitos" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-center tracking-widest">
+          <button type="button" onclick="submitTotpCode()" class="w-full py-3 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold transition">Verificar e ingresar</button>
+        </div>
+
+        <div id="googleLoginWrap" class="hidden space-y-2">
+          <div class="flex items-center gap-3 text-xs text-slate-500">
+            <span class="flex-1 h-px bg-slate-200"></span><span>o</span><span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+          <div id="googleSignInBtn" class="flex justify-center"></div>
+        </div>
       </div>
     </div>
   </main>
@@ -430,6 +448,9 @@
           <span id="sessionUserBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-xs font-semibold"></span>
           <button type="button" onclick="goToPublicLanding()" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold">
             Web
+          </button>
+          <button type="button" onclick="openChangePassword(false)" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
+            <i class="fa-solid fa-key"></i> Clave
           </button>
           <button type="button" onclick="logoutMitagi()" class="px-3.5 py-2 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">
             Salir
@@ -1289,10 +1310,24 @@
                     </select>
                   </div>
                   <input type="text" id="newAccFullName" required placeholder="Nombre completo" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
-                  <input type="password" id="newAccPassword" required minlength="8" placeholder="Contraseña (mín. 8 caracteres)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono">
+                  <input type="password" id="newAccPassword" minlength="10" placeholder="Contraseña (vacío = se genera una temporal)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono">
+                  <input type="email" id="newAccEmail" placeholder="Correo (para acceso con Google, opcional)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
                   <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Crear Cuenta</button>
                 </form>
+                <p id="newAccResult" class="hidden text-xs font-mono-tech bg-amber-50 text-amber-900 border border-amber-200 rounded-xl px-3 py-2 break-all"></p>
+                <div class="pt-2 border-t border-slate-200 space-y-2">
+                  <span class="block text-xs font-bold text-slate-700">Alta masiva de alumnos (una línea por alumno: código, nombre, correo opcional)</span>
+                  <textarea id="bulkStudentsText" rows="3" placeholder="20251042, Quispe Huamán Alejandro, a.quispe@unmsm.edu.pe" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"></textarea>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="bulkCreateStudents()" class="px-4 py-2 rounded-full bg-emerald-700 text-white text-xs font-bold">Crear cuentas de alumnos</button>
+                    <button type="button" id="bulkDownloadBtn" onclick="downloadBulkCredentials()" class="hidden px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">Descargar credenciales (CSV)</button>
+                  </div>
+                </div>
                 <div id="managedUsersList" class="space-y-1.5 pt-2 text-xs"></div>
+              </div>
+              <div class="mitagi-card p-6 space-y-2">
+                <h3 class="font-display font-bold text-lg text-slate-900">Accesos Reales (Auditoría)</h3>
+                <div id="auditLogList" class="space-y-1 text-[11px] font-mono-tech max-h-64 overflow-y-auto"></div>
               </div>
             </div>
           </div>
@@ -1340,18 +1375,20 @@
   </div>
 
 
-  <!-- ==================== GUÍA FLOTANTE CONTEXTUAL (CONTROLADA POR SHOWROOM) ==================== -->
-  <aside id="mitagiGuideBubble" class="hidden no-print mitagi-guide-bubble p-4 space-y-2" aria-label="Guía de uso">
-    <div class="flex items-center justify-between gap-2">
-      <span class="font-mono-tech text-xs font-bold text-sky-300"><i class="fa-solid fa-circle-info mr-1"></i>GUÍA DE USO</span>
-      <button type="button" onclick="minimizeMitagiGuide(true)" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-xs font-bold">Ocultar</button>
-    </div>
-    <h4 id="mitagiGuideTitle" class="font-display font-bold text-sm text-white"></h4>
-    <p id="mitagiGuideText" class="text-xs text-slate-200 leading-relaxed"></p>
-  </aside>
-  <button type="button" id="mitagiGuideMiniBtn" onclick="minimizeMitagiGuide(false)" class="hidden no-print mitagi-guide-mini px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5">
-    <i class="fa-solid fa-circle-question text-sky-300"></i><span>Guía</span>
-  </button>
+  <!-- ==================== MODAL CAMBIO DE CONTRASEÑA ==================== -->
+  <div id="changePassModal" class="hidden fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="event.preventDefault(); submitChangePassword();" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl text-xs">
+      <h3 class="font-display font-bold text-xl text-slate-900">Cambia tu contraseña</h3>
+      <p id="changePassNote" class="text-slate-600">Por seguridad debes definir una contraseña personal antes de continuar.</p>
+      <input type="password" id="cpCurrent" required placeholder="Contraseña actual" autocomplete="current-password" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono">
+      <input type="password" id="cpNew" required minlength="10" placeholder="Nueva contraseña (mín. 10, letras y números)" autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono">
+      <p id="cpError" class="hidden font-bold text-rose-700 bg-rose-50 px-3 py-2 rounded-xl"></p>
+      <div class="flex gap-2">
+        <button type="submit" class="flex-1 py-3 rounded-full bg-[#1d4ed8] text-white font-bold">Guardar</button>
+        <button type="button" id="cpCancel" onclick="closeChangePassword()" class="hidden px-4 py-3 rounded-full bg-slate-100 text-slate-800 font-bold">Cancelar</button>
+      </div>
+    </form>
+  </div>
 
   <!-- ==================== MODAL PEGAR LISTA DESDE EXCEL ==================== -->
   <div id="pasteRosterModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closePasteRosterModal()">

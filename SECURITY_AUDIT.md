@@ -136,3 +136,25 @@ Los controles anteriores cubren los vectores críticos identificados, pero deben
 `mitagi-app` cuenta con hardening OWASP aplicado en autenticación, sesiones, fuerza bruta, SQL, XSS, carga de archivos, control de acceso y auditoría.
 
 Los principales riesgos de suplantación, inyección, XSS, carga maliciosa y acceso entre universidades se encuentran mitigados mediante controles server-side verificables.
+
+
+---
+## Actualización 2026-12-14 — Endurecimiento aplicado
+
+| Hallazgo | Estado |
+|---|---|
+| JWT_SECRET público por defecto | Corregido: se exige uno fuerte o se genera y guarda en `server/data/.jwt_secret` (0600) |
+| Contraseñas por defecto en `init-db.js` | Corregido: eliminadas. `npm run reset-credentials` genera claves aleatorias temporales (un solo uso, cambio obligatorio) |
+| Sin bloqueo por intentos | Corregido: 5 fallos = bloqueo 15 min por cuenta + rate-limit por IP |
+| Sin CSP | Corregido: CSP con helmet (permite Google Identity) |
+| Sin protección CSRF | Corregido: toda mutación `/api` exige `X-Requested-With: mitagi` + cookie `sameSite=strict` |
+| Rutas sin control de rol | Corregido: `/api/courses`, `/api/export`, escrituras de `/api/academic` solo docente/admin; `student-portal` ahora exige sesión |
+| Estudiante podía ver datos de todos | Corregido: `/api/academic/state` filtra al propio alumno |
+| Sesión no revocable | Corregido: `requireAuth` consulta la BD en cada petición (cuenta desactivada = acceso cortado) |
+| Docente podía crear admins | Corregido: docente solo crea estudiantes |
+| 2FA | Docente/admin fuera de Lima: TOTP obligatorio (enrolamiento en el primer ingreso) |
+| Auditoría | `audit_logs` registra login, fallos, bloqueos, cambios de clave y altas de usuarios |
+
+**Pendiente (requiere dominio):** HTTPS (certbot) y poner `COOKIE_INSECURE` fuera del `.env`; configurar `GOOGLE_CLIENT_ID`.
+**Nginx:** debe enviar `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` para que la detección de Lima use la IP real.
+**Riesgo residual:** GeoIP es aproximado (VPN/CGNAT pueden ubicar mal); `npm audit` aún reporta dependencias transitivas (multer 1.x, exceljs).

@@ -85,6 +85,7 @@ function loadAcademyState() {
 function saveAcademyState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
   catch { showMitagiToast('Archivo muy grande para caché local; usa enlace Drive.'); }
+  if (typeof pushServerState === 'function') pushServerState();
 }
 
 function loadSession() {
@@ -224,40 +225,174 @@ function mapBackendRole(role) {
   return 'student';
 }
 
+function apiFetch(url, opts = {}) {
+  const headers = { 'X-Requested-With': 'mitagi', ...(opts.headers || {}) };
+  if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+  return fetch(url, { ...opts, headers, credentials: 'include' });
+}
+
+function sessionFromUser(u) {
+  const role = mapBackendRole(u.role);
+  const stu = role === 'student'
+    ? (db.students || []).find(s => String(s.code) === String(u.username) || (s.email || '').toLowerCase() === String(u.email || u.username).toLowerCase())
+    : null;
+  return {
+    id: u.id,
+    name: u.full_name,
+    email: u.email || u.username,
+    role,
+    studentId: stu?.id || null,
+    uni: stu?.uni || 'TODAS',
+    provider: 'local',
+    mustChangePassword: !!u.must_change_password
+  };
+}
+
+let pendingLoginChallenge = null;
+
+function showLoginError(msg) {
+  const err = document.getElementById('loginErrorMsg');
+  if (!err) return;
+  err.textContent = msg;
+  err.classList.toggle('hidden', !msg);
+}
+
+async function handleAuthResponse(res) {
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 202 && (data.need_totp || data.need_totp_setup)) {
+    pendingLoginChallenge = data.challenge;
+    document.getElementById('loginTotpBox')?.classList.remove('hidden');
+    const setup = document.getElementById('loginTotpSetup');
+    if (setup) setup.classList.toggle('hidden', !data.need_totp_setup);
+    if (data.need_totp_setup) {
+      document.getElementById('loginTotpQr').src = data.qr;
+      document.getElementById('loginTotpSecret').textContent = data.secret;
+    }
+    document.getElementById('loginTotpCode')?.focus();
+    return;
+  }
+  if (!res.ok || !data.user) {
+    showLoginError(data.error || 'Credenciales inválidas.');
+    return;
+  }
+  showLoginError('');
+  document.getElementById('loginTotpBox')?.classList.add('hidden');
+  pendingLoginChallenge = null;
+  document.getElementById('loginPass').value = '';
+  await finalizeLogin(data.user);
+}
+
+async function finalizeLogin(user) {
+  const sess = sessionFromUser(user);
+  await loadServerState();
+  completeSignIn(sessionFromUser(user));
+  if (sess.mustChangePassword) openChangePassword(true);
+}
+
 async function submitLocalLogin() {
   const username = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPass').value;
-  const err = document.getElementById('loginErrorMsg');
-  err.classList.add('hidden');
-
+  showLoginError('');
   try {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ username, password })
+    const res = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+    await handleAuthResponse(res);
+  } catch {
+    showLoginError('No se pudo conectar con el servidor de autenticación.');
+  }
+}
+
+async function submitTotpCode() {
+  const code = document.getElementById('loginTotpCode').value.trim();
+  if (!pendingLoginChallenge || !code) return;
+  try {
+    const res = await apiFetch('/api/auth/login/totp', { method: 'POST', body: JSON.stringify({ challenge: pendingLoginChallenge, code }) });
+    await handleAuthResponse(res);
+  } catch {
+    showLoginError('No se pudo verificar el código.');
+  }
+}
+
+async function onGoogleCredential(resp) {
+  try {
+    const res = await apiFetch('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential: resp.credential }) });
+    await handleAuthResponse(res);
+  } catch {
+    showLoginError('No se pudo iniciar sesión con Google.');
+  }
+}
+
+async function initGoogleLogin() {
+  try {
+    const cfg = await (await apiFetch('/api/auth/config')).json();
+    if (!cfg.googleClientId) return;
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
     });
+    window.google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: onGoogleCredential });
+    window.google.accounts.id.renderButton(document.getElementById('googleSignInBtn'), { theme: 'outline', size: 'large', text: 'continue_with', width: 320 });
+    document.getElementById('googleLoginWrap')?.classList.remove('hidden');
+  } catch {}
+}
+
+// ---- Estado académico en servidor (SQLite) ----
+let serverStateTimer = null;
+
+async function loadServerState() {
+  try {
+    const res = await apiFetch('/api/academic/state');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.state && Array.isArray(data.state.courses)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data.state));
+      db = loadAcademyState();
+    } else if (data.state === null) {
+      pushServerState();
+    }
+  } catch {}
+}
+
+function pushServerState() {
+  if (!uiState.session || (uiState.session.role !== 'teacher' && uiState.session.role !== 'admin')) return;
+  clearTimeout(serverStateTimer);
+  serverStateTimer = setTimeout(() => {
+    apiFetch('/api/academic/state', { method: 'PUT', body: JSON.stringify({ state: db }) }).catch(() => {});
+  }, 1200);
+}
+
+// ---- Cambio de contraseña ----
+function openChangePassword(forced) {
+  document.getElementById('cpCancel')?.classList.toggle('hidden', !!forced);
+  document.getElementById('cpError')?.classList.add('hidden');
+  document.getElementById('changePassModal')?.classList.remove('hidden');
+}
+
+function closeChangePassword() {
+  document.getElementById('changePassModal')?.classList.add('hidden');
+}
+
+async function submitChangePassword() {
+  const current_password = document.getElementById('cpCurrent').value;
+  const new_password = document.getElementById('cpNew').value;
+  const err = document.getElementById('cpError');
+  try {
+    const res = await apiFetch('/api/auth/change-password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.user) {
-      err.textContent = data.error || 'Credenciales inválidas.';
+    if (!res.ok) {
+      err.textContent = data.error || 'No se pudo cambiar la contraseña.';
       err.classList.remove('hidden');
       return;
     }
-    const role = mapBackendRole(data.user.role);
-    const stu = role === 'student'
-      ? (db.students || []).find(s => (s.email || '').toLowerCase() === data.user.username.toLowerCase() || s.code === data.user.username)
-      : null;
-    completeSignIn({
-      id: data.user.id,
-      name: data.user.full_name,
-      email: data.user.username,
-      role,
-      studentId: stu?.id || null,
-      uni: stu?.uni || 'TODAS',
-      provider: 'local'
-    });
+    document.getElementById('cpCurrent').value = '';
+    document.getElementById('cpNew').value = '';
+    closeChangePassword();
+    showMitagiToast('Contraseña actualizada.');
   } catch {
-    err.textContent = 'No se pudo conectar con el servidor de autenticación.';
+    err.textContent = 'Error de conexión.';
     err.classList.remove('hidden');
   }
 }
@@ -272,16 +407,23 @@ function completeSignIn(sess) {
 
 async function logoutMitagi() {
   try {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    if (uiState.session && (uiState.session.role === 'teacher' || uiState.session.role === 'admin')) {
+      clearTimeout(serverStateTimer);
+      await apiFetch('/api/academic/state', { method: 'PUT', body: JSON.stringify({ state: db }) });
+    }
+    await apiFetch('/api/auth/logout', { method: 'POST' });
   } catch {}
   saveSession(null);
+  try { localStorage.removeItem(STORAGE_KEY); } catch {}
+  db = loadAcademyState();
   uiState.publicView = 'auth';
   renderAppMode();
 }
 
 (async function syncAuthSessionOnBoot() {
+  initGoogleLogin();
   try {
-    const res = await fetch('/api/auth/me', { credentials: 'include' });
+    const res = await apiFetch('/api/auth/me');
     if (!res.ok) {
       if (uiState.session) {
         saveSession(null);
@@ -291,20 +433,10 @@ async function logoutMitagi() {
     }
     const data = await res.json();
     if (data?.user) {
-      const role = mapBackendRole(data.user.role);
-      const stu = role === 'student'
-        ? (db.students || []).find(s => (s.email || '').toLowerCase() === data.user.username.toLowerCase() || s.code === data.user.username)
-        : null;
-      saveSession({
-        id: data.user.id,
-        name: data.user.full_name,
-        email: data.user.username,
-        role,
-        studentId: stu?.id || null,
-        uni: stu?.uni || 'TODAS',
-        provider: 'local'
-      });
+      await loadServerState();
+      saveSession(sessionFromUser(data.user));
       renderAppMode();
+      if (data.user.must_change_password) openChangePassword(true);
     }
   } catch {}
 })();
@@ -2263,6 +2395,7 @@ function renderSupportTab() {
       </tbody>
     </table>`;
   loadManagedUsers();
+  loadAuditLog();
 }
 
 function addAdminNotice() {
@@ -2277,11 +2410,13 @@ function addAdminNotice() {
   showMitagiToast('Aviso publicado.');
 }
 
+let lastBulkCredentials = [];
+
 async function loadManagedUsers() {
   const box = document.getElementById('managedUsersList');
   if (!box) return;
   try {
-    const res = await fetch('/api/auth/users', { credentials: 'include' });
+    const res = await apiFetch('/api/auth/users');
     if (!res.ok) {
       box.innerHTML = '<p class="text-slate-500">Solo docente o administrador pueden gestionar cuentas.</p>';
       return;
@@ -2289,12 +2424,17 @@ async function loadManagedUsers() {
     const data = await res.json();
     const users = data.users || [];
     box.innerHTML = users.map(u => `
-      <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border ${u.active ? 'bg-slate-50 border-slate-200' : 'bg-rose-50 border-rose-200'}">
         <div>
           <span class="font-bold text-slate-900">${esc(u.full_name)}</span>
           <span class="text-slate-500 font-mono-tech ml-1.5">${esc(u.username)}</span>
+          <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold uppercase text-[10px] ml-1">${esc(u.role)}</span>
+          ${u.totp_enabled ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] ml-1">2FA</span>' : ''}
         </div>
-        <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold uppercase text-[10px]">${esc(u.role)}</span>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="resetManagedPassword(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">Reset clave</button>
+          <button type="button" onclick="toggleManagedUser(${Number(u.id)}, ${u.active ? 0 : 1})" class="px-2.5 py-1 rounded-full ${u.active ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'} font-bold">${u.active ? 'Desactivar' : 'Activar'}</button>
+        </div>
       </div>
     `).join('') || '<p class="text-slate-500">Sin usuarios registrados.</p>';
   } catch {
@@ -2302,35 +2442,103 @@ async function loadManagedUsers() {
   }
 }
 
+function showAccountResult(text) {
+  const el = document.getElementById('newAccResult');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('hidden', !text);
+}
+
 async function createManagedUser() {
   const username = document.getElementById('newAccUsername')?.value.trim();
   const full_name = document.getElementById('newAccFullName')?.value.trim();
   const role = document.getElementById('newAccRole')?.value || 'estudiante';
   const password = document.getElementById('newAccPassword')?.value || '';
-  if (!username || !full_name || password.length < 8) {
-    showMitagiToast('Completa todos los campos (clave mín. 8 caracteres).');
+  const email = document.getElementById('newAccEmail')?.value.trim() || '';
+  if (!username || !full_name) {
+    showMitagiToast('Completa usuario y nombre.');
     return;
   }
+  const body = { username, full_name, role, email };
+  if (password) body.password = password;
   try {
-    const res = await fetch('/api/auth/users', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ username, full_name, role, password })
-    });
+    const res = await apiFetch('/api/auth/users', { method: 'POST', body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       showMitagiToast(data.error || 'No se pudo crear la cuenta.');
       return;
     }
-    document.getElementById('newAccUsername').value = '';
-    document.getElementById('newAccFullName').value = '';
-    document.getElementById('newAccPassword').value = '';
-    showMitagiToast(`Cuenta ${data.user.username} creada.`);
+    ['newAccUsername', 'newAccFullName', 'newAccPassword', 'newAccEmail'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    showAccountResult(`Cuenta ${data.user.username} creada. Contraseña temporal (se muestra una sola vez): ${data.temp_password || '(la que definiste)'}`);
     loadManagedUsers();
   } catch {
     showMitagiToast('Error de conexión al crear cuenta.');
   }
+}
+
+async function resetManagedPassword(id) {
+  if (!confirm('¿Generar una contraseña temporal nueva para esta cuenta?')) return;
+  try {
+    const res = await apiFetch(`/api/auth/users/${id}/reset-password`, { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showMitagiToast(data.error || 'No se pudo resetear.'); return; }
+    showAccountResult(`Nueva contraseña temporal (una sola vez): ${data.temp_password}`);
+  } catch { showMitagiToast('Error de conexión.'); }
+}
+
+async function toggleManagedUser(id, active) {
+  try {
+    const res = await apiFetch(`/api/auth/users/${id}`, { method: 'PATCH', body: JSON.stringify({ active }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showMitagiToast(data.error || 'No se pudo actualizar.'); return; }
+    loadManagedUsers();
+  } catch { showMitagiToast('Error de conexión.'); }
+}
+
+async function bulkCreateStudents() {
+  const raw = document.getElementById('bulkStudentsText')?.value || '';
+  const students = raw.split(/\r?\n/).map(l => l.split(/[,;\t]/).map(x => x.trim())).filter(p => p[0] && p[1])
+    .map(p => ({ code: p[0], name: p[1], email: p[2] || '' }));
+  if (!students.length) { showMitagiToast('Pega al menos una línea: código, nombre.'); return; }
+  try {
+    const res = await apiFetch('/api/auth/users/bulk', { method: 'POST', body: JSON.stringify({ students }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showMitagiToast(data.error || 'No se pudo crear.'); return; }
+    lastBulkCredentials = data.created || [];
+    document.getElementById('bulkStudentsText').value = '';
+    document.getElementById('bulkDownloadBtn')?.classList.toggle('hidden', !lastBulkCredentials.length);
+    showAccountResult(`${lastBulkCredentials.length} cuentas creadas, ${(data.skipped || []).length} omitidas (ya existían). Descarga el CSV ahora: las contraseñas no se vuelven a mostrar.`);
+    loadManagedUsers();
+  } catch { showMitagiToast('Error de conexión.'); }
+}
+
+function downloadBulkCredentials() {
+  if (!lastBulkCredentials.length) return;
+  const csv = ['codigo,nombre,usuario,contrasena_temporal']
+    .concat(lastBulkCredentials.map(r => [r.code, `"${String(r.name).replace(/"/g, '""')}"`, r.username, r.password].join(',')))
+    .join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'credenciales_alumnos.csv';
+  a.click();
+  lastBulkCredentials = [];
+  document.getElementById('bulkDownloadBtn')?.classList.add('hidden');
+  showAccountResult('');
+}
+
+async function loadAuditLog() {
+  const box = document.getElementById('auditLogList');
+  if (!box) return;
+  try {
+    const res = await apiFetch('/api/auth/audit?limit=100');
+    if (!res.ok) { box.innerHTML = ''; return; }
+    const data = await res.json();
+    box.innerHTML = (data.logs || data.audit || []).map(l => `
+      <div class="flex justify-between gap-2 border-b border-slate-100 py-1">
+        <span><strong>${esc(l.action)}</strong> ${esc(l.username || '')} <span class="text-slate-500">${esc(l.details || '')}</span></span>
+        <span class="text-slate-400 whitespace-nowrap">${esc(l.ip || '')} · ${esc(l.created_at || '')}</span>
+      </div>`).join('') || '<p class="text-slate-500">Sin registros.</p>';
+  } catch {}
 }
 
 // ==================== VIÑETAS FLIP (⌘K) Y ATAJOS ====================
@@ -2739,48 +2947,19 @@ const MITAGI_GUIDE_COPY = {
   support: ['Admin & Soporte DC CORP', 'Audita accesos de Google/Outlook, publica avisos por universidad y exporta o restaura el respaldo JSON.']
 };
 
-function updateMitagiGuide(contextKey) {
-  uiState.guideContext = contextKey || uiState.guideContext || 'landing';
-  const bubble = document.getElementById('mitagiGuideBubble');
-  const mini = document.getElementById('mitagiGuideMiniBtn');
-  if (!bubble || !mini) return;
+function updateMitagiGuide() {}
 
-  if (uiState.guideEnabled !== true) {
-    bubble.classList.add('hidden');
-    mini.classList.add('hidden');
-    return;
-  }
+function minimizeMitagiGuide() {}
 
-  const [title, text] = MITAGI_GUIDE_COPY[uiState.guideContext] || MITAGI_GUIDE_COPY.landing;
-  const titleEl = document.getElementById('mitagiGuideTitle');
-  const textEl = document.getElementById('mitagiGuideText');
-  if (titleEl) titleEl.textContent = title;
-  if (textEl) textEl.textContent = text;
-
-  bubble.classList.toggle('hidden', Boolean(uiState.guideMinimized));
-  mini.classList.toggle('hidden', !uiState.guideMinimized);
-}
-
-function minimizeMitagiGuide(min) {
-  uiState.guideMinimized = Boolean(min);
-  updateMitagiGuide();
-}
-
-window.addEventListener('message', (e) => {
-  if (e?.data?.type === 'MITAGI_GUIDE_TOGGLE') {
-    uiState.guideEnabled = Boolean(e.data.enabled);
-    if (uiState.guideEnabled) uiState.guideMinimized = false;
-    updateMitagiGuide();
-  }
-});
+window.addEventListener('message', () => {});
 
 // ==================== INICIALIZACIÓN ====================
 try {
   if (localStorage.getItem('dc_mitagi_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed');
   const params = new URLSearchParams(window.location.search);
-  uiState.guideEnabled = params.get('guide') !== '0';
+  uiState.guideEnabled = false;
 } catch {
-  uiState.guideEnabled = true;
+  uiState.guideEnabled = false;
 }
 applyMitagiTheme();
 syncMitagiFocusBtns();

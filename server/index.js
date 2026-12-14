@@ -4,20 +4,54 @@ const cookieParser = require('cookie-parser');
 const path = require('path');
 require('dotenv').config();
 
-const app = express();
+const { db, initSchema } = require('./db');
+const security = require('./security');
+initSchema();
+security.migrate(db);
 
-app.use(helmet({ contentSecurityPolicy: false }));
+const app = express();
+app.set('trust proxy', 1);
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https:'],
+      'script-src-attr': ["'unsafe-inline'"],
+      'style-src': ["'self'", "'unsafe-inline'", 'https:'],
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+      'font-src': ["'self'", 'data:', 'https:'],
+      'connect-src': ["'self'", 'https://accounts.google.com'],
+      'frame-src': ["'self'", 'https://accounts.google.com'],
+      'object-src': ["'none'"],
+      'frame-ancestors': ["'self'"],
+      'upgrade-insecure-requests': null
+    }
+  },
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' }
+}));
 app.use(cookieParser());
 app.use(express.json({ limit: "2mb" }));
 
+// Defensa CSRF: toda mutación de /api exige cabecera personalizada (no enviable desde formularios cross-site)
+app.use('/api', (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if (req.get('X-Requested-With') !== 'mitagi') {
+    return res.status(403).json({ error: 'Solicitud no permitida' });
+  }
+  next();
+});
+
 app.use(express.static(path.join(__dirname, '../public')));
 
+const { requireAuth, requireRole } = require('./middleware/auth');
+const staffOnly = [requireAuth, requireRole('docente', 'admin')];
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/courses', require('./routes/courses'));
-app.use('/api/academic', require('./routes/academic'));
-app.use('/api/export', require('./routes/export'));
+app.use('/api/courses', staffOnly, require('./routes/courses'));
+app.use('/api/academic', (req, res, next) => (req.method === 'GET' ? next() : staffOnly[0](req, res, (e) => (e ? next(e) : staffOnly[1](req, res, next)))), require('./routes/academic'));
+app.use('/api/export', staffOnly, require('./routes/export'));
 
-app.post('/api/sync', (req, res) => {
+app.post('/api/sync', staffOnly[0], staffOnly[1], (req, res) => {
   res.redirect('/api/academic/sync');
 });
 
