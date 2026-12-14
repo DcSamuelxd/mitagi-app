@@ -1211,7 +1211,10 @@ function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOver
                 <div class="space-y-1.5 cursor-pointer" onclick="${selectFnName}('${esc(c.id)}')">
                   <div class="flex items-center justify-between gap-2">
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.badgeClass}">${esc(c.code)}</span>
-                    <span class="font-mono-tech text-xs text-slate-500">${esc(cNorm.section || '')} · ${esc(cNorm.semestre)}</span>
+                    <div class="flex items-center gap-1.5 text-right">
+                      ${hasCourseClassToday(cNorm) ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">HOY</span>' : ''}
+                      <span class="font-mono-tech text-[11px] font-semibold text-slate-600">${esc(formatCourseScheduleBadge(cNorm))}</span>
+                    </div>
                   </div>
                   <h4 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h4>
                   <p class="text-[11px] text-slate-500 truncate">${esc(cNorm.facultad)} · ${esc(cNorm.escuela)}</p>
@@ -1752,6 +1755,57 @@ function setScheduleViewMode(mode) {
   renderScheduleTab();
 }
 
+function getTodayDayName() {
+  const map = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  return map[new Date().getDay()] || '';
+}
+
+function isSlotNow(slot) {
+  if (!slot || slot.day !== getTodayDayName()) return false;
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  return slot.start <= hhmm && hhmm <= slot.end;
+}
+
+function hasCourseClassToday(course) {
+  const today = getTodayDayName();
+  return Boolean(today && (course?.scheduleSlots || []).some(s => s.day === today));
+}
+
+function formatCourseScheduleBadge(course) {
+  const slots = course?.scheduleSlots || [];
+  if (!slots.length) return (course?.horario && course.horario !== 'Por definir') ? course.horario : 'Sin horario';
+  const abbr = { Lunes: 'Lun', Martes: 'Mar', Miércoles: 'Mié', Jueves: 'Jue', Viernes: 'Vie', Sábado: 'Sáb' };
+  const order = { Lunes: 1, Martes: 2, Miércoles: 3, Jueves: 4, Viernes: 5, Sábado: 6 };
+  return slots.slice().sort((a, b) => (order[a.day] || 9) - (order[b.day] || 9) || String(a.start || '').localeCompare(String(b.start || '')))
+    .slice(0, 2)
+    .map(s => `${abbr[s.day] || s.day} ${s.start}–${s.end}`)
+    .join(' · ') + (slots.length > 2 ? '…' : '');
+}
+
+function setScheduleDayFilter(day) {
+  uiState.scheduleDayFilter = day || 'ALL';
+  document.querySelectorAll('#scheduleDayFilterBar [data-schday]').forEach(btn => {
+    const active = btn.getAttribute('data-schday') === uiState.scheduleDayFilter;
+    btn.classList.toggle('bg-[#0a1628]', active);
+    btn.classList.toggle('text-white', active);
+    btn.classList.toggle('bg-slate-100', !active);
+    btn.classList.toggle('text-slate-800', !active);
+  });
+  renderScheduleTab();
+}
+
+function openCourseFromSchedule(courseId) {
+  uiState.classroomCourseId = courseId;
+  uiState.classroomSelected = true;
+  uiState.classroomWeekIdx = 0;
+  switchWorkspaceTab('classroom');
+}
+
+function printScheduleView() {
+  window.print();
+}
+
 function syncCourseHorarioText(course) {
   if (!course) return;
   const order = { Lunes: 1, Martes: 2, Miércoles: 3, Jueves: 4, Viernes: 5, Sábado: 6 };
@@ -1808,8 +1862,11 @@ function renderScheduleTab() {
     board.innerHTML = renderScheduleCalendarGrid(courses);
     return;
   }
-  board.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
-  const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const allDays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const dayFilter = uiState.scheduleDayFilter && uiState.scheduleDayFilter !== 'ALL' ? uiState.scheduleDayFilter : null;
+  const days = dayFilter ? [dayFilter] : allDays;
+  const todayName = getTodayDayName();
+  board.className = dayFilter ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
 
   board.innerHTML = days.map((day, dIdx) => {
     const items = [];
@@ -1819,27 +1876,33 @@ function renderScheduleTab() {
       });
     });
     items.sort((a, b) => (a.slot.start || '').localeCompare(b.slot.start || ''));
+    const isToday = day === todayName;
 
     return `
-      <div class="stagger-item mitagi-card p-5 space-y-3" style="--stagger-i:${dIdx}">
+      <div class="stagger-item mitagi-card p-5 space-y-3 ${isToday ? 'ring-2 ring-emerald-500/40' : ''}" style="--stagger-i:${dIdx}">
         <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-          <h3 class="font-display font-bold text-base text-slate-900">${day}</h3>
+          <div class="flex items-center gap-2">
+            <h3 class="font-display font-bold text-base text-slate-900">${day}</h3>
+            ${isToday ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">HOY</span>' : ''}
+          </div>
           <span class="font-mono-tech text-xs text-slate-500">${items.length} clase(s)</span>
         </div>
         <div class="space-y-2.5">
           ${items.map(({ course, slot }) => {
             const u = UNIVERSITIES[course.university] || UNIVERSITIES.UNMSM;
+            const liveNow = isSlotNow(slot);
             return `
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="p-3 rounded-xl ${liveNow ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'} border space-y-1">
                 <div class="flex items-center justify-between gap-2">
                   <span class="px-2 py-0.5 rounded text-xs font-bold ${u.badgeClass}">${esc(course.university)}</span>
                   <span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 text-[11px] font-semibold">${esc(slot.kind || 'Teoría')}</span>
+                  ${liveNow ? '<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">EN CURSO</span>' : ''}
                   <span class="font-mono-tech text-xs font-bold text-slate-800">${esc(slot.start)} – ${esc(slot.end)}</span>
                 </div>
-                <p class="font-bold text-xs text-slate-900">${esc(course.code)} · ${esc(course.name)}</p>
+                <p onclick="openCourseFromSchedule('${esc(course.id)}')" class="font-bold text-xs text-slate-900 hover:text-[#1d4ed8] cursor-pointer">${esc(course.code)} · ${esc(course.name)}</p>
                 <div class="flex items-center justify-between text-xs text-slate-600">
                   <span>${esc(slot.room)}</span>
-                  ${isStaffRole() ? `<button type="button" onclick="removeScheduleSlot('${esc(course.id)}', '${esc(slot.id)}')" class="text-rose-600 font-bold">✕</button>` : ''}
+                  ${isStaffRole() ? `<div class="flex items-center gap-2"><button type="button" onclick="editScheduleSlot('${esc(course.id)}', '${esc(slot.id)}')" title="Editar" class="text-[#1d4ed8] font-bold">✎</button><button type="button" onclick="removeScheduleSlot('${esc(course.id)}', '${esc(slot.id)}')" title="Eliminar" class="text-rose-600 font-bold">✕</button></div>` : ''}
                 </div>
               </div>`;
           }).join('') || '<p class="text-xs text-slate-500 py-2">Sin clases programadas.</p>'}
@@ -1848,9 +1911,32 @@ function renderScheduleTab() {
   }).join('');
 }
 
-function toggleScheduleSlotForm() { document.getElementById('scheduleSlotForm')?.classList.toggle('hidden'); }
+function toggleScheduleSlotForm() {
+  const form = document.getElementById('scheduleSlotForm');
+  if (!form) return;
+  const opening = form.classList.contains('hidden');
+  if (opening && document.getElementById('schEditSlotId')) document.getElementById('schEditSlotId').value = '';
+  form.classList.toggle('hidden');
+}
+
+function editScheduleSlot(courseId, slotId) {
+  const c = db.courses.find(x => x.id === courseId);
+  const sl = c?.scheduleSlots?.find(s => s.id === slotId);
+  if (!c || !sl) return;
+  const form = document.getElementById('scheduleSlotForm');
+  if (form) form.classList.remove('hidden');
+  document.getElementById('schEditSlotId').value = `${courseId}::${slotId}`;
+  document.getElementById('schCourseSelect').value = courseId;
+  document.getElementById('schTypeSelect').value = sl.kind || 'Teoría';
+  document.getElementById('schStartInput').value = sl.start || '18:00';
+  document.getElementById('schEndInput').value = sl.end || '20:00';
+  document.getElementById('schRoomInput').value = sl.room || '';
+  document.querySelectorAll('input[name="schDays"]').forEach(el => { el.checked = el.value === sl.day; });
+  renderScheduleTab();
+}
 
 function addScheduleSlot() {
+  const editToken = document.getElementById('schEditSlotId')?.value || '';
   const cId = document.getElementById('schCourseSelect')?.value;
   const kind = document.getElementById('schTypeSelect')?.value || 'Teoría';
   const days = Array.from(document.querySelectorAll('input[name="schDays"]:checked')).map(el => el.value);
@@ -1862,6 +1948,15 @@ function addScheduleSlot() {
   if (!days.length) { showMitagiToast('Selecciona al menos un día de la semana.'); return; }
   if (!start || !end || start >= end) { showMitagiToast('La hora de fin debe ser mayor a la hora de inicio.'); return; }
   if (!room) { showMitagiToast('Ingresa el aula o ambiente.'); return; }
+
+  if (editToken.includes('::')) {
+    const [oldCid, oldSid] = editToken.split('::');
+    const oldC = db.courses.find(x => x.id === oldCid);
+    if (oldC) {
+      oldC.scheduleSlots = (oldC.scheduleSlots || []).filter(s => s.id !== oldSid);
+      syncCourseHorarioText(oldC);
+    }
+  }
 
   let hasConflict = false;
   if (!c.scheduleSlots) c.scheduleSlots = [];
@@ -1875,12 +1970,13 @@ function addScheduleSlot() {
   syncCourseHorarioText(c);
 
   if (hasConflict) showMitagiToast('Aviso: cruce de horario detectado con otra cátedra.');
-  else showMitagiToast(`${days.length} bloque(s) de horario guardados (${kind}).`);
+  else showMitagiToast(editToken ? 'Horario actualizado.' : `${days.length} bloque(s) de horario guardados (${kind}).`);
 
+  if (document.getElementById('schEditSlotId')) document.getElementById('schEditSlotId').value = '';
   document.querySelectorAll('input[name="schDays"]:checked').forEach(el => { el.checked = false; });
   if (document.getElementById('schRoomInput')) document.getElementById('schRoomInput').value = '';
   saveAcademyState();
-  toggleScheduleSlotForm();
+  document.getElementById('scheduleSlotForm')?.classList.add('hidden');
   renderScheduleTab();
 }
 

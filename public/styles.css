@@ -1365,3 +1365,16 @@ button:not(:disabled):active, a.rounded-full:active {
     transform: none !important;
   }
 }
+
+
+#scheduleSlotForm {
+  position: relative;
+  z-index: 40;
+  overflow: visible !important;
+  transform: none !important;
+}
+#scheduleSlotForm .glass-dropdown-menu,
+#schCourseDropdown > div,
+#schTypeDropdown > div {
+  z-index: 80;
+}
