@@ -374,4 +374,29 @@ router.get('/student-portal', async (req, res) => {
   }
 });
 
+router.get('/state', requireAuth, (req, res) => {
+  try {
+    const row = db.prepare('SELECT state_json, updated_at FROM app_state WHERE id = 1').get();
+    res.json({ state: row ? JSON.parse(row.state_json) : null, updated_at: row ? row.updated_at : null });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al leer estado' });
+  }
+});
+
+router.put('/state', requireAuth, (req, res) => {
+  try {
+    const { state } = req.body;
+    if (!state || typeof state !== 'object') {
+      return res.status(400).json({ error: 'Estado inválido' });
+    }
+    const json = JSON.stringify(state);
+    db.prepare(
+      'INSERT INTO app_state (id, state_json, updated_at) VALUES (1, ?, CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET state_json = excluded.state_json, updated_at = CURRENT_TIMESTAMP'
+    ).run(json);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al guardar estado' });
+  }
+});
+
 module.exports = router;
