@@ -336,41 +336,16 @@ router.post('/sync', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/student-portal', requireAuth, async (req, res) => {
+router.get('/student-portal', requireAuth, (req, res) => {
   try {
-    const { university, code } = req.query;
-    if (!university || !code) return res.status(400).json({ error: 'university y code requeridos' });
-
-    const students = await query(
-      'SELECT s.id, s.student_code, u.name AS student_name, uni.name AS university FROM students s JOIN universities uni ON uni.id = s.university_id WHERE uni.name = ? AND s.student_code = ?',
-      [university, code]
-    );
-    if (!students.length) return res.status(404).json({ error: 'Estudiante no encontrado' });
-
-    const student = students[0];
-    const enrollments = await query(
-      'SELECT e.id AS enrollment_id, c.id AS course_id, c.name AS course_name, c.code AS course_code, c.drop_lowest_practice, c.total_sessions FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.student_id = ?',
-      [student.id]
-    );
-
-    const coursesOut = [];
-    for (const e of enrollments) {
-      const { grade, att } = await fetchGradeAndAttendance(e.enrollment_id);
-      const metrics = computeStudentMetrics(grade, att, e);
-      coursesOut.push({
-        course_id: e.course_id,
-        course_name: e.course_name,
-        course_code: e.course_code,
-        enrollment_id: e.enrollment_id,
-        grade,
-        attendance: att,
-        metrics
-      });
-    }
-
-    res.json({ student, courses: coursesOut });
+    const row = db.prepare('SELECT state_json FROM app_state WHERE id = 1').get();
+    const state = row ? JSON.parse(row.state_json) : null;
+    if (!state) return res.json({ student: null, courses: [] });
+    const code = req.query.code || req.user.username;
+    const filtered = stateForStudent(state, code);
+    res.json({ student: filtered.students[0] || null, courses: filtered.courses || [], grades: filtered.grades, attendance: filtered.attendance });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error al consultar portal del estudiante' });
   }
 });
 

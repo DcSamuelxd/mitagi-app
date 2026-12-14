@@ -453,6 +453,19 @@
             Web
           </button>
           <span id="syncStatusBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-slate-900/10 text-slate-800 text-[11px] font-mono-tech font-bold">Sincronizado</span>
+          <div class="relative">
+            <button type="button" id="noticesBellBtn" onclick="toggleNoticesDrawer()" aria-label="Avisos" class="relative px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
+              <i class="fa-solid fa-bell"></i>
+              <span id="noticesUnreadCount" class="hidden absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-bold">0</span>
+            </button>
+            <div id="noticesDrawer" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 p-4 z-50 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <span class="font-display font-bold text-sm">Avisos Académicos</span>
+                <button type="button" onclick="toggleNoticesDrawer()" class="text-slate-500 font-bold">✕</button>
+              </div>
+              <div id="noticesDrawerList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+            </div>
+          </div>
           <button type="button" onclick="openChangePassword(false)" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
             <i class="fa-solid fa-key"></i> Clave
           </button>
@@ -1332,6 +1345,10 @@
                 </div>
                 <div id="adminDbTables" class="text-xs text-slate-700 font-mono-tech"></div>
                 <div id="adminBackupsList" class="space-y-1 text-xs max-h-36 overflow-y-auto"></div>
+                <div class="pt-2 border-t border-slate-200 space-y-1.5">
+                  <span class="block text-xs font-bold text-slate-700">Papelera de Cursos (30 días)</span>
+                  <div id="trashCoursesBox" class="space-y-1 text-xs max-h-36 overflow-y-auto"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -1414,6 +1431,7 @@
                   </select>
                   <input type="text" id="noticeTitleInput" required placeholder="Título del aviso" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
                   <textarea id="noticeBodyInput" rows="2" required placeholder="Mensaje..." class="w-full rounded-xl border border-slate-300 px-3 py-2 resize-none"></textarea>
+                  <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="noticePinnedInput"> Fijar aviso importante</label>
                   <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Publicar</button>
                 </form>
               </div>
@@ -1524,11 +1542,12 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="./data.js?v=20261212c"></script>
-  <script src="./excel-import.js?v=20261212c"></script>
-  <script src="./reports.js?v=20261212h"></script>
-  <script src="./ui-glass.js?v=20261212c"></script>
-  <script src="./expo-rubric.js?v=20261212f"></script>
-  <script src="./app.js?v=20261212h"></script>
+  <script src="./data.js?v=20261214a"></script>
+  <script src="./excel-import.js?v=20261214a"></script>
+  <script src="./reports.js?v=20261214a"></script>
+  <script src="./ui-glass.js?v=20261214a"></script>
+  <script src="./expo-rubric.js?v=20261214a"></script>
+  <script src="./app.js?v=20261214a"></script>
+  <script src="./admin-panel.js?v=20261214a"></script>
 </body>
 </html>
