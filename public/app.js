@@ -1236,6 +1236,7 @@ function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOver
         </div>
       </div>`;
   }).join('');
+  renderScheduleGeneralTable(courses);
 }
 
 function renderEmptyCoursesState(containerId, uniCode) {
@@ -1806,6 +1807,71 @@ function printScheduleView() {
   window.print();
 }
 
+function renderScheduleGeneralTable(courses) {
+  const wrap = document.getElementById('scheduleGeneralTableWrap');
+  if (!wrap) return;
+  const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const today = getTodayDayName();
+  const allItems = [];
+  courses.forEach(c => (c.scheduleSlots || []).forEach(sl => allItems.push({ course: c, slot: sl })));
+
+  if (!allItems.length) {
+    wrap.innerHTML = `
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">CUADRO GENERAL</span>
+          <h3 class="font-display font-bold text-base text-slate-900">Horario Semanal (Lunes a Sábado)</h3>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">Agrega bloques horarios para visualizar el cuadro general semanal.</p>`;
+    return;
+  }
+
+  const timeRanges = Array.from(new Set(allItems.map(x => `${x.slot.start}–${x.slot.end}`))).sort();
+  wrap.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">CUADRO GENERAL</span>
+        <h3 class="font-display font-bold text-base text-slate-900">Horario Semanal (Lunes a Sábado)</h3>
+      </div>
+      <span class="font-mono-tech text-xs text-slate-500">${allItems.length} bloque(s)</span>
+    </div>
+    <table class="w-full min-w-[760px] text-left border-collapse text-xs">
+      <thead>
+        <tr class="bg-[#0a1628] text-white">
+          <th class="py-2.5 px-3 w-28">Hora</th>
+          ${days.map(d => `<th class="py-2.5 px-3 ${d === today ? 'bg-emerald-800' : ''}">${d}${d === today ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500 text-[10px]">HOY</span>' : ''}</th>`).join('')}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 bg-white">
+        ${timeRanges.map(tr => {
+          const [st, en] = tr.split('–');
+          return `
+            <tr>
+              <td class="py-2.5 px-3 font-mono-tech font-bold text-slate-700 whitespace-nowrap bg-slate-50">${esc(tr)}</td>
+              ${days.map(d => {
+                const cellItems = allItems.filter(x => x.slot.day === d && x.slot.start === st && x.slot.end === en);
+                return `<td class="py-2 px-2 align-top ${d === today ? 'bg-emerald-50/60' : ''}">
+                  ${cellItems.map(({ course, slot }) => {
+                    const u = UNIVERSITIES[course.university] || UNIVERSITIES.UNMSM;
+                    const live = isSlotNow(slot);
+                    return `<div onclick="openCourseFromSchedule('${esc(course.id)}')" class="p-2 rounded-xl border ${live ? 'bg-emerald-100 border-emerald-400' : 'bg-slate-50 border-slate-200'} hover:border-[#1d4ed8] cursor-pointer space-y-0.5 mb-1">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${u.badgeClass}">${esc(course.university)}</span>
+                        ${live ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold">EN CURSO</span>' : ''}
+                      </div>
+                      <p class="font-bold text-slate-900 leading-tight">${esc(course.code)} · ${esc(course.name)}</p>
+                      <p class="text-[11px] text-slate-600">${esc(slot.kind || 'Teoría')} · ${esc(slot.room)}</p>
+                    </div>`;
+                  }).join('') || '<span class="text-slate-300">—</span>'}
+                </td>`;
+              }).join('')}
+            </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
 function syncCourseHorarioText(course) {
   if (!course) return;
   const order = { Lunes: 1, Martes: 2, Miércoles: 3, Jueves: 4, Viernes: 5, Sábado: 6 };
@@ -1827,6 +1893,8 @@ function renderScheduleTab() {
       board.className = 'block';
       renderEmptyCoursesState('scheduleGridBoard', uiState.uniFilter);
     }
+    const gWrap = document.getElementById('scheduleGeneralTableWrap');
+    if (gWrap) gWrap.innerHTML = '';
     return;
   }
   const cSel = document.getElementById('schCourseSelect');
@@ -1909,6 +1977,7 @@ function renderScheduleTab() {
         </div>
       </div>`;
   }).join('');
+  renderScheduleGeneralTable(courses);
 }
 
 function toggleScheduleSlotForm() {
@@ -2602,6 +2671,7 @@ function renderStudentAttendancePanel() {
         <div class="flex flex-wrap gap-2">${(c.weeks || []).map(w => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-mono-tech font-bold">${esc(w.label)}: ${esc(((db.attendance[c.id] || {})[w.id] || {})[stu.id] || '—')}</span>`).join('')}</div>
       </div>`;
   }).join('');
+  renderScheduleGeneralTable(courses);
 }
 
 // ==================== TAB 6: SOPORTE ADMIN (DC CORP) ====================
