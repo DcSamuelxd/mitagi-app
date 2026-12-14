@@ -58,7 +58,9 @@ function migrate(db) {
     { name: 'totp_secret', def: "TEXT DEFAULT ''" },
     { name: 'totp_enabled', def: 'INTEGER NOT NULL DEFAULT 0' },
     { name: 'student_code', def: "TEXT DEFAULT ''" },
-    { name: 'token_version', def: 'INTEGER NOT NULL DEFAULT 1' }
+    { name: 'token_version', def: 'INTEGER NOT NULL DEFAULT 1' },
+    { name: 'avatar_url', def: "TEXT DEFAULT ''" },
+    { name: 'bio', def: "TEXT DEFAULT ''" }
   ];
 
   const existing = new Set();

@@ -20,6 +20,8 @@ function publicUser(u) {
     full_name: u.full_name,
     role: u.role,
     email: u.email || '',
+    avatar_url: u.avatar_url || '',
+    bio: u.bio || '',
     must_change_password: !!u.must_change_password
   };
 }
@@ -170,6 +172,25 @@ router.post('/logout-all', requireAuth, (req, res) => {
 router.get('/me', requireAuth, (req, res) => {
   const u = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   res.json({ user: publicUser(u) });
+});
+
+router.patch('/profile', requireAuth, (req, res) => {
+  const b = req.body || {};
+  const bio = typeof b.bio === 'string' ? b.bio.trim().slice(0, 280) : undefined;
+  const avatar = typeof b.avatar_url === 'string' ? b.avatar_url.trim() : undefined;
+  if (avatar !== undefined && avatar !== '' && (!/^data:image\/(jpeg|png|webp);base64,/.test(avatar) || avatar.length > 260000)) {
+    return res.status(400).json({ error: 'Imagen inválida o demasiado grande (máx. 200 KB)' });
+  }
+  const sets = [];
+  const vals = [];
+  if (bio !== undefined) { sets.push('bio = ?'); vals.push(bio); }
+  if (avatar !== undefined) { sets.push('avatar_url = ?'); vals.push(avatar); }
+  if (!sets.length) return res.status(400).json({ error: 'Nada que actualizar' });
+  vals.push(req.user.id);
+  db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).run(...vals);
+  sec.audit(db, req.user.id, 'PROFILE_UPDATED', '', sec.clientIp(req));
+  const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+  res.json({ user: publicUser(updated) });
 });
 
 router.post('/change-password', requireAuth, (req, res) => {

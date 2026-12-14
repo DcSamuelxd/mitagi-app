@@ -225,6 +225,8 @@ function sessionFromUser(u) {
     studentId: stu?.id || null,
     uni: stu?.uni || 'TODAS',
     provider: 'local',
+    avatarUrl: u.avatar_url || '',
+    bio: u.bio || '',
     mustChangePassword: !!u.must_change_password
   };
 }

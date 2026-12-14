@@ -222,6 +222,7 @@ function printLatexPractice() {
   const origShell = window.renderAuthenticatedShell;
   window.renderAuthenticatedShell = function () {
     if (typeof origShell === 'function') origShell();
+    renderSidebarProfileCard();
     renderProDashboardInsights();
     renderStudentGradeSimulator();
     renderLatexBankSection();
@@ -259,3 +260,108 @@ function printLatexPractice() {
     });
   };
 })();
+
+
+// ==================== PERFIL EN BARRA LATERAL (FOTO, ROL, NOMBRE, BIO) ====================
+let pendingAvatarDataUrl = null;
+
+function roleLabelEs(role) {
+  if (role === 'admin') return 'ADMINISTRADOR';
+  if (role === 'teacher') return 'DOCENTE';
+  return 'ESTUDIANTE';
+}
+
+function renderSidebarProfileCard() {
+  const box = document.getElementById('sidebarProfileCard');
+  const s = uiState.session;
+  if (!box || !s) return;
+  const avatarHtml = s.avatarUrl
+    ? `<img src="${esc(s.avatarUrl)}" alt="Foto" class="w-14 h-14 rounded-full object-cover border-2 border-white/30 mx-auto">`
+    : `<div class="flex justify-center">${mitagiAvatar(s.name, s.email).replace('w-7 h-7', 'w-14 h-14 text-lg')}</div>`;
+  box.innerHTML = `
+    <div class="text-center space-y-1.5">
+      ${avatarHtml}
+      <div>
+        <span class="inline-block px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-mono-tech font-bold tracking-wider">${esc(roleLabelEs(s.role))}</span>
+        <p class="font-display font-bold text-sm leading-snug mt-1">${esc(s.name)}</p>
+        ${s.bio ? `<p class="text-[11px] opacity-80 leading-snug mt-1 line-clamp-3">${esc(s.bio)}</p>` : ''}
+      </div>
+      <button type="button" onclick="openProfileModal()" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-bold inline-flex items-center gap-1">
+        <i class="fa-solid fa-pen"></i><span>Editar perfil</span>
+      </button>
+    </div>`;
+}
+
+function renderProfileAvatarPreview(url) {
+  const prev = document.getElementById('profAvatarPreview');
+  if (!prev) return;
+  const s = uiState.session || {};
+  prev.innerHTML = url
+    ? `<img src="${esc(url)}" alt="Preview" class="w-full h-full object-cover">`
+    : mitagiAvatar(s.name || 'U', s.email || '').replace('w-7 h-7', 'w-16 h-16 text-xl');
+}
+
+function openProfileModal() {
+  const s = uiState.session;
+  if (!s) return;
+  pendingAvatarDataUrl = s.avatarUrl || '';
+  renderProfileAvatarPreview(pendingAvatarDataUrl);
+  const bioEl = document.getElementById('profBioInput');
+  if (bioEl) bioEl.value = s.bio || '';
+  document.getElementById('profileModal')?.classList.remove('hidden');
+}
+
+function closeProfileModal() {
+  document.getElementById('profileModal')?.classList.add('hidden');
+}
+
+function clearProfileAvatar() {
+  pendingAvatarDataUrl = '';
+  renderProfileAvatarPreview('');
+}
+
+function handleProfileAvatarFile(ev) {
+  const file = ev.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const min = Math.min(img.width, img.height);
+      const sx = (img.width - min) / 2;
+      const sy = (img.height - min) / 2;
+      ctx.drawImage(img, sx, sy, min, min, 0, 0, size, size);
+      pendingAvatarDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      renderProfileAvatarPreview(pendingAvatarDataUrl);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveProfileChanges() {
+  const bio = document.getElementById('profBioInput')?.value.trim() || '';
+  try {
+    const res = await apiFetch('/api/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({ bio, avatar_url: pendingAvatarDataUrl ?? '' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.user) {
+      showMitagiToast(data.error || 'No se pudo guardar el perfil.');
+      return;
+    }
+    const updated = { ...uiState.session, avatarUrl: data.user.avatar_url || '', bio: data.user.bio || '' };
+    saveSession(updated);
+    renderSidebarProfileCard();
+    closeProfileModal();
+    showMitagiToast('Perfil actualizado.');
+  } catch {
+    showMitagiToast('Error de conexión al guardar perfil.');
+  }
+}
