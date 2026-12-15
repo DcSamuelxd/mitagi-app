@@ -1728,3 +1728,17 @@ body.theme-dark #auditLogsModal > div {
   color: #f1f5f9 !important;
   border-color: #334155 !important;
 }
+
+body:not(.theme-dark) .uni-tab-bar {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+body:not(.theme-dark) .uni-tab-btn {
+  color: #334155 !important;
+}
+
+body:not(.theme-dark) .uni-tab-btn.is-active {
+  color: #ffffff !important;
+}
