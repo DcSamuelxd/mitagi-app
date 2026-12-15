@@ -1147,13 +1147,15 @@
                   <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">
                     Ordenar A-Z
                   </button>
-                  <button type="button" onclick="downloadExcelRosterTemplate()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">
-                    <i class="fa-solid fa-download mr-1"></i>Plantilla
+                  <button type="button" onclick="downloadStudentTemplateExcel()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-download"></i><span>Descargar Plantilla Excel</span>
                   </button>
-                  <label class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
-                    <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelRosterFile(event)">
-                  </label>
+                  <button type="button" onclick="openStudentImportModal()" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel de Alumnos</span>
+                  </button>
+                  <button type="button" id="btnExportStudentCreds" onclick="exportStudentCredentialsExcel()" class="px-3.5 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-key"></i><span>Exportar Usuarios y Claves (.xlsx)</span>
+                  </button>
                 </div>
               </div>
               <div id="excelImportPreview" class="hidden"></div>
