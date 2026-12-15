@@ -713,38 +713,34 @@ body.theme-dark .att-pill {
 
 body.theme-dark .att-pill.active-P,
 body.theme-dark .att-pill-mobile.active-P {
-  background: #059669 !important;
-  background-color: #059669 !important;
-  border-color: #34d399 !important;
+  background: #047857 !important;
+  background-color: #047857 !important;
+  border-color: #065f46 !important;
   color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.45) !important;
 }
 
 body.theme-dark .att-pill.active-T,
 body.theme-dark .att-pill-mobile.active-T {
-  background: #d97706 !important;
-  background-color: #d97706 !important;
-  border-color: #fbbf24 !important;
+  background: #b45309 !important;
+  background-color: #b45309 !important;
+  border-color: #92400e !important;
   color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.45) !important;
 }
 
 body.theme-dark .att-pill.active-J,
 body.theme-dark .att-pill-mobile.active-J {
-  background: #0284c7 !important;
-  background-color: #0284c7 !important;
-  border-color: #38bdf8 !important;
+  background: #0369a1 !important;
+  background-color: #0369a1 !important;
+  border-color: #075985 !important;
   color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45) !important;
 }
 
 body.theme-dark .att-pill.active-F,
 body.theme-dark .att-pill-mobile.active-F {
   background: #dc2626 !important;
   background-color: #dc2626 !important;
-  border-color: #f87171 !important;
+  border-color: #b91c1c !important;
   color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(248, 113, 113, 0.45) !important;
 }
 
 .mitagi-printable-sheet {
