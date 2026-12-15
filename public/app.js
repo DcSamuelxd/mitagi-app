@@ -3686,7 +3686,8 @@ function renderAulaHeaderAndKpis() {
 function switchAulaInnerTab(subTab, idx = 0) {
   uiState.aulaInnerTab = subTab;
   const staff = isStaffRole();
-  const isUnfv = c && c.university === 'UNFV';
+  const c = db.courses.find(x => x.id === uiState.classroomCourseId);
+  const isUnfv = Boolean(c && c.university === 'UNFV');
   document.getElementById('btnEditActiveCourse')?.classList.toggle('hidden', !staff);
   document.getElementById('btnExportAulaUnfv')?.classList.toggle('hidden', !(staff && isUnfv));
   document.getElementById('btnExportAllUnfv')?.classList.toggle('hidden', !(staff && (uiState.teacherUniTab || 'UNFV') === 'UNFV'));
