@@ -48,6 +48,7 @@ const { requireAuth, requireRole } = require('./middleware/auth');
 const staffOnly = [requireAuth, requireRole('docente', 'admin')];
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/admin', require('./routes/admin'));
+app.use('/api/courses', staffOnly, require('./routes/student-import'));
 app.use('/api/courses', staffOnly, require('./routes/courses'));
 app.use('/api/academic', (req, res, next) => (req.method === 'GET' ? next() : staffOnly[0](req, res, (e) => (e ? next(e) : staffOnly[1](req, res, next)))), require('./routes/academic'));
 app.use('/api/export', staffOnly, require('./routes/export'));
