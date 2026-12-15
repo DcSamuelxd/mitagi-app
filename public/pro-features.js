@@ -388,3 +388,45 @@ function applyAutoTimeTheme() {
   applyAutoTimeTheme();
   setInterval(applyAutoTimeTheme, 5 * 60 * 1000);
 })();
+
+
+// ==================== EXPORTAR HORARIO A .ICS (GOOGLE / APPLE CALENDAR) ====================
+function exportScheduleIcs() {
+  const courses = typeof getFilteredCourses === 'function' ? getFilteredCourses() : (db.courses || []);
+  const byDay = { Lunes: 'MO', Martes: 'TU', Miércoles: 'WE', Jueves: 'TH', Viernes: 'FR', Sábado: 'SA' };
+  const dayOffset = { Lunes: 1, Martes: 2, Miércoles: 3, Jueves: 4, Viernes: 5, Sábado: 6 };
+  const events = [];
+  const now = new Date();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+
+  courses.forEach(c => {
+    (c.scheduleSlots || []).forEach(sl => {
+      const codeDay = byDay[sl.day];
+      if (!codeDay) return;
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + (dayOffset[sl.day] - 1));
+      const ymd = d.toISOString().slice(0, 10).replace(/-/g, '');
+      const st = String(sl.start || '08:00').replace(':', '') + '00';
+      const en = String(sl.end || '10:00').replace(':', '') + '00';
+      events.push([
+        'BEGIN:VEVENT',
+        `UID:${sl.id || makeId('ev')}@mitagi`,
+        `DTSTART:${ymd}T${st}`,
+        `DTEND:${ymd}T${en}`,
+        `RRULE:FREQ=WEEKLY;BYDAY=${codeDay};COUNT=16`,
+        `SUMMARY:${c.code} - ${c.name} (${sl.kind || 'Teoría'})`,
+        `LOCATION:${sl.room || c.aulaModalidad || 'MITAGI'}`,
+        'END:VEVENT'
+      ].join('\r\n'));
+    });
+  });
+
+  if (!events.length) { showMitagiToast('No hay bloques horarios para exportar.'); return; }
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MITAGI//Horarios//ES', ...events, 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  a.download = 'horario_mitagi.ics';
+  a.click();
+  showMitagiToast('Horario .ics descargado.');
+}

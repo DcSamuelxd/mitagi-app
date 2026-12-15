@@ -1434,6 +1434,68 @@ function updateUnfvHeaderPreview() {
     <div><strong>${esc(cod)}</strong> — ${esc(nom)} (Sec. ${esc(sec)} · ${esc(sem)} · Ciclo ${esc(cic)}) · ${esc(hor)}</div>`;
 }
 
+let draftCourseSlots = [];
+
+function parseHorarioTextToSlots(text, room = 'Por definir') {
+  const str = String(text || '');
+  const dayMap = { lunes: 'Lunes', martes: 'Martes', miercoles: 'Miércoles', miércoles: 'Miércoles', jueves: 'Jueves', viernes: 'Viernes', sabado: 'Sábado', sábado: 'Sábado' };
+  const re = /(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)\s*\(\s*(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})\s*\)/gi;
+  const out = [];
+  let m;
+  while ((m = re.exec(str)) !== null) {
+    const key = m[1].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const day = dayMap[key];
+    const pad = t => t.length === 4 ? `0${t}` : t;
+    if (day) out.push({ id: makeId('sl'), day, kind: 'Teoría', start: pad(m[2]), end: pad(m[3]), room: room || 'Por definir' });
+  }
+  return out;
+}
+
+function hasDraftSlotConflict(sl) {
+  const editId = document.getElementById('ncEditId')?.value || '';
+  return (db.courses || []).some(c =>
+    c.id !== editId && (c.scheduleSlots || []).some(s => s.day === sl.day && !(sl.end <= s.start || sl.start >= s.end))
+  );
+}
+
+function renderDraftCourseSlots() {
+  const box = document.getElementById('ncDraftSlotsList');
+  if (!box) return;
+  box.innerHTML = draftCourseSlots.map((sl, i) => {
+    const clash = hasDraftSlotConflict(sl);
+    return `
+    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${clash ? 'bg-rose-100 text-rose-900 border border-rose-300' : 'bg-blue-100 text-blue-900'} font-mono-tech text-[11px] font-bold">
+      ${clash ? '⚠ Cruce: ' : ''}${esc(sl.day)} ${esc(sl.start)}–${esc(sl.end)}
+      <button type="button" onclick="removeDraftCourseSlot(${i})" class="text-rose-700 font-bold">✕</button>
+    </span>`;
+  }).join('') || '<span class="text-[11px] text-slate-500">Agrega bloques horarios aquí o escríbelos arriba.</span>';
+}
+
+function addDraftCourseSlot() {
+  const day = document.getElementById('ncSlotDay')?.value || 'Lunes';
+  const start = document.getElementById('ncSlotStart')?.value || '08:00';
+  const end = document.getElementById('ncSlotEnd')?.value || '10:30';
+  const room = document.getElementById('ncAulaModalidad')?.value.trim() || 'Por definir';
+  if (start >= end) { showMitagiToast('La hora de fin debe ser mayor a la de inicio.'); return; }
+  const sl = { id: makeId('sl'), day, kind: 'Teoría', start, end, room };
+  if (hasDraftSlotConflict(sl)) showMitagiToast('Aviso: este bloque se cruza con otra cátedra.');
+  draftCourseSlots.push(sl);
+  const tmp = { scheduleSlots: draftCourseSlots };
+  if (typeof syncCourseHorarioText === 'function') syncCourseHorarioText(tmp);
+  if (document.getElementById('ncHorario')) document.getElementById('ncHorario').value = tmp.horario || '';
+  renderDraftCourseSlots();
+  if (typeof updateUnfvHeaderPreview === 'function') updateUnfvHeaderPreview();
+}
+
+function removeDraftCourseSlot(idx) {
+  draftCourseSlots.splice(idx, 1);
+  const tmp = { scheduleSlots: draftCourseSlots };
+  if (typeof syncCourseHorarioText === 'function') syncCourseHorarioText(tmp);
+  if (document.getElementById('ncHorario')) document.getElementById('ncHorario').value = tmp.horario || '';
+  renderDraftCourseSlots();
+  if (typeof updateUnfvHeaderPreview === 'function') updateUnfvHeaderPreview();
+}
+
 function openCourseCreatorDrawer(editCourseId = '', defaultUni = '') {
   if (!isStaffRole()) {
     showMitagiToast('Acción reservada solo para docentes.');
@@ -1463,6 +1525,10 @@ function openCourseCreatorDrawer(editCourseId = '', defaultUni = '') {
   if (ncBaseEl) ncBaseEl.value = existing ? (existing.base || 'Base 2025') : 'Base 2025';
   document.getElementById('ncCreditos').value = existing ? existing.creditos : 4;
   document.getElementById('ncHorario').value = existing ? existing.horario : '';
+  draftCourseSlots = existing
+    ? (Array.isArray(existing.scheduleSlots) && existing.scheduleSlots.length ? JSON.parse(JSON.stringify(existing.scheduleSlots)) : parseHorarioTextToSlots(existing.horario, existing.aulaModalidad))
+    : [];
+  renderDraftCourseSlots();
   document.getElementById('ncAulaModalidad').value = existing ? existing.aulaModalidad : 'Presencial';
   document.getElementById('ncFrecuencia').value = existing ? String(existing.frecuenciaSemanal) : '1';
   document.getElementById('ncDropLowest').value = existing ? existing.eliminarPracticaBaja : 'NO';
@@ -1544,6 +1610,7 @@ function saveNewCourseFromDrawer() {
     return;
   }
 
+  const finalSlots = draftCourseSlots.length ? JSON.parse(JSON.stringify(draftCourseSlots)) : parseHorarioTextToSlots(horario, aulaModalidad);
   const unitPrefix = university === 'UNFV' ? 'Semana' : 'Tema';
   if (editId) {
     const existing = db.courses.find(c => c.id === editId);
@@ -1552,6 +1619,7 @@ function saveNewCourseFromDrawer() {
         university, facultad, escuela, semestre, code, name, section, ciclo, creditos,
         horario, aulaModalidad, frecuenciaSemanal, eliminarPracticaBaja, tardanzasPorFalta,
         maxInasistencia, notaMinAprob, minAplazados, pesos,
+        scheduleSlots: finalSlots,
         customTemplateB64: pendingCustomTemplateB64,
         customTemplateName: pendingCustomTemplateName
       });
@@ -1587,7 +1655,7 @@ function saveNewCourseFromDrawer() {
     customTemplateName: pendingCustomTemplateName,
     name,
     teacher: CONFIG.docentePrincipal,
-    scheduleSlots: [],
+    scheduleSlots: finalSlots,
     weekPrefix: unitPrefix,
     evalSystem: university === 'UCV' ? 'ucv' : 'standard',
     ucvColumns: university === 'UCV' ? defaultUcvColumns() : undefined,
@@ -1867,7 +1935,17 @@ function renderScheduleTab() {
     });
   }
 
-  const courses = getFilteredCourses();
+  let courses = getFilteredCourses();
+  courses.forEach(c => {
+    if ((!c.scheduleSlots || !c.scheduleSlots.length) && c.horario && c.horario !== 'Por definir') {
+      const parsed = parseHorarioTextToSlots(c.horario, c.aulaModalidad);
+      if (parsed.length) c.scheduleSlots = parsed;
+    }
+  });
+  const modFilter = document.getElementById('schModalityFilter')?.value || 'ALL';
+  if (modFilter !== 'ALL') {
+    courses = courses.filter(c => `${c.aulaModalidad || ''} ${(c.scheduleSlots || []).map(s => s.room).join(' ')}`.toLowerCase().includes(modFilter.toLowerCase()));
+  }
   if (!board) return;
 
   if (uiState.scheduleViewMode === 'calendar' && typeof renderScheduleCalendarGrid === 'function') {
