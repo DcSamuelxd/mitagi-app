@@ -1840,7 +1840,11 @@ function isSlotNow(slot) {
 
 function hasCourseClassToday(course) {
   const today = getTodayDayName();
-  return Boolean(today && (course?.scheduleSlots || []).some(s => s.day === today));
+  if (!today || !course) return false;
+  const slots = (course.scheduleSlots && course.scheduleSlots.length)
+    ? course.scheduleSlots
+    : (course.horario && course.horario !== 'Por definir' ? parseHorarioTextToSlots(course.horario, course.aulaModalidad) : []);
+  return slots.some(s => s.day === today);
 }
 
 function formatCourseScheduleBadge(course) {
