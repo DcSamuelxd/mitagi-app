@@ -399,12 +399,21 @@ function ensureStudentImportModal() {
             </button>
           </div>
         </div>
-        <div id="studentImportPreviewArea" class="text-xs text-slate-600">
+        <div id="studentImportProgressWrap" class="hidden rounded-xl border border-slate-700 bg-slate-900/70 p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span id="studentImportProgressLabel" class="font-bold text-sky-300">Cargando datos...</span>
+            <span id="studentImportProgressPct" class="font-mono-tech font-bold text-slate-300">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="studentImportProgressBar" class="h-full bg-blue-500 transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+        <div id="studentImportPreviewArea" class="text-xs text-slate-300">
           Selecciona un archivo <code>.xlsx</code> generado con la plantilla oficial y haz clic en <strong>Previsualizar y Validar</strong>.
         </div>
       </div>
       <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onclick="closeStudentImportModal()" class="px-4 py-2 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cerrar</button>
+        <button type="button" onclick="closeStudentImportModal()" class="px-4 py-2 rounded-full bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">Cerrar</button>
         <div class="flex items-center gap-2">
           <button type="button" id="btnExportAfterImport" onclick="exportStudentCredentialsExcel(studentImportState.lastBatchId)" class="hidden px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
             <i class="fa-solid fa-key mr-1"></i>Exportar Credenciales (.xlsx)
@@ -499,15 +508,15 @@ async function previewStudentImportExcel() {
 
     const rowsHtml = (data.rows || []).map((r) => {
       const badgeClass = r.errors?.length
-        ? 'bg-rose-100 text-rose-800'
-        : (r.status.includes('Ya existe') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+        : (r.status.includes('Ya existe') ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30');
       const detail = r.errors?.length ? r.errors.join('; ') : (r.warnings?.length ? r.warnings.join('; ') : r.status);
       return `
-        <tr class="border-b border-slate-100 hover:bg-slate-50">
+        <tr class="border-b border-slate-700/60 hover:bg-blue-500/15 transition-colors">
           <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escapeHtml(detail)}</span></td>
-          <td class="px-3 py-2 font-mono-tech font-bold text-slate-900">${escapeHtml(r.student_code)}</td>
-          <td class="px-3 py-2">${escapeHtml(r.full_name)}</td>
-          <td class="px-3 py-2 font-mono-tech text-blue-700">${escapeHtml(r.temp_password)}</td>
+          <td class="px-3 py-2 font-mono-tech font-bold text-slate-100">${escapeHtml(r.student_code)}</td>
+          <td class="px-3 py-2 text-slate-200">${escapeHtml(r.full_name)}</td>
+          <td class="px-3 py-2 font-mono-tech font-bold text-sky-400">${escapeHtml(r.temp_password)}</td>
         </tr>
       `;
     }).join('');
@@ -515,14 +524,14 @@ async function previewStudentImportExcel() {
     const courseBanner = [meta.university, meta.faculty, meta.school, meta.semester, data.course?.name || meta.name].filter(Boolean).join(' · ');
 
     previewArea.innerHTML = `
-      <div class="mb-3 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold">
+      <div class="mb-3 px-3 py-2 rounded-xl bg-blue-500/15 border border-blue-400/30 text-sky-200 text-[11px] font-semibold">
         Aula destino: ${escapeHtml(courseBanner)}
       </div>
       <div class="flex flex-wrap gap-3 mb-3 text-xs">
-        <span class="px-3 py-1 rounded-full bg-slate-100 font-bold">Total: ${s.total || 0}</span>
-        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">Nuevos: ${s.toCreate || 0}</span>
-        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-bold">Existentes: ${s.toUpdate || 0}</span>
-        <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-bold">Errores: ${s.errors || 0}</span>
+        <span class="px-3 py-1 rounded-full bg-slate-700 text-slate-100 font-bold">Total: ${s.total || 0}</span>
+        <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">Nuevos: ${s.toCreate || 0}</span>
+        <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">Existentes: ${s.toUpdate || 0}</span>
+        <span class="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">Errores: ${s.errors || 0}</span>
       </div>
       <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-72">
         <table class="w-full text-left text-[11px]">
@@ -565,6 +574,17 @@ async function confirmStudentImportExcel() {
   const btn = document.getElementById('btnConfirmStudentImport');
   btn.disabled = true;
 
+  const pWrap = document.getElementById('studentImportProgressWrap');
+  const pLabel = document.getElementById('studentImportProgressLabel');
+  const pPct = document.getElementById('studentImportProgressPct');
+  const pBar = document.getElementById('studentImportProgressBar');
+  if (pWrap) {
+    pWrap.classList.remove('hidden');
+    if (pLabel) { pLabel.textContent = 'Importando alumnos y generando credenciales...'; pLabel.className = 'font-bold text-sky-300'; }
+    if (pPct) pPct.textContent = '60%';
+    if (pBar) { pBar.style.width = '60%'; pBar.className = 'h-full bg-blue-500 transition-all duration-300'; }
+  }
+
   try {
     const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}/students/import-excel`, {
       method: 'POST',
@@ -583,6 +603,14 @@ async function confirmStudentImportExcel() {
 
     studentImportState.lastBatchId = data.batchId || '';
     document.getElementById('btnExportAfterImport').classList.remove('hidden');
+    if (pWrap) {
+      if (pLabel) {
+        pLabel.textContent = `OK — Importación completada (${data.summary?.toCreate || 0} nuevos, ${data.summary?.toUpdate || 0} actualizados)`;
+        pLabel.className = 'font-bold text-emerald-400';
+      }
+      if (pPct) pPct.textContent = '100%';
+      if (pBar) { pBar.style.width = '100%'; pBar.className = 'h-full bg-emerald-500 transition-all duration-300'; }
+    }
 
     if (typeof db !== 'undefined' && Array.isArray(db.students) && Array.isArray(data.credentials)) {
       const cid = getActiveCourseIdForImport();

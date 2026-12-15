@@ -494,15 +494,7 @@ router.post('/:id/students/import-excel', (req, res, next) => {
 
 router.get('/:id/students/credentials-export', async (req, res) => {
   try {
-    const course = resolveOrEnsureCourse(req.params.id, {
-      university: req.body?.courseUniversity,
-      name: req.body?.courseName,
-      code: req.body?.courseCode,
-      faculty: req.body?.courseFaculty,
-      school: req.body?.courseSchool,
-      semester: req.body?.courseSemester,
-      section: req.body?.courseSection
-    });
+    const course = resolveOrEnsureCourse(req.params.id, req.query || {});
     if (!course) {
       return res.status(404).json({ error: 'Aula/curso no encontrado' });
     }
