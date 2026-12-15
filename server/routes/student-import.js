@@ -91,9 +91,52 @@ function cellToString(cellValue) {
   return String(cellValue).trim();
 }
 
+function resolveOrEnsureCourse(rawId, meta = {}) {
+  const idStr = String(rawId || '').trim();
+  if (/^\d+$/.test(idStr)) {
+    const byId = db.prepare('SELECT * FROM courses WHERE id = ?').get(Number(idStr));
+    if (byId) return byId;
+  }
+
+  const codeCandidate = String(meta.code || idStr).trim();
+  if (codeCandidate) {
+    const byCode = db.prepare('SELECT * FROM courses WHERE code = ?').get(codeCandidate);
+    if (byCode) return byCode;
+  }
+
+  let stateCourse = null;
+  try {
+    const st = db.prepare('SELECT state_json FROM app_state WHERE id = 1').get();
+    if (st && st.state_json) {
+      const parsed = JSON.parse(st.state_json);
+      if (Array.isArray(parsed.courses)) {
+        stateCourse = parsed.courses.find((c) => String(c.id) === idStr || (c.code && String(c.code) === codeCandidate)) || null;
+      }
+    }
+  } catch {}
+
+  const uniRaw = String(meta.university || stateCourse?.university || stateCourse?.uni || 'UNMSM').toUpperCase();
+  const university = ['UNMSM', 'UNFV', 'UCV'].includes(uniRaw) ? uniRaw : 'UNMSM';
+  const name = String(meta.name || stateCourse?.name || `Curso ${idStr || 'MITAGI'}`).trim();
+  const code = String(meta.code || stateCourse?.code || idStr || `CRS-${Date.now()}`).trim();
+  const faculty = String(meta.faculty || stateCourse?.faculty || '').trim();
+  const school = String(meta.school || stateCourse?.school || '').trim();
+  const semester = String(meta.semester || stateCourse?.semester || '2026-II').trim();
+  const section = String(meta.section || stateCourse?.section || 'A').trim();
+
+  if (!name && !stateCourse && !meta.name) return null;
+
+  const info = db.prepare(`
+    INSERT INTO courses (university, name, code, faculty, school, semester, section)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(university, name, code, faculty, school, semester, section);
+
+  return db.prepare('SELECT * FROM courses WHERE id = ?').get(info.lastInsertRowid);
+}
+
 router.get('/:id/students/template', async (req, res) => {
   try {
-    const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(req.params.id);
+    const course = resolveOrEnsureCourse(req.params.id, req.query || {});
     if (!course) {
       return res.status(404).json({ error: 'Aula/curso no encontrado' });
     }
@@ -179,7 +222,15 @@ router.post('/:id/students/import-excel', (req, res, next) => {
   });
 }, async (req, res) => {
   try {
-    const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(req.params.id);
+    const course = resolveOrEnsureCourse(req.params.id, {
+      university: req.body?.courseUniversity,
+      name: req.body?.courseName,
+      code: req.body?.courseCode,
+      faculty: req.body?.courseFaculty,
+      school: req.body?.courseSchool,
+      semester: req.body?.courseSemester,
+      section: req.body?.courseSection
+    });
     if (!course) {
       return res.status(404).json({ error: 'Aula/curso no encontrado' });
     }
@@ -401,7 +452,15 @@ router.post('/:id/students/import-excel', (req, res, next) => {
 
 router.get('/:id/students/credentials-export', async (req, res) => {
   try {
-    const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(req.params.id);
+    const course = resolveOrEnsureCourse(req.params.id, {
+      university: req.body?.courseUniversity,
+      name: req.body?.courseName,
+      code: req.body?.courseCode,
+      faculty: req.body?.courseFaculty,
+      school: req.body?.courseSchool,
+      semester: req.body?.courseSemester,
+      section: req.body?.courseSection
+    });
     if (!course) {
       return res.status(404).json({ error: 'Aula/curso no encontrado' });
     }

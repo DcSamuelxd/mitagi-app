@@ -254,27 +254,99 @@ let studentImportState = {
 };
 
 function getActiveCourseIdForImport() {
-  const cid = (typeof uiState !== 'undefined' && uiState.attCourseId) ? uiState.attCourseId : '';
+  const cid = (typeof uiState !== 'undefined' && (uiState.attCourseId || uiState.classroomCourseId))
+    ? (uiState.attCourseId || uiState.classroomCourseId)
+    : (typeof db !== 'undefined' && Array.isArray(db.courses) && db.courses[0]?.id ? db.courses[0].id : '');
   return cid;
 }
 
+function getActiveCourseMeta() {
+  const cid = getActiveCourseIdForImport();
+  const c = (typeof db !== 'undefined' && Array.isArray(db.courses))
+    ? (db.courses.find((x) => String(x.id) === String(cid)) || db.courses[0])
+    : null;
+  return {
+    id: cid,
+    university: c?.university || c?.uni || 'UNMSM',
+    name: c?.name || '',
+    code: c?.code || '',
+    faculty: c?.faculty || '',
+    school: c?.school || '',
+    semester: c?.semester || c?.cycle || '2026-II',
+    section: c?.section || 'A'
+  };
+}
+
+async function downloadExcelViaFetch(url, fallbackFilename) {
+  try {
+    const res = await fetch(url, { method: 'GET', credentials: 'same-origin' });
+    if (!res.ok) {
+      let msg = `Error HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        if (errJson?.error) msg = errJson.error;
+      } catch {}
+      if (typeof showMitagiToast === 'function') showMitagiToast(msg);
+      return;
+    }
+    const blob = await res.blob();
+    const disp = res.headers.get('Content-Disposition') || '';
+    const m = disp.match(/filename="?([^"]+)"?/i);
+    const filename = m ? m[1] : fallbackFilename;
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+  } catch {
+    if (typeof showMitagiToast === 'function') showMitagiToast('No se pudo descargar el archivo Excel.');
+  }
+}
+
 function downloadStudentTemplateExcel() {
-  const courseId = getActiveCourseIdForImport();
-  if (!courseId) {
+  const meta = getActiveCourseMeta();
+  if (!meta.id) {
     if (typeof showMitagiToast === 'function') showMitagiToast('Selecciona un aula/curso primero.');
     return;
   }
-  window.location.href = `/api/courses/${encodeURIComponent(courseId)}/students/template`;
+  const params = new URLSearchParams({
+    university: meta.university,
+    name: meta.name,
+    code: meta.code,
+    faculty: meta.faculty,
+    school: meta.school,
+    semester: meta.semester,
+    section: meta.section
+  });
+  downloadExcelViaFetch(
+    `/api/courses/${encodeURIComponent(meta.id)}/students/template?${params.toString()}`,
+    'Plantilla_Carga_Alumnos_MITAGI.xlsx'
+  );
 }
 
 function exportStudentCredentialsExcel(batchId) {
-  const courseId = getActiveCourseIdForImport();
-  if (!courseId) {
+  const meta = getActiveCourseMeta();
+  if (!meta.id) {
     if (typeof showMitagiToast === 'function') showMitagiToast('Selecciona un aula/curso primero.');
     return;
   }
-  const q = batchId ? `?batchId=${encodeURIComponent(batchId)}` : '';
-  window.location.href = `/api/courses/${encodeURIComponent(courseId)}/students/credentials-export${q}`;
+  const params = new URLSearchParams({
+    university: meta.university,
+    name: meta.name,
+    code: meta.code,
+    faculty: meta.faculty,
+    school: meta.school,
+    semester: meta.semester,
+    section: meta.section
+  });
+  if (batchId) params.set('batchId', batchId);
+  downloadExcelViaFetch(
+    `/api/courses/${encodeURIComponent(meta.id)}/students/credentials-export?${params.toString()}`,
+    `Credenciales_${meta.code || 'MITAGI'}.xlsx`
+  );
 }
 
 function ensureStudentImportModal() {
@@ -377,12 +449,20 @@ async function previewStudentImportExcel() {
   }
   studentImportState.file = file;
 
+  const meta = getActiveCourseMeta();
   const formData = new FormData();
   formData.append('file', file);
   formData.append('dryRun', 'true');
   formData.append('passwordMode', document.getElementById('studentImportPassMode')?.value || 'auto');
   formData.append('commonPassword', document.getElementById('studentImportCommonPass')?.value || '');
   formData.append('resetExisting', document.getElementById('studentImportResetExisting')?.checked ? 'true' : 'false');
+  formData.append('courseUniversity', meta.university);
+  formData.append('courseName', meta.name);
+  formData.append('courseCode', meta.code);
+  formData.append('courseFaculty', meta.faculty);
+  formData.append('courseSchool', meta.school);
+  formData.append('courseSemester', meta.semester);
+  formData.append('courseSection', meta.section);
 
   const previewArea = document.getElementById('studentImportPreviewArea');
   previewArea.innerHTML = '<div class="p-4 text-center text-slate-500 font-semibold">Validando archivo Excel contra SQLite...</div>';
@@ -458,12 +538,20 @@ async function confirmStudentImportExcel() {
   const courseId = getActiveCourseIdForImport();
   if (!studentImportState.file) return;
 
+  const meta = getActiveCourseMeta();
   const formData = new FormData();
   formData.append('file', studentImportState.file);
   formData.append('dryRun', 'false');
   formData.append('passwordMode', document.getElementById('studentImportPassMode')?.value || 'auto');
   formData.append('commonPassword', document.getElementById('studentImportCommonPass')?.value || '');
   formData.append('resetExisting', document.getElementById('studentImportResetExisting')?.checked ? 'true' : 'false');
+  formData.append('courseUniversity', meta.university);
+  formData.append('courseName', meta.name);
+  formData.append('courseCode', meta.code);
+  formData.append('courseFaculty', meta.faculty);
+  formData.append('courseSchool', meta.school);
+  formData.append('courseSemester', meta.semester);
+  formData.append('courseSection', meta.section);
 
   const btn = document.getElementById('btnConfirmStudentImport');
   btn.disabled = true;
@@ -483,6 +571,32 @@ async function confirmStudentImportExcel() {
 
     studentImportState.lastBatchId = data.batchId || '';
     document.getElementById('btnExportAfterImport').classList.remove('hidden');
+
+    if (typeof db !== 'undefined' && Array.isArray(db.students) && Array.isArray(data.credentials)) {
+      const cid = getActiveCourseIdForImport();
+      data.credentials.forEach((cred) => {
+        const existing = db.students.find((s) => String(s.code) === String(cred.username));
+        if (existing) {
+          existing.name = cred.full_name || existing.name;
+          existing.uni = cred.university || existing.uni;
+          if (!Array.isArray(existing.courses)) existing.courses = [];
+          if (cid && !existing.courses.includes(cid)) existing.courses.push(cid);
+        } else {
+          db.students.unshift({
+            id: typeof makeId === 'function' ? makeId('st') : `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: cred.full_name,
+            code: cred.username,
+            uni: cred.university,
+            email: `${cred.username}@mitagi.edu.pe`,
+            provider: 'local',
+            courses: cid ? [cid] : []
+          });
+        }
+      });
+      if (typeof saveDb === 'function') saveDb();
+      if (typeof renderAttendance === 'function') renderAttendance();
+    }
+
     if (typeof showMitagiToast === 'function') {
       showMitagiToast(`Importación completada: ${data.summary?.toCreate || 0} nuevos, ${data.summary?.toUpdate || 0} actualizados.`);
     }
