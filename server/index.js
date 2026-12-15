@@ -22,7 +22,7 @@ app.use(helmet({
       'img-src': ["'self'", 'data:', 'blob:', 'https:'],
       'font-src': ["'self'", 'data:', 'https:'],
       'connect-src': ["'self'", 'https://accounts.google.com'],
-      'frame-src': ["'self'", 'https://accounts.google.com'],
+      'frame-src': ["'self'", 'https://accounts.google.com', 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://drive.google.com'],
       'object-src': ["'none'"],
       'frame-ancestors': ["'self'"],
       'upgrade-insecure-requests': null

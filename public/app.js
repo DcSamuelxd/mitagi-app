@@ -1346,7 +1346,7 @@ function renderClassroomTab() {
 
   const ytId = extractYoutubeEmbedId(wk.youtubeUrl);
   document.getElementById('activeVideoContainer').innerHTML = ytId
-    ? `<iframe src="https://www.youtube.com/embed/${esc(ytId)}?rel=0" title="${esc(wk.title)}" allowfullscreen loading="lazy"></iframe>`
+    ? `<iframe src="https://www.youtube.com/embed/${esc(ytId)}?rel=0" title="${esc(wk.title)}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe><a href="https://www.youtube.com/watch?v=${esc(ytId)}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#1d4ed8] hover:underline">Abrir en YouTube ↗</a>`
     : `<div class="yt-placeholder flex flex-col items-center justify-center text-slate-300 p-6 text-center space-y-2">
          <i class="fa-brands fa-youtube text-4xl text-red-500/80"></i>
          <p class="text-xs font-semibold">Clase sin enlace YouTube todavía.</p>
