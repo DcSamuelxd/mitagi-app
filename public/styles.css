@@ -1515,3 +1515,37 @@ body:not(.theme-dark) .mitagi-sidebar {
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
 }
+
+
+/* Fix barra de sub-pestañas dentro del Aula y columna HOY en modo oscuro (todos los usuarios) */
+body.theme-dark #aulaInnerTabsBar,
+body.theme-dark .aula-subtab-bar {
+  background: rgba(15, 23, 42, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+body.theme-dark .aula-subtab-btn:not(.is-active) {
+  color: #cbd5e1 !important;
+}
+body.theme-dark .aula-subtab-btn.is-active,
+.aula-subtab-indicator {
+  background: var(--uni-primary, #ea580c) !important;
+  color: #ffffff !important;
+}
+body.theme-dark .bg-emerald-50\/45 {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+
+/* Fix contraste modo oscuro en Calendario y Tarjetas de Horarios */
+body.theme-dark .sch-today-col {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+body.theme-dark .sch-cal-block {
+  color: #f8fafc !important;
+  background-color: rgba(234, 88, 12, 0.28) !important;
+  border-color: rgba(251, 146, 60, 0.55) !important;
+}
+body.theme-dark #scheduleGridBoard .bg-slate-200\/80 {
+  background-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f1f5f9 !important;
+}

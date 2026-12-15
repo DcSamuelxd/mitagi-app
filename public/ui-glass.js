@@ -145,7 +145,7 @@ function renderScheduleCalendarGrid(courses, dayFilter = 'ALL') {
             });
             const isToday = day === todayName;
             return `
-              <div class="relative border-r border-slate-200/70 ${isToday ? 'bg-emerald-50/45' : ''}">
+              <div class="relative border-r border-slate-200/70 ${isToday ? 'sch-today-col bg-emerald-50/45' : ''}">
                 ${Array.from({ length: endHour - startHour }, (_, i) => `<div class="absolute left-0 right-0 border-t border-slate-200/50" style="top:${i * pxPerHour}px"></div>`).join('')}
                 ${isToday && showNowLine ? `<div class="absolute left-0 right-0 border-t-2 border-emerald-500 z-20 pointer-events-none" style="top:${nowTop}px"></div>` : ''}
                 ${blocks.map(({ course, slot }, bIdx) => {
@@ -155,7 +155,7 @@ function renderScheduleCalendarGrid(courses, dayFilter = 'ALL') {
                   const height = ((eMin - sMin) / 60) * pxPerHour;
                   const cls = uniColors[course.university] || uniColors.UNFV;
                   return `
-                    <div onclick="openCourseFromSchedule('${esc(course.id)}')" class="absolute left-1 right-1 rounded-xl border p-1.5 text-[11px] overflow-hidden backdrop-blur-sm vignette-stagger cursor-pointer hover:ring-2 hover:ring-[#1d4ed8]/40 ${cls}"
+                    <div onclick="openCourseFromSchedule('${esc(course.id)}')" class="sch-cal-block absolute left-1 right-1 rounded-xl border p-1.5 text-[11px] overflow-hidden backdrop-blur-sm vignette-stagger cursor-pointer hover:ring-2 hover:ring-[#1d4ed8]/40 ${cls}"
                       style="top:${top}px;height:${height}px;--stagger-i:${bIdx};">
                       <div class="flex items-center justify-between gap-1">
                         <span class="font-bold truncate">${esc(course.code)} · ${esc(slot.kind || 'Teoría')}</span>
