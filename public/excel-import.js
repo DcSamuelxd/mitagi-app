@@ -490,20 +490,20 @@ async function previewStudentImportExcel() {
       const detail = r.errors?.length ? r.errors.join('; ') : (r.warnings?.length ? r.warnings.join('; ') : r.status);
       return `
         <tr class="border-b border-slate-100 hover:bg-slate-50">
-          <td class="px-2 py-1.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escapeHtml(detail)}</span></td>
-          <td class="px-2 py-1.5 font-semibold">${escapeHtml(r.university)}</td>
-          <td class="px-2 py-1.5">${escapeHtml(r.faculty)}</td>
-          <td class="px-2 py-1.5">${escapeHtml(r.school)}</td>
-          <td class="px-2 py-1.5">${escapeHtml(r.cycle)}</td>
-          <td class="px-2 py-1.5">${escapeHtml(r.course)}</td>
-          <td class="px-2 py-1.5 font-mono-tech font-bold text-slate-900">${escapeHtml(r.student_code)}</td>
-          <td class="px-2 py-1.5">${escapeHtml(r.full_name)}</td>
-          <td class="px-2 py-1.5 font-mono-tech text-blue-700">${escapeHtml(r.temp_password)}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escapeHtml(detail)}</span></td>
+          <td class="px-3 py-2 font-mono-tech font-bold text-slate-900">${escapeHtml(r.student_code)}</td>
+          <td class="px-3 py-2">${escapeHtml(r.full_name)}</td>
+          <td class="px-3 py-2 font-mono-tech text-blue-700">${escapeHtml(r.temp_password)}</td>
         </tr>
       `;
     }).join('');
 
+    const courseBanner = [meta.university, meta.faculty, meta.school, meta.semester, data.course?.name || meta.name].filter(Boolean).join(' · ');
+
     previewArea.innerHTML = `
+      <div class="mb-3 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold">
+        Aula destino: ${escapeHtml(courseBanner)}
+      </div>
       <div class="flex flex-wrap gap-3 mb-3 text-xs">
         <span class="px-3 py-1 rounded-full bg-slate-100 font-bold">Total: ${s.total || 0}</span>
         <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">Nuevos: ${s.toCreate || 0}</span>
@@ -514,15 +514,10 @@ async function previewStudentImportExcel() {
         <table class="w-full text-left text-[11px]">
           <thead class="bg-slate-100 text-slate-700 uppercase sticky top-0">
             <tr>
-              <th class="px-2 py-2">Estado</th>
-              <th class="px-2 py-2">Univ.</th>
-              <th class="px-2 py-2">Facultad</th>
-              <th class="px-2 py-2">Escuela</th>
-              <th class="px-2 py-2">Ciclo</th>
-              <th class="px-2 py-2">Curso</th>
-              <th class="px-2 py-2">Código (Usuario)</th>
-              <th class="px-2 py-2">Nombre Completo</th>
-              <th class="px-2 py-2">Clave Temporal</th>
+              <th class="px-3 py-2">Estado</th>
+              <th class="px-3 py-2">Código (Usuario)</th>
+              <th class="px-3 py-2">Nombre Completo</th>
+              <th class="px-3 py-2">Clave Temporal</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
