@@ -1549,3 +1549,14 @@ body.theme-dark #scheduleGridBoard .bg-slate-200\/80 {
   background-color: rgba(148, 163, 184, 0.22) !important;
   color: #f1f5f9 !important;
 }
+
+
+/* Fix badge HOY y barras de progreso en modo oscuro */
+body.theme-dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.22) !important;
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+body.theme-dark #proDashboardInsights .bg-slate-200 {
+  background-color: rgba(148, 163, 184, 0.18) !important;
+}
