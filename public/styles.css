@@ -1592,3 +1592,78 @@ body.theme-dark .bg-emerald-100 {
 body.theme-dark #proDashboardInsights .bg-slate-200 {
   background-color: rgba(148, 163, 184, 0.18) !important;
 }
+
+
+/* ============================================================================
+   MITAGI — Contraste Global Consolidado (Modo Claro y Modo Oscuro)
+   ============================================================================ */
+body:not(.theme-dark) {
+  color: #0f172a;
+}
+
+body:not(.theme-dark) .mitagi-card {
+  color: #0f172a;
+}
+
+body:not(.theme-dark) .mitagi-card tbody td {
+  color: #0f172a;
+}
+
+body:not(.theme-dark) .mitagi-card select,
+body:not(.theme-dark) .mitagi-card input:not([type="checkbox"]):not([type="radio"]),
+body:not(.theme-dark) .mitagi-card textarea {
+  color: #0f172a;
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+}
+
+body:not(.theme-dark) #studentImportModal > div {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+body:not(.theme-dark) #studentImportModal thead th {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+}
+
+body:not(.theme-dark) #studentImportModal tbody td {
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+body:not(.theme-dark) #studentImportModal tbody tr:hover {
+  background-color: rgba(29, 78, 216, 0.08) !important;
+}
+
+body.theme-dark .mitagi-card tbody td {
+  color: #e2e8f0;
+}
+
+body.theme-dark .mitagi-card select,
+body.theme-dark .mitagi-card input:not([type="checkbox"]):not([type="radio"]),
+body.theme-dark .mitagi-card textarea {
+  color: #f1f5f9;
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+body.theme-dark #studentImportModal > div {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+body.theme-dark #studentImportModal thead th {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+
+body.theme-dark #studentImportModal tbody td {
+  color: #e2e8f0 !important;
+  border-color: rgba(51, 65, 85, 0.6) !important;
+}
+
+body.theme-dark #studentImportModal tbody tr:hover {
+  background-color: rgba(59, 130, 246, 0.16) !important;
+}
