@@ -242,3 +242,252 @@ function downloadExcelRosterTemplate() {
   window.XLSX.writeFile(wb, `Plantilla_Lista_${uni}.xlsx`);
   showMitagiToast('Plantilla Excel descargada.');
 }
+
+
+// ============================================================================
+// MITAGI — Carga Masiva de Alumnos por Excel + Credenciales Temporales
+// ============================================================================
+let studentImportState = {
+  file: null,
+  previewData: null,
+  lastBatchId: ''
+};
+
+function getActiveCourseIdForImport() {
+  const cid = (typeof uiState !== 'undefined' && uiState.attCourseId) ? uiState.attCourseId : '';
+  return cid;
+}
+
+function downloadStudentTemplateExcel() {
+  const courseId = getActiveCourseIdForImport();
+  if (!courseId) {
+    if (typeof showMitagiToast === 'function') showMitagiToast('Selecciona un aula/curso primero.');
+    return;
+  }
+  window.location.href = `/api/courses/${encodeURIComponent(courseId)}/students/template`;
+}
+
+function exportStudentCredentialsExcel(batchId) {
+  const courseId = getActiveCourseIdForImport();
+  if (!courseId) {
+    if (typeof showMitagiToast === 'function') showMitagiToast('Selecciona un aula/curso primero.');
+    return;
+  }
+  const q = batchId ? `?batchId=${encodeURIComponent(batchId)}` : '';
+  window.location.href = `/api/courses/${encodeURIComponent(courseId)}/students/credentials-export${q}`;
+}
+
+function ensureStudentImportModal() {
+  let modal = document.getElementById('studentImportModal');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'studentImportModal';
+  modal.className = 'fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <span class="font-mono-tech text-[11px] font-bold text-blue-700 uppercase tracking-wider">Carga Masiva + Credenciales</span>
+          <h3 class="font-display text-lg font-bold text-slate-900">Importar Alumnos desde Excel (.xlsx)</h3>
+        </div>
+        <button type="button" onclick="closeStudentImportModal()" class="text-slate-500 hover:text-slate-800 text-xl font-bold px-2">&times;</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4 flex-1">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">1. Archivo Excel (.xlsx)</label>
+            <input type="file" id="studentImportFileInput" accept=".xlsx" class="block w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">2. Modo de Contraseña Temporal</label>
+            <select id="studentImportPassMode" onchange="toggleCommonPassInput()" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+              <option value="auto">Automática por alumno (MTG-&lt;código&gt;)</option>
+              <option value="common">Contraseña común del lote</option>
+            </select>
+            <input type="text" id="studentImportCommonPass" placeholder="Ej: Mitagi2026*" class="hidden mt-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-800">
+          </div>
+          <div class="flex flex-col justify-between">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer mt-1">
+              <input type="checkbox" id="studentImportResetExisting" class="rounded border-slate-300 text-blue-600">
+              <span>Restablecer clave temporal de alumnos existentes</span>
+            </label>
+            <button type="button" onclick="previewStudentImportExcel()" class="mt-2 px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+              <i class="fa-solid fa-magnifying-glass mr-1"></i>Previsualizar y Validar
+            </button>
+          </div>
+        </div>
+        <div id="studentImportPreviewArea" class="text-xs text-slate-600">
+          Selecciona un archivo <code>.xlsx</code> generado con la plantilla oficial y haz clic en <strong>Previsualizar y Validar</strong>.
+        </div>
+      </div>
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="closeStudentImportModal()" class="px-4 py-2 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Cerrar</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnExportAfterImport" onclick="exportStudentCredentialsExcel(studentImportState.lastBatchId)" class="hidden px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+            <i class="fa-solid fa-key mr-1"></i>Exportar Credenciales (.xlsx)
+          </button>
+          <button type="button" id="btnConfirmStudentImport" onclick="confirmStudentImportExcel()" disabled class="px-5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-bold">
+            <i class="fa-solid fa-check mr-1"></i>Confirmar e Importar
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  return modal;
+}
+
+function toggleCommonPassInput() {
+  const mode = document.getElementById('studentImportPassMode')?.value;
+  const input = document.getElementById('studentImportCommonPass');
+  if (input) input.classList.toggle('hidden', mode !== 'common');
+}
+
+function openStudentImportModal() {
+  const courseId = getActiveCourseIdForImport();
+  if (!courseId) {
+    if (typeof showMitagiToast === 'function') showMitagiToast('Selecciona un aula/curso primero.');
+    return;
+  }
+  const modal = ensureStudentImportModal();
+  studentImportState = { file: null, previewData: null, lastBatchId: '' };
+  document.getElementById('btnConfirmStudentImport').disabled = true;
+  document.getElementById('btnExportAfterImport').classList.add('hidden');
+  document.getElementById('studentImportPreviewArea').innerHTML = 'Selecciona un archivo <code>.xlsx</code> generado con la plantilla oficial y haz clic en <strong>Previsualizar y Validar</strong>.';
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeStudentImportModal() {
+  const modal = document.getElementById('studentImportModal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+async function previewStudentImportExcel() {
+  const courseId = getActiveCourseIdForImport();
+  const fileInput = document.getElementById('studentImportFileInput');
+  const file = fileInput?.files?.[0];
+  if (!file) {
+    if (typeof showMitagiToast === 'function') showMitagiToast('Adjunta un archivo .xlsx primero.');
+    return;
+  }
+  studentImportState.file = file;
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('dryRun', 'true');
+  formData.append('passwordMode', document.getElementById('studentImportPassMode')?.value || 'auto');
+  formData.append('commonPassword', document.getElementById('studentImportCommonPass')?.value || '');
+  formData.append('resetExisting', document.getElementById('studentImportResetExisting')?.checked ? 'true' : 'false');
+
+  const previewArea = document.getElementById('studentImportPreviewArea');
+  previewArea.innerHTML = '<div class="p-4 text-center text-slate-500 font-semibold">Validando archivo Excel contra SQLite...</div>';
+
+  try {
+    const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}/students/import-excel`, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'mitagi' },
+      body: formData
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      previewArea.innerHTML = `<div class="p-3 rounded-lg bg-rose-50 text-rose-700 font-semibold">${escapeHtml(data.error || 'Error validando archivo')}</div>`;
+      return;
+    }
+
+    studentImportState.previewData = data;
+    const s = data.summary || {};
+    document.getElementById('btnConfirmStudentImport').disabled = !(s.valid > 0);
+
+    const rowsHtml = (data.rows || []).map((r) => {
+      const badgeClass = r.errors?.length
+        ? 'bg-rose-100 text-rose-800'
+        : (r.status.includes('Ya existe') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+      const detail = r.errors?.length ? r.errors.join('; ') : (r.warnings?.length ? r.warnings.join('; ') : r.status);
+      return `
+        <tr class="border-b border-slate-100 hover:bg-slate-50">
+          <td class="px-2 py-1.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escapeHtml(detail)}</span></td>
+          <td class="px-2 py-1.5 font-semibold">${escapeHtml(r.university)}</td>
+          <td class="px-2 py-1.5">${escapeHtml(r.faculty)}</td>
+          <td class="px-2 py-1.5">${escapeHtml(r.school)}</td>
+          <td class="px-2 py-1.5">${escapeHtml(r.cycle)}</td>
+          <td class="px-2 py-1.5">${escapeHtml(r.course)}</td>
+          <td class="px-2 py-1.5 font-mono-tech font-bold text-slate-900">${escapeHtml(r.student_code)}</td>
+          <td class="px-2 py-1.5">${escapeHtml(r.full_name)}</td>
+          <td class="px-2 py-1.5 font-mono-tech text-blue-700">${escapeHtml(r.temp_password)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    previewArea.innerHTML = `
+      <div class="flex flex-wrap gap-3 mb-3 text-xs">
+        <span class="px-3 py-1 rounded-full bg-slate-100 font-bold">Total: ${s.total || 0}</span>
+        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">Nuevos: ${s.toCreate || 0}</span>
+        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-bold">Existentes: ${s.toUpdate || 0}</span>
+        <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-bold">Errores: ${s.errors || 0}</span>
+      </div>
+      <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-72">
+        <table class="w-full text-left text-[11px]">
+          <thead class="bg-slate-100 text-slate-700 uppercase sticky top-0">
+            <tr>
+              <th class="px-2 py-2">Estado</th>
+              <th class="px-2 py-2">Univ.</th>
+              <th class="px-2 py-2">Facultad</th>
+              <th class="px-2 py-2">Escuela</th>
+              <th class="px-2 py-2">Ciclo</th>
+              <th class="px-2 py-2">Curso</th>
+              <th class="px-2 py-2">Código (Usuario)</th>
+              <th class="px-2 py-2">Nombre Completo</th>
+              <th class="px-2 py-2">Clave Temporal</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  } catch {
+    previewArea.innerHTML = '<div class="p-3 rounded-lg bg-rose-50 text-rose-700 font-semibold">Error de red al validar el archivo.</div>';
+  }
+}
+
+async function confirmStudentImportExcel() {
+  const courseId = getActiveCourseIdForImport();
+  if (!studentImportState.file) return;
+
+  const formData = new FormData();
+  formData.append('file', studentImportState.file);
+  formData.append('dryRun', 'false');
+  formData.append('passwordMode', document.getElementById('studentImportPassMode')?.value || 'auto');
+  formData.append('commonPassword', document.getElementById('studentImportCommonPass')?.value || '');
+  formData.append('resetExisting', document.getElementById('studentImportResetExisting')?.checked ? 'true' : 'false');
+
+  const btn = document.getElementById('btnConfirmStudentImport');
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}/students/import-excel`, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'mitagi' },
+      body: formData
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (typeof showMitagiToast === 'function') showMitagiToast(data.error || 'Error al importar alumnos.');
+      btn.disabled = false;
+      return;
+    }
+
+    studentImportState.lastBatchId = data.batchId || '';
+    document.getElementById('btnExportAfterImport').classList.remove('hidden');
+    if (typeof showMitagiToast === 'function') {
+      showMitagiToast(`Importación completada: ${data.summary?.toCreate || 0} nuevos, ${data.summary?.toUpdate || 0} actualizados.`);
+    }
+  } catch {
+    if (typeof showMitagiToast === 'function') showMitagiToast('Error de red al confirmar la importación.');
+    btn.disabled = false;
+  }
+}

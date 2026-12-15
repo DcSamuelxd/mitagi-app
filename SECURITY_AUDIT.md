@@ -158,3 +158,13 @@ Los principales riesgos de suplantación, inyección, XSS, carga maliciosa y acc
 **Pendiente (requiere dominio):** HTTPS (certbot) y poner `COOKIE_INSECURE` fuera del `.env`; configurar `GOOGLE_CLIENT_ID`.
 **Nginx:** debe enviar `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` para que la detección de Lima use la IP real.
 **Riesgo residual:** GeoIP es aproximado (VPN/CGNAT pueden ubicar mal); `npm audit` aún reporta dependencias transitivas (multer 1.x, exceljs).
+
+
+---
+
+## Carga Masiva de Alumnos por Excel y Credenciales Temporales (`server/routes/student-import.js`)
+- **Cifrado en reposo (AES-256-GCM):** Las contraseñas temporales emitidas se almacenan cifradas en `student_credentials.temp_password_enc` usando `aes-256-gcm` con clave derivada por `crypto.scryptSync`. Nunca se guardan contraseñas en texto plano en `audit_logs`.
+- **Auto-limpieza al primer cambio:** Al ejecutar `POST /api/auth/change-password`, `must_change_password` pasa a `0` en `users` y `student_credentials.temp_password_enc` se limpia (`''`, `status = 'activa'`). En exportaciones posteriores se muestra `Ya configurada por el alumno`.
+- **Aislamiento por universidad:** La importación valida que la columna `universidad` coincida con la universidad del aula destino (`UNMSM`, `UNFV`, `UCV`), rechazando filas de otra universidad.
+- **Protección contra Formula Injection:** Al exportar `Credenciales_*.xlsx`, toda celda de texto que inicie con `=`, `+`, `-`, `@`, `\t` o `\r` se escapa con apóstrofe (`'`).
+- **Validación de archivos y CSRF:** `multer` en memoria (máximo 5 MB, extensión `.xlsx` y MIME OOXML) + cabecera obligatoria `X-Requested-With: mitagi` en mutaciones `POST`.
