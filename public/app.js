@@ -1404,7 +1404,13 @@ let pendingCustomTemplateB64 = null;
 let pendingCustomTemplateName = '';
 
 function toggleCourseCreatorDrawer() {
-  document.getElementById('courseCreatorDrawer')?.classList.toggle('hidden');
+  const drawer = document.getElementById('courseCreatorDrawer');
+  drawer?.classList.toggle('hidden');
+  const overlay = document.getElementById('courseCreatorOverlay');
+  if (overlay && drawer?.classList.contains('hidden')) {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+  }
 }
 
 function updateUnfvHeaderPreview() {
@@ -1504,6 +1510,22 @@ function openCourseCreatorDrawer(editCourseId = '', defaultUni = '') {
   const drawer = document.getElementById('courseCreatorDrawer');
   if (!drawer) return;
   drawer.classList.remove('hidden');
+  if (drawer.offsetParent === null) {
+    let overlay = document.getElementById('courseCreatorOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'courseCreatorOverlay';
+      overlay.className = 'fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm overflow-y-auto p-4 sm:p-8 flex items-start justify-center';
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) toggleCourseCreatorDrawer();
+      });
+      document.body.appendChild(overlay);
+    }
+    drawer.classList.add('max-w-4xl', 'w-full', 'my-auto');
+    overlay.appendChild(drawer);
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+  }
   const titleEl = document.getElementById('ncFormTitle');
   const editInp = document.getElementById('ncEditId');
   const existing = editCourseId ? normalizeCourseMetadata(db.courses.find(c => c.id === editCourseId)) : null;
