@@ -500,22 +500,29 @@ router.get('/:id/students/credentials-export', async (req, res) => {
     }
 
     const batchId = req.query.batchId ? String(req.query.batchId) : '';
-    let sql = `
+    const baseSelect = `
       SELECT e.student_code, e.full_name, e.university, e.faculty, e.school, e.cycle,
              sc.temp_password_enc, sc.status AS cred_status
       FROM enrollments e
-      LEFT JOIN users u ON e.user_id = u.id
+      LEFT JOIN users u ON (e.user_id = u.id OR u.username = e.student_code)
       LEFT JOIN student_credentials sc ON sc.user_id = u.id AND sc.course_id = e.course_id
-      WHERE e.course_id = ?
     `;
-    const params = [course.id];
-    if (batchId) {
-      sql += ' AND sc.batch_id = ?';
-      params.push(batchId);
-    }
-    sql += ' ORDER BY e.full_name ASC';
 
-    const rows = db.prepare(sql).all(...params);
+    let rows = [];
+    if (batchId) {
+      rows = db.prepare(`${baseSelect} WHERE e.course_id = ? AND sc.batch_id = ? ORDER BY e.full_name ASC`).all(course.id, batchId);
+    }
+    if (rows.length === 0) {
+      rows = db.prepare(`${baseSelect} WHERE e.course_id = ? ORDER BY e.full_name ASC`).all(course.id);
+    }
+    if (rows.length === 0 && course.code) {
+      rows = db.prepare(`
+        ${baseSelect}
+        WHERE e.course_id IN (SELECT id FROM courses WHERE university = ? AND code = ?)
+        GROUP BY e.student_code
+        ORDER BY e.full_name ASC
+      `).all(course.university, course.code);
+    }
 
     const wb = new ExcelJS.Workbook();
     wb.creator = 'MITAGI';
