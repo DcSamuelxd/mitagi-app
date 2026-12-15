@@ -1517,8 +1517,7 @@ body[data-uni-theme] #sidebarProfileCard {
   background-color: var(--uni-primary, #ea580c) !important;
   color: #ffffff !important;
 }
-body.theme-dark #teacherUniTabsWrap,
-body.theme-dark #teacherUniTabsWrap > div,
+body.theme-dark #teacherUniTabsBar,
 body.theme-dark #classroomWorkspaceView .bg-white {
   background-color: rgba(15, 23, 42, 0.88) !important;
   border-color: rgba(148, 163, 184, 0.25) !important;
