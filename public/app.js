@@ -3772,14 +3772,11 @@ function renderAulaAsistenciaSub() {
       const pillsHtml = slots.map((sl, i) => {
         const isActive = i === uiState.attWeekIdx;
         const hasData = Object.keys(db.attendance || {}).some((k) => k.startsWith(`${c.id}:${sl.key}:`));
-        const cls = isActive
-          ? 'bg-[#ea580c] text-white border-[#ea580c] shadow-sm'
-          : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-[#ea580c]';
-        return `<button type="button" onclick="uiState.attWeekIdx=${i}; renderAulaAsistenciaSub();" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors ${cls}"><span>${esc(sl.label)}</span>${hasData ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : ''}</button>`;
+        return `<button type="button" onclick="uiState.attWeekIdx=${i}; renderAulaAsistenciaSub();" class="mitagi-session-pill px-2.5 py-1 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors ${isActive ? 'is-active' : ''}"><span>${esc(sl.label)}</span>${hasData ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : ''}</button>`;
       }).join('');
       pillsBar.innerHTML = `
         <div class="flex flex-wrap gap-1.5">${pillsHtml}</div>
-        ${activeSlotObj ? `<div class="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate" title="${esc(activeSlotObj.title)}">${esc(activeSlotObj.label)} — ${esc(activeSlotObj.title)}</div>` : ''}
+        ${activeSlotObj ? `<div class="mitagi-session-title text-xs font-semibold truncate" title="${esc(activeSlotObj.title)}">${esc(activeSlotObj.label)} — ${esc(activeSlotObj.title)}</div>` : ''}
       `;
     }
   }

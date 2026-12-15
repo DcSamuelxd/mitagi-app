@@ -1667,3 +1667,64 @@ body.theme-dark #studentImportModal tbody td {
 body.theme-dark #studentImportModal tbody tr:hover {
   background-color: rgba(59, 130, 246, 0.16) !important;
 }
+
+
+/* ============================================================================
+   MITAGI — Píldoras de Sesión, Modales y Contención Horizontal
+   ============================================================================ */
+#appShell main,
+#tabClassroom,
+#classroomPickerView {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+#teacherGlobalKpisGrid > *,
+.mitagi-card {
+  min-width: 0;
+}
+
+body:not(.theme-dark) .mitagi-session-pill {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+body:not(.theme-dark) .mitagi-session-pill:hover {
+  border-color: #ea580c;
+}
+
+body.theme-dark .mitagi-session-pill {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.mitagi-session-pill.is-active {
+  background-color: #ea580c !important;
+  border-color: #ea580c !important;
+  color: #ffffff !important;
+}
+
+body:not(.theme-dark) .mitagi-session-title {
+  color: #334155;
+}
+
+body.theme-dark .mitagi-session-title {
+  color: #cbd5e1;
+}
+
+body:not(.theme-dark) #studentHistoryModal > div,
+body:not(.theme-dark) #auditLogsModal > div {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+body.theme-dark #studentHistoryModal > div,
+body.theme-dark #auditLogsModal > div {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
