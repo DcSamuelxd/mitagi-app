@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mitagi-v20261214a';
+const CACHE_NAME = 'mitagi-v20261215a';
 const STATIC_ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

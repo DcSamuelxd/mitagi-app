@@ -130,3 +130,53 @@ function purgeCourseFromTrash(courseId) {
     updateNoticesBadge();
   };
 })();
+
+
+async function openAuditLogsModal() {
+  let modal = document.getElementById('auditLogsModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'auditLogsModal';
+    modal.className = 'fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4';
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    });
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = '<div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-4xl w-full p-6 border border-slate-200 dark:border-slate-700 text-xs text-slate-500">Cargando registro de auditoría...</div>';
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  try {
+    const res = await fetch('/api/admin/audit-logs', { credentials: 'same-origin' });
+    const data = await res.json();
+    const rows = (data.logs || []).map((l) => `
+      <tr class="border-b border-slate-200 dark:border-slate-700/60">
+        <td class="px-3 py-2 font-mono-tech text-[11px]">${esc(l.created_at || '')}</td>
+        <td class="px-3 py-2 font-bold">${esc(l.username || 'Sistema')}</td>
+        <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-sky-300 font-bold text-[10px]">${esc(l.action || '')}</span></td>
+        <td class="px-3 py-2 font-mono-tech text-[11px] truncate max-w-xs" title="${esc(l.details || '')}">${esc(l.details || '')}</td>
+        <td class="px-3 py-2 font-mono-tech text-[11px]">${esc(l.ip || '')}</td>
+      </tr>
+    `).join('');
+
+    modal.innerHTML = `
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-4xl w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 max-h-[85vh] flex flex-col">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">Registro de Auditoría (Últimos 100 eventos)</h3>
+          <button type="button" onclick="document.getElementById('auditLogsModal').classList.add('hidden'); document.getElementById('auditLogsModal').classList.remove('flex');" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl font-bold px-2">&times;</button>
+        </div>
+        <div class="overflow-auto flex-1 border border-slate-200 dark:border-slate-700 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
+              <tr><th class="px-3 py-2">Fecha</th><th class="px-3 py-2">Usuario</th><th class="px-3 py-2">Acción</th><th class="px-3 py-2">Detalle</th><th class="px-3 py-2">IP</th></tr>
+            </thead>
+            <tbody class="text-slate-800 dark:text-slate-200">${rows || '<tr><td colspan="5" class="p-4 text-center">Sin eventos registrados.</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } catch {
+    modal.innerHTML = '<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-rose-600 font-bold">Error cargando auditoría.</div>';
+  }
+}
