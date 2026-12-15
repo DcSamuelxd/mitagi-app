@@ -43,6 +43,14 @@ function initSchema() {
     ['cycle', "TEXT DEFAULT ''"],
     ['user_id', 'INTEGER REFERENCES users(id) ON DELETE SET NULL']
   ]);
+
+  try {
+    db.exec(`
+      DELETE FROM courses
+      WHERE id NOT IN (SELECT MIN(id) FROM courses GROUP BY university, code, section)
+        AND id NOT IN (SELECT DISTINCT course_id FROM enrollments)
+    `);
+  } catch {}
 }
 
 module.exports = { db, initSchema };

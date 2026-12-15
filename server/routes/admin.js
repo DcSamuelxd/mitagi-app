@@ -119,4 +119,26 @@ router.post('/db/vacuum', (req, res) => {
   }
 });
 
+router.get('/audit-logs', (req, res) => {
+  try {
+    const action = String(req.query.action || '').trim();
+    let sql = `
+      SELECT a.id, a.action, a.details, a.ip, a.created_at, u.username, u.full_name
+      FROM audit_logs a
+      LEFT JOIN users u ON a.user_id = u.id
+    `;
+    const params = [];
+    if (action) {
+      sql += ' WHERE a.action = ?';
+      params.push(action);
+    }
+    sql += ' ORDER BY a.id DESC LIMIT 100';
+    const logs = db.prepare(sql).all(...params);
+    res.json({ logs });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Error consultando auditoría' });
+  }
+});
+
 module.exports = router;
