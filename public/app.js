@@ -3752,6 +3752,7 @@ function renderAulaAsistenciaSub() {
   if (uiState.attWeekIdx >= slots.length) uiState.attWeekIdx = 0;
   const wSel = document.getElementById('aulaAttWeekSelect');
   if (wSel) {
+    wSel.classList.add('hidden');
     wSel.innerHTML = slots.map((sl, i) => {
       const fullTitle = String(sl.title || '');
       const shortTitle = fullTitle.length > 58 ? `${fullTitle.slice(0, 55)}…` : fullTitle;
@@ -3794,18 +3795,20 @@ function renderAulaAsistenciaSub() {
       const cur = getAttendanceSlotValue(c, activeSlot, stu.id);
       if (cur === 'P') cntP++; else if (cur === 'T') cntT++; else if (cur === 'J') cntJ++; else if (cur === 'F') cntF++;
       const m = computeUnfvAttendanceMetrics(c, stu.id);
+      const riskWarning = !m.inhabilitado && m.totalSes > 0 && (m.faltasEquiv / m.totalSes) >= 0.20;
       return `
         <tr>
           <td class="py-2.5 px-3 font-mono-tech text-slate-500">${idx + 1}</td>
-          <td class="py-2.5 px-3 font-bold">${esc(stu.name)}</td>
+          <td class="py-2.5 px-3 font-bold"><button type="button" onclick="openStudentHistoryModal('${esc(stu.id)}')" class="text-left hover:underline">${esc(stu.name)}</button></td>
           <td class="py-2.5 px-3 font-mono-tech text-slate-600">${esc(stu.code)}</td>
-          <td class="py-2 px-3 text-center"><div class="inline-flex gap-1">${['P', 'T', 'J', 'F'].map(s => `<button type="button" onclick="setAulaStudentAttendance('${esc(stu.id)}','${s}')" class="att-pill ${cur === s ? `active-${s}` : ''}">${s}</button>`).join('')}</div></td>
+          <td class="py-2 px-3 text-center"><div class="inline-flex gap-1">${['P', 'T', 'J', 'F'].map(s => `<button type="button" onclick="setAulaStudentAttendance('${esc(stu.id)}','${s}'); if(typeof notifyLastSaved==='function') notifyLastSaved('Asistencia guardada');" class="att-pill ${cur === s ? `active-${s}` : ''}">${s}</button>`).join('')}</div></td>
           <td class="py-2.5 px-3 text-center font-mono-tech font-bold">
             <span>${m.pctAsist}%</span>
             <span class="block text-[10px] text-slate-500">F.Eq: ${m.faltasEquiv}/${m.totalSes}</span>
-            ${m.inhabilitado ? '<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">INHABILITADO</span>' : ''}
+            ${m.inhabilitado ? '<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">INHABILITADO</span>' : (riskWarning ? '<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">EN RIESGO</span>' : '')}
           </td>
           <td class="py-2.5 px-3 text-right space-x-2">
+            <button type="button" onclick="sendStudentCredentialsWhatsApp('${esc(stu.code)}','${esc(stu.name)}')" title="Enviar credenciales por WhatsApp" class="text-emerald-600 font-bold"><i class="fa-brands fa-whatsapp"></i></button>
             <button type="button" onclick="editStudentInline('${esc(stu.id)}'); renderAulaAsistenciaSub();" class="text-[#1d4ed8] font-bold">Editar</button>
             <button type="button" onclick="removeStudentFromCourse('${esc(stu.id)}'); renderAulaAsistenciaSub(); renderAulaHeaderAndKpis();" class="text-rose-600 font-bold">Quitar</button>
           </td>
@@ -3962,6 +3965,7 @@ function renderAulaConfigSub() {
       <div><span class="text-slate-500 block">Plantilla Excel</span><strong>${c.customTemplateB64 ? esc(c.customTemplateName) : (c.frecuenciaSemanal === 2 ? 'Oficial UNFV 32 sesiones' : 'Oficial UNFV 16 sesiones')}</strong></div>
     </div>
     <div class="mt-3 pt-3 border-t border-slate-200 flex justify-end">
+      <button type="button" onclick="cloneActiveCourseForNextSemester()" class="px-4 py-2 rounded-full bg-slate-700 hover:bg-slate-800 text-white font-bold">Clonar aula para nuevo ciclo</button>
       <button type="button" onclick="openCourseCreatorDrawer('${esc(c.id)}')" class="px-4 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Editar Datos, Pesos y Plantilla</button>
     </div>
   `;
