@@ -470,12 +470,16 @@ async function previewStudentImportExcel() {
   try {
     const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}/students/import-excel`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'X-Requested-With': 'mitagi' },
       body: formData
     });
-    const data = await res.json();
+    const rawText = await res.text();
+    let data = {};
+    try { data = JSON.parse(rawText); } catch {}
     if (!res.ok) {
-      previewArea.innerHTML = `<div class="p-3 rounded-lg bg-rose-50 text-rose-700 font-semibold">${escapeHtml(data.error || 'Error validando archivo')}</div>`;
+      const errMsg = data.error || `Error HTTP ${res.status}`;
+      previewArea.innerHTML = `<div class="p-3 rounded-lg bg-rose-50 text-rose-700 font-semibold">${escapeHtml(errMsg)}</div>`;
       return;
     }
 
@@ -554,12 +558,15 @@ async function confirmStudentImportExcel() {
   try {
     const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}/students/import-excel`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'X-Requested-With': 'mitagi' },
       body: formData
     });
-    const data = await res.json();
+    const rawText = await res.text();
+    let data = {};
+    try { data = JSON.parse(rawText); } catch {}
     if (!res.ok) {
-      if (typeof showMitagiToast === 'function') showMitagiToast(data.error || 'Error al importar alumnos.');
+      if (typeof showMitagiToast === 'function') showMitagiToast(data.error || `Error HTTP ${res.status} al importar alumnos.`);
       btn.disabled = false;
       return;
     }

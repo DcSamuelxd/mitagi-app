@@ -15,8 +15,15 @@ const upload = multer({
     if (ext !== 'xlsx') {
       return cb(new Error('Solo se permiten archivos .xlsx'));
     }
-    if (mime && !mime.startsWith('application/vnd.openxmlformats-officedocument.spreadsheetml') && mime !== 'application/octet-stream') {
-      return cb(new Error('Tipo MIME de archivo inválido'));
+    const allowedMimes = [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/octet-stream',
+      'application/vnd.ms-excel',
+      'application/zip',
+      'application/x-zip-compressed'
+    ];
+    if (mime && !mime.startsWith('application/vnd.openxmlformats-officedocument.spreadsheetml') && !allowedMimes.includes(mime)) {
+      return cb(new Error(`Tipo MIME de archivo inválido (${mime})`));
     }
     cb(null, true);
   }
@@ -204,7 +211,7 @@ router.get('/:id/students/template', async (req, res) => {
     });
 
     const courses = db.prepare(
-      'SELECT id, university, code, name, faculty, school, semester, section FROM courses WHERE university = ? ORDER BY name ASC'
+      'SELECT MIN(id) AS id, university, code, name, faculty, school, semester, section FROM courses WHERE university = ? GROUP BY university, code, name, section ORDER BY name ASC'
     ).all(course.university);
 
     for (const c of courses) {
@@ -480,7 +487,8 @@ router.post('/:id/students/import-excel', (req, res, next) => {
       credentials: credentialsOut
     });
   } catch (err) {
-    res.status(500).json({ error: 'Error procesando el archivo Excel' });
+    console.error('[student-import] error:', err);
+    res.status(500).json({ error: `Error procesando el archivo Excel: ${err.message || 'desconocido'}` });
   }
 });
 
