@@ -4,6 +4,12 @@ CREATE TABLE IF NOT EXISTS users (
   full_name TEXT NOT NULL,
   role TEXT NOT NULL CHECK(role IN ('docente', 'admin', 'estudiante')),
   password_hash TEXT NOT NULL,
+  university TEXT DEFAULT '',
+  faculty TEXT DEFAULT '',
+  school TEXT DEFAULT '',
+  cycle TEXT DEFAULT '',
+  student_code TEXT DEFAULT '',
+  must_change_password INTEGER DEFAULT 0,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -28,9 +34,28 @@ CREATE TABLE IF NOT EXISTS enrollments (
   student_code TEXT NOT NULL,
   full_name TEXT NOT NULL,
   email TEXT DEFAULT '',
+  university TEXT DEFAULT '',
+  faculty TEXT DEFAULT '',
+  school TEXT DEFAULT '',
+  cycle TEXT DEFAULT '',
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(course_id, student_code)
 );
+
+CREATE TABLE IF NOT EXISTS student_credentials (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  batch_id TEXT DEFAULT '',
+  temp_password_enc TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pendiente_cambio' CHECK(status IN ('pendiente_cambio', 'activa', 'restablecida')),
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, course_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_credentials_course ON student_credentials(course_id);
 
 CREATE TABLE IF NOT EXISTS attendance (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

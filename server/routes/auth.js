@@ -203,6 +203,7 @@ router.post('/change-password', requireAuth, (req, res) => {
   if (bad) return res.status(400).json({ error: bad });
   if (new_password === current_password) return res.status(400).json({ error: 'La nueva contraseña debe ser distinta' });
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?').run(bcrypt.hashSync(new_password, 12), u.id);
+  db.prepare("UPDATE student_credentials SET temp_password_enc = '', status = 'activa', updated_at = CURRENT_TIMESTAMP WHERE user_id = ?").run(u.id);
   sec.audit(db, u.id, 'PASSWORD_CHANGED', '', sec.clientIp(req));
   res.json({ ok: true });
 });
