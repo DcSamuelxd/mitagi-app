@@ -1211,11 +1211,11 @@ function renderGroupedCourseCards(containerId, selectFnName, mode, filterUniOver
             return `
               <div class="stagger-item mitagi-card mitagi-card-hover p-5 text-left flex flex-col justify-between gap-4" style="--stagger-i:${idx}">
                 <div class="space-y-1.5 cursor-pointer" onclick="${selectFnName}('${esc(c.id)}')">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.badgeClass}">${esc(c.code)}</span>
-                    <div class="flex items-center gap-1.5 text-right">
-                      ${hasCourseClassToday(cNorm) ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">HOY</span>' : ''}
-                      <span class="font-mono-tech text-[11px] font-semibold text-slate-600">${esc(formatCourseScheduleBadge(cNorm))}</span>
+                  <div class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 ${u.badgeClass}">${esc(c.code)}</span>
+                    <div class="flex items-center gap-1.5 min-w-0 justify-end">
+                      ${hasCourseClassToday(cNorm) ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold whitespace-nowrap shrink-0">HOY</span>' : ''}
+                      <span class="font-mono-tech text-[11px] font-semibold text-slate-600 truncate">${esc(formatCourseScheduleBadge(cNorm))}</span>
                     </div>
                   </div>
                   <h4 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h4>
@@ -1848,7 +1848,9 @@ function hasCourseClassToday(course) {
 }
 
 function formatCourseScheduleBadge(course) {
-  const slots = course?.scheduleSlots || [];
+  const slots = (course?.scheduleSlots && course.scheduleSlots.length)
+    ? course.scheduleSlots
+    : (course?.horario && course.horario !== 'Por definir' ? parseHorarioTextToSlots(course.horario, course.aulaModalidad) : []);
   if (!slots.length) return (course?.horario && course.horario !== 'Por definir') ? course.horario : 'Sin horario';
   const abbr = { Lunes: 'Lun', Martes: 'Mar', Miércoles: 'Mié', Jueves: 'Jue', Viernes: 'Vie', Sábado: 'Sáb' };
   const order = { Lunes: 1, Martes: 2, Miércoles: 3, Jueves: 4, Viernes: 5, Sábado: 6 };
