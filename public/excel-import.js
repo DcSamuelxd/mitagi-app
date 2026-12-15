@@ -253,6 +253,16 @@ let studentImportState = {
   lastBatchId: ''
 };
 
+function escapeHtml(str) {
+  if (typeof esc === 'function') return esc(str);
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getActiveCourseIdForImport() {
   const cid = (typeof uiState !== 'undefined' && (uiState.attCourseId || uiState.classroomCourseId))
     ? (uiState.attCourseId || uiState.classroomCourseId)
@@ -528,8 +538,8 @@ async function previewStudentImportExcel() {
         </table>
       </div>
     `;
-  } catch {
-    previewArea.innerHTML = '<div class="p-3 rounded-lg bg-rose-50 text-rose-700 font-semibold">Error de red al validar el archivo.</div>';
+  } catch (err) {
+    previewArea.innerHTML = `<div class="p-3 rounded-lg bg-rose-50 text-rose-700 font-semibold">Error al validar el archivo: ${escapeHtml(err?.message || 'Error de red')}</div>`;
   }
 }
 
@@ -602,8 +612,8 @@ async function confirmStudentImportExcel() {
     if (typeof showMitagiToast === 'function') {
       showMitagiToast(`Importación completada: ${data.summary?.toCreate || 0} nuevos, ${data.summary?.toUpdate || 0} actualizados.`);
     }
-  } catch {
-    if (typeof showMitagiToast === 'function') showMitagiToast('Error de red al confirmar la importación.');
+  } catch (err) {
+    if (typeof showMitagiToast === 'function') showMitagiToast(`Error al confirmar la importación: ${err?.message || 'Error de red'}`);
     btn.disabled = false;
   }
 }
