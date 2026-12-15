@@ -146,7 +146,28 @@ router.get('/:id/students/template', async (req, res) => {
     wb.created = new Date();
 
     const ws = wb.addWorksheet('Alumnos');
-    const headers = ['universidad', 'facultad', 'escuela', 'ciclo', 'curso', 'codigo_alumno', 'nombre_completo'];
+    const titleRow = ws.addRow(['MITAGI — Plantilla de Carga Masiva de Alumnos']);
+    ws.mergeCells('A1:C1');
+    titleRow.height = 26;
+    titleRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+    titleRow.getCell(1).font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 12 };
+    titleRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+
+    const metaRows = [
+      ['Universidad:', course.university || 'UNMSM', `Ciclo: ${course.semester || '2026-II'}`],
+      ['Facultad:', course.faculty || '', ''],
+      ['Escuela:', course.school || '', ''],
+      ['Curso / Sección:', `${course.code || ''} ${course.name || ''} (Sección ${course.section || 'A'})`.trim(), '']
+    ];
+    for (const mr of metaRows) {
+      const r = ws.addRow(mr);
+      r.getCell(1).font = { bold: true, color: { argb: 'FF1E3A5F' }, size: 10 };
+      r.getCell(2).font = { size: 10 };
+      r.getCell(3).font = { bold: true, size: 10 };
+    }
+    ws.addRow([]);
+
+    const headers = ['codigo_alumno', 'nombre_completo', 'correo'];
     const headerRow = ws.addRow(headers);
     headerRow.eachCell((cell) => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
@@ -155,32 +176,26 @@ router.get('/:id/students/template', async (req, res) => {
     });
     headerRow.height = 24;
 
+    const uniDomains = { UNMSM: 'unmsm.edu.pe', UNFV: 'unfv.edu.pe', UCV: 'ucv.edu.pe' };
+    const domain = uniDomains[course.university] || 'mitagi.edu.pe';
     ws.addRow([
-      course.university || 'UNMSM',
-      course.faculty || 'Facultad de Ingeniería Electrónica e Informática',
-      course.school || 'EP de Ingeniería de Telecomunicaciones',
-      course.semester || '2026-II',
-      course.code || course.name || '',
       '22190045',
-      'APELLIDOS Y NOMBRES DEL ALUMNO'
+      'APELLIDOS Y NOMBRES DEL ALUMNO',
+      `22190045@${domain}`
     ]);
 
     ws.columns = [
-      { width: 14 },
-      { width: 40 },
-      { width: 38 },
-      { width: 12 },
-      { width: 28 },
-      { width: 18 },
-      { width: 36 }
+      { width: 22 },
+      { width: 42 },
+      { width: 30 }
     ];
 
     const wsInfo = wb.addWorksheet('Instrucciones_y_Aulas');
     wsInfo.addRow(['MITAGI — Instrucciones para Carga Masiva de Alumnos']).font = { bold: true, size: 13 };
-    wsInfo.addRow(['1. Complete la hoja "Alumnos" sin modificar los nombres de las columnas de la fila 1.']);
-    wsInfo.addRow(['2. Universidades válidas: UNMSM, UNFV, UCV.']);
+    wsInfo.addRow(['1. En la hoja "Alumnos", llene únicamente codigo_alumno, nombre_completo y correo (opcional) desde la fila 8.']);
+    wsInfo.addRow(['2. Los datos de Universidad, Facultad, Escuela, Ciclo y Curso se heredan automáticamente del aula actual.']);
     wsInfo.addRow(['3. codigo_alumno y nombre_completo son obligatorios. codigo_alumno será el usuario de acceso.']);
-    wsInfo.addRow(['4. Si deja vacía la columna universidad o curso, se usará el aula actual por defecto.']);
+    wsInfo.addRow(['4. Universidades válidas en MITAGI: UNMSM, UNFV, UCV.']);
     wsInfo.addRow([]);
     const refHeader = wsInfo.addRow(['ID', 'Universidad', 'Código', 'Curso', 'Facultad', 'Escuela', 'Ciclo', 'Sección']);
     refHeader.eachCell((cell) => {
@@ -254,12 +269,24 @@ router.post('/:id/students/import-excel', (req, res, next) => {
       return res.status(400).json({ error: 'El archivo Excel no contiene filas de alumnos' });
     }
 
-    const headerRow = ws.getRow(1);
-    const colMap = {};
-    headerRow.eachCell((cell, colNumber) => {
-      const key = normalizeHeader(cellToString(cell.value));
-      if (key) colMap[key] = colNumber;
-    });
+    let headerRowIdx = 1;
+    let colMap = {};
+    const maxScan = Math.min(15, ws.rowCount);
+    for (let r = 1; r <= maxScan; r++) {
+      const candidate = {};
+      ws.getRow(r).eachCell((cell, colNumber) => {
+        const key = normalizeHeader(cellToString(cell.value));
+        if (key) candidate[key] = colNumber;
+      });
+      const hasCode = Boolean(candidate.codigo_alumno || candidate.codigo || candidate.student_code || candidate.dni || candidate.matricula);
+      const hasName = Boolean(candidate.nombre_completo || candidate.apellidos_y_nombres || candidate.nombres || candidate.nombre || candidate.full_name || candidate.estudiante);
+      if (hasCode && hasName) {
+        headerRowIdx = r;
+        colMap = candidate;
+        break;
+      }
+      if (r === 1) colMap = candidate;
+    }
 
     const getCol = (row, aliases) => {
       for (const a of aliases) {
@@ -268,10 +295,11 @@ router.post('/:id/students/import-excel', (req, res, next) => {
       return '';
     };
 
+    const uniDomains = { UNMSM: 'unmsm.edu.pe', UNFV: 'unfv.edu.pe', UCV: 'ucv.edu.pe' };
     const parsedRows = [];
     const seenCodes = new Set();
 
-    for (let i = 2; i <= ws.rowCount; i++) {
+    for (let i = headerRowIdx + 1; i <= ws.rowCount; i++) {
       const row = ws.getRow(i);
       const rawUni = getCol(row, ['universidad', 'uni']);
       const faculty = getCol(row, ['facultad', 'faculty']) || course.faculty || '';
@@ -280,8 +308,10 @@ router.post('/:id/students/import-excel', (req, res, next) => {
       const rawCourse = getCol(row, ['curso', 'course', 'asignatura']);
       const code = normalizeStudentCode(getCol(row, ['codigo_alumno', 'codigo', 'student_code', 'dni', 'matricula']));
       const fullName = getCol(row, ['nombre_completo', 'apellidos_y_nombres', 'nombres', 'nombre', 'full_name', 'estudiante']);
+      const rawEmail = getCol(row, ['correo', 'email']);
 
       if (!code && !fullName && !rawUni && !rawCourse) continue;
+      if (code === '22190045' && fullName.toUpperCase() === 'APELLIDOS Y NOMBRES DEL ALUMNO') continue;
 
       const errors = [];
       const warnings = [];
@@ -315,6 +345,8 @@ router.post('/:id/students/import-excel', (req, res, next) => {
       const willSetTempPass = errors.length === 0 && (!existingUser || resetExisting);
       const tempPassword = willSetTempPass ? generateTempPassword(code, passwordMode, commonPassword) : '(mantiene clave actual)';
 
+      const email = rawEmail || (code ? `${code}@${uniDomains[uni] || 'mitagi.edu.pe'}` : '');
+
       parsedRows.push({
         rowNumber: i,
         university: uni,
@@ -324,6 +356,7 @@ router.post('/:id/students/import-excel', (req, res, next) => {
         course: rawCourse || course.code || course.name,
         student_code: code,
         full_name: fullName,
+        email,
         temp_password: tempPassword,
         willSetTempPass,
         status,
@@ -364,10 +397,11 @@ router.post('/:id/students/import-excel', (req, res, next) => {
       UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?
     `);
     const upsertEnrollmentStmt = db.prepare(`
-      INSERT INTO enrollments (course_id, student_code, full_name, university, faculty, school, cycle, user_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO enrollments (course_id, student_code, full_name, email, university, faculty, school, cycle, user_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(course_id, student_code) DO UPDATE SET
         full_name = excluded.full_name,
+        email = CASE WHEN excluded.email != '' THEN excluded.email ELSE enrollments.email END,
         university = excluded.university,
         faculty = excluded.faculty,
         school = excluded.school,
@@ -404,7 +438,7 @@ router.post('/:id/students/import-excel', (req, res, next) => {
         }
 
         upsertEnrollmentStmt.run(
-          course.id, r.student_code, r.full_name, r.university, r.faculty, r.school, r.cycle, user.id
+          course.id, r.student_code, r.full_name, r.email || '', r.university, r.faculty, r.school, r.cycle, user.id
         );
         const enr = getEnrollmentStmt.get(course.id, r.student_code);
         if (enr) {
