@@ -214,21 +214,40 @@ function apiFetch(url, opts = {}) {
 
 function sessionFromUser(u) {
   const role = mapBackendRole(u.role);
+  const code = String(u.student_code || u.username || '').trim().toLowerCase();
   const stu = role === 'student'
-    ? (db.students || []).find(s => String(s.code) === String(u.username) || (s.email || '').toLowerCase() === String(u.email || u.username).toLowerCase())
+    ? (db.students || []).find(s =>
+        (code && String(s.code || '').trim().toLowerCase() === code) ||
+        (s.email || '').toLowerCase() === String(u.email || u.username).toLowerCase()
+      )
     : null;
   return {
     id: u.id,
+    username: u.username || '',
+    studentCode: u.student_code || stu?.code || (role === 'student' ? u.username : ''),
     name: u.full_name,
     email: u.email || u.username,
     role,
     studentId: stu?.id || null,
-    uni: stu?.uni || 'TODAS',
+    uni: u.university || stu?.uni || 'TODAS',
+    faculty: u.faculty || '',
+    school: u.school || '',
+    cycle: u.cycle || '',
     provider: 'local',
     avatarUrl: u.avatar_url || '',
     bio: u.bio || '',
     mustChangePassword: !!u.must_change_password
   };
+}
+
+function getCurrentStudentRecord() {
+  const sess = uiState.session || {};
+  const list = Array.isArray(db.students) ? db.students : [];
+  const code = String(sess.studentCode || sess.username || '').trim().toLowerCase();
+  return list.find(s =>
+    (sess.studentId && String(s.id) === String(sess.studentId)) ||
+    (code && String(s.code || '').trim().toLowerCase() === code)
+  ) || null;
 }
 
 let pendingLoginChallenge = null;

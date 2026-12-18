@@ -22,6 +22,11 @@ function publicUser(u) {
     email: u.email || '',
     avatar_url: u.avatar_url || '',
     bio: u.bio || '',
+    university: u.university || '',
+    faculty: u.faculty || '',
+    school: u.school || '',
+    cycle: u.cycle || '',
+    student_code: u.student_code || '',
     must_change_password: !!u.must_change_password
   };
 }
