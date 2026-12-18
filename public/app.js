@@ -2197,6 +2197,7 @@ function renderTeacherGradesPanel() {
   }
 
   const practices = course.practices || defaultPractices();
+  const hasSusti = course.university !== 'UNFV';
   const minAp = Number(course.notaMinAprob ?? 10.5);
   const gradeColorCls = (val) => (val === null || val === undefined || val === '' || Number.isNaN(Number(val)))
     ? '' : (Number(val) >= minAp ? 'grade-pass' : 'grade-fail');
@@ -2215,7 +2216,7 @@ function renderTeacherGradesPanel() {
       <th class="py-2.5 px-2 text-center">PA</th>
       <th class="py-2.5 px-2 text-center">EP</th>
       <th class="py-2.5 px-2 text-center">EF</th>
-      <th class="py-2.5 px-2 text-center bg-amber-950">Susti</th>
+      ${hasSusti ? '<th class="py-2.5 px-2 text-center bg-amber-950">Susti</th>' : ''}
       <th class="py-2.5 px-2 text-center">Promedio</th>
       <th class="py-2.5 px-2 text-center">Aplaz.</th>
       <th class="py-2.5 px-2 text-center bg-slate-800">Nota Final</th>
@@ -2265,12 +2266,12 @@ function renderTeacherGradesPanel() {
             class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${sum.sustReplaced === 'ef' ? 'line-through text-slate-400' : gradeColorCls(entry.ef)}">
           ${efTag}
         </td>
-        <td class="py-1.5 px-1 text-center bg-amber-50/50">
+        ${hasSusti ? `<td class="py-1.5 px-1 text-center bg-amber-50/50">
           <input type="number" min="0" max="20" step="0.5" value="${entry.sust ?? ''}" placeholder="—"
             onchange="setExamScore('${esc(stu.id)}', 'sust', this.value)"
             class="w-12 rounded-lg border border-amber-300 px-1 py-1 text-xs font-mono text-center font-bold ${gradeColorCls(entry.sust)}">
           ${sum.sustReplaced ? `<span class="block text-[10px] font-bold text-amber-800 ${flash}">Reempl. ${sum.sustReplaced.toUpperCase()}</span>` : ''}
-        </td>
+        </td>` : ''}
         <td class="py-2 px-2 text-center font-mono-tech font-bold ${gradeColorCls(sum.average)}">${sum.average ?? '—'}</td>
         <td class="py-1.5 px-1 text-center">
           <input type="number" min="0" max="20" step="0.5" value="${entry.aplazados ?? ''}" placeholder="—"
@@ -2287,7 +2288,9 @@ function renderTeacherGradesPanel() {
     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="block text-xs text-slate-600">Alumnos</span><strong class="font-mono-tech text-lg">${roster.length}</strong></div>
     <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><span class="block text-xs text-blue-800">Promedio Salón</span><strong class="font-mono-tech text-lg text-blue-900">${gradedCnt ? (sumAvg / gradedCnt).toFixed(2) : '—'}</strong></div>
     <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="block text-xs text-emerald-800">Aprobados</span><strong class="font-mono-tech text-lg text-emerald-900">${passedCnt} (${gradedCnt ? Math.round((passedCnt / gradedCnt) * 100) : 0}%)</strong></div>
-    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Con Sustitutorio</span><strong class="font-mono-tech text-lg text-amber-900">${sustCnt}</strong></div>
+    ${hasSusti
+      ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="block text-xs text-amber-800">Con Sustitutorio</span><strong class="font-mono-tech text-lg text-amber-900">${sustCnt}</strong></div>`
+      : `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><span class="block text-xs text-rose-800">Desaprobados</span><strong class="font-mono-tech text-lg text-rose-900">${Math.max(0, gradedCnt - passedCnt)}</strong></div>`}
   `;
   document.getElementById('btnExportGradeUnfv')?.classList.toggle('hidden', !(isStaffRole() && course.university === 'UNFV'));
   document.getElementById('btnAddExpoPractice')?.classList.toggle('hidden', !(isStaffRole() && course.university === 'UNFV'));
@@ -2438,12 +2441,18 @@ function renderStudentGradesBoleta() {
                 <strong class="font-mono-tech text-base">${sum.ucvScores?.[col.key] ?? '—'}</strong>
               </div>`).join('')}
           </div>`
-        : `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Prácticas (40%)</span><strong class="font-mono-tech text-base">${sum.pp ?? '—'}</strong></div>
-            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Parcial (30%)</span><strong class="font-mono-tech text-base">${sum.epEff ?? '—'}</strong>${sum.sustReplaced === 'ep' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
-            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Final (30%)</span><strong class="font-mono-tech text-base">${sum.efEff ?? '—'}</strong>${sum.sustReplaced === 'ef' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
-            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200"><span class="block text-amber-800">Sustitutorio</span><strong class="font-mono-tech text-base">${sum.sust ?? '—'}</strong></div>
-          </div>`;
+        : (c.university === 'UNFV'
+          ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Prácticas (40%)</span><strong class="font-mono-tech text-base">${sum.pp ?? '—'}</strong></div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Parcial (30%)</span><strong class="font-mono-tech text-base">${sum.epEff ?? '—'}</strong></div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Final (30%)</span><strong class="font-mono-tech text-base">${sum.efEff ?? '—'}</strong></div>
+            </div>`
+          : `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Prácticas (40%)</span><strong class="font-mono-tech text-base">${sum.pp ?? '—'}</strong></div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Parcial (30%)</span><strong class="font-mono-tech text-base">${sum.epEff ?? '—'}</strong>${sum.sustReplaced === 'ep' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Final (30%)</span><strong class="font-mono-tech text-base">${sum.efEff ?? '—'}</strong>${sum.sustReplaced === 'ef' ? '<span class="block text-xs font-bold text-amber-700">Sustituido</span>' : ''}</div>
+              <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200"><span class="block text-amber-800">Sustitutorio</span><strong class="font-mono-tech text-base">${sum.sust ?? '—'}</strong></div>
+            </div>`);
 
       return `
         <div class="p-4 rounded-xl border border-slate-200 space-y-3">
@@ -3894,6 +3903,7 @@ function renderAulaNotasSub() {
   uiState.gradeCourseId = c.id;
   const roster = getCourseRosterStudents(c.id);
   const practices = c.practices || defaultPractices();
+  const hasSusti = c.university !== 'UNFV';
   const minAp = Number(c.notaMinAprob ?? 10.5);
   const gCls = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? '' : (Number(v) >= minAp ? 'grade-pass' : 'grade-fail');
 
@@ -3915,7 +3925,7 @@ function renderAulaNotasSub() {
       <th class="py-2.5 px-2 text-center">PA</th>
       <th class="py-2.5 px-2 text-center">EP</th>
       <th class="py-2.5 px-2 text-center">EF</th>
-      <th class="py-2.5 px-2 text-center bg-amber-950">Susti</th>
+      ${hasSusti ? '<th class="py-2.5 px-2 text-center bg-amber-950">Susti</th>' : ''}
       <th class="py-2.5 px-2 text-center">Promedio</th>
       <th class="py-2.5 px-2 text-center">Aplaz.</th>
       <th class="py-2.5 px-2 text-center bg-slate-800">Nota Final</th>
@@ -3938,7 +3948,7 @@ function renderAulaNotasSub() {
         <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.pa ?? ''}" onchange="setExamScore('${esc(stu.id)}','pa',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.pa)}"></td>
         <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.ep ?? ''}" onchange="setExamScore('${esc(stu.id)}','ep',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.ep)}"></td>
         <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.ef ?? ''}" onchange="setExamScore('${esc(stu.id)}','ef',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.ef)}"></td>
-        <td class="py-1.5 px-1 text-center bg-amber-50/50"><input type="number" min="0" max="20" step="0.5" value="${entry.sust ?? ''}" placeholder="—" onchange="setExamScore('${esc(stu.id)}','sust',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-amber-300 px-1 py-1 text-xs font-mono text-center font-bold ${gCls(entry.sust)}"></td>
+        ${hasSusti ? `<td class="py-1.5 px-1 text-center bg-amber-50/50"><input type="number" min="0" max="20" step="0.5" value="${entry.sust ?? ''}" placeholder="—" onchange="setExamScore('${esc(stu.id)}','sust',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-amber-300 px-1 py-1 text-xs font-mono text-center font-bold ${gCls(entry.sust)}"></td>` : ''}
         <td class="py-2 px-2 text-center font-mono-tech font-bold ${gCls(sum.average)}">${sum.average ?? '—'}</td>
         <td class="py-1.5 px-1 text-center"><input type="number" min="0" max="20" step="0.5" value="${entry.aplazados ?? ''}" placeholder="—" onchange="setExamScore('${esc(stu.id)}','aplazados',this.value); renderAulaNotasSub(); renderAulaHeaderAndKpis();" class="w-12 rounded-lg border border-slate-300 px-1 py-1 text-xs font-mono text-center ${gCls(entry.aplazados)}"></td>
         <td class="py-2 px-2 text-center font-mono-tech font-bold text-sm bg-slate-50 ${gCls(sum.notaFinal)}">${sum.notaFinal ?? '—'}</td>

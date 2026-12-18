@@ -428,10 +428,11 @@ function computeUniversityGrade(course, studentId) {
     pp = Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2));
   }
 
+  const isUnfv = String(course?.university || '').toUpperCase() === 'UNFV';
   const pa = entry.pa !== undefined && entry.pa !== null && entry.pa !== '' ? Number(entry.pa) : null;
   const ep = entry.ep !== undefined && entry.ep !== null && entry.ep !== '' ? Number(entry.ep) : null;
   const ef = entry.ef !== undefined && entry.ef !== null && entry.ef !== '' ? Number(entry.ef) : null;
-  const sust = entry.sust !== undefined && entry.sust !== null && entry.sust !== '' ? Number(entry.sust) : null;
+  const sust = (!isUnfv && entry.sust !== undefined && entry.sust !== null && entry.sust !== '') ? Number(entry.sust) : null;
   const aplazados = entry.aplazados !== undefined && entry.aplazados !== null && entry.aplazados !== '' ? Number(entry.aplazados) : null;
 
   let epEff = ep;
