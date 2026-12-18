@@ -180,3 +180,129 @@ async function openAuditLogsModal() {
     modal.innerHTML = '<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-rose-600 font-bold">Error cargando auditoría.</div>';
   }
 }
+
+
+// ============================================================================
+// MITAGI — Laboratorio de Testeo (Cuentas Temporales UNFV · UNMSM · UCV)
+// ============================================================================
+const TEST_PASS_MAP = {
+  test_unfv: 'TestUnfv2026*',
+  test_unmsm: 'TestUnmsm2026*',
+  test_ucv: 'TestUcv2026*'
+};
+
+function renderTestAccountsList(accounts) {
+  const box = document.getElementById('adminTestAccountsList');
+  if (!box) return;
+  if (!Array.isArray(accounts) || !accounts.length) {
+    box.innerHTML = '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500">No hay cuentas de testeo activas. Usa los botones de arriba para crear una.</div>';
+    return;
+  }
+  box.innerHTML = accounts.map((acc) => {
+    const pass = acc.password || TEST_PASS_MAP[acc.username] || '—';
+    return `
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold mr-1.5">${esc(acc.university || '')}</span>
+          <strong class="font-mono-tech text-slate-900">${esc(acc.username)}</strong>
+          <span class="mx-1.5 text-slate-400">·</span>
+          <span class="font-mono-tech text-blue-700 font-bold">${esc(pass)}</span>
+          <span class="block text-[11px] text-slate-500 mt-0.5">${esc(acc.faculty || '')} — ${esc(acc.school || '')}</span>
+        </div>
+        <button type="button" onclick="copyTestAccountCreds('${esc(acc.username)}','${esc(pass)}')" class="px-3 py-1 rounded-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-[11px] font-bold">
+          <i class="fa-regular fa-copy mr-1"></i>Copiar
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+async function loadTestStudentAccounts() {
+  try {
+    const res = await fetch('/api/admin/test-accounts', { credentials: 'same-origin' });
+    const data = await res.json();
+    if (res.ok) renderTestAccountsList(data.accounts || []);
+  } catch {}
+}
+
+async function createTestStudentAccounts(university) {
+  try {
+    const res = await fetch('/api/admin/test-accounts', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'mitagi' },
+      body: JSON.stringify({ university })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (typeof showMitagiToast === 'function') showMitagiToast(data.error || 'Error creando cuentas de testeo');
+      return;
+    }
+
+    if (typeof db !== 'undefined' && Array.isArray(db.students) && Array.isArray(data.accounts)) {
+      data.accounts.forEach((acc) => {
+        const uniCourseIds = (db.courses || []).filter((c) => c.university === acc.university).map((c) => c.id);
+        const existing = db.students.find((s) => String(s.code) === String(acc.username));
+        if (existing) {
+          existing.name = acc.full_name;
+          existing.uni = acc.university;
+          existing.email = acc.email;
+          existing.courses = Array.from(new Set([...(existing.courses || []), ...uniCourseIds]));
+        } else {
+          db.students.unshift({
+            id: typeof makeId === 'function' ? makeId('st') : `st_${Date.now()}_${acc.university}`,
+            name: acc.full_name,
+            code: acc.username,
+            uni: acc.university,
+            email: acc.email,
+            provider: 'local',
+            courses: uniCourseIds
+          });
+        }
+      });
+      if (typeof saveAcademyState === 'function') saveAcademyState();
+      else if (typeof saveDb === 'function') saveDb();
+    }
+
+    renderTestAccountsList(data.accounts || []);
+    if (typeof showMitagiToast === 'function') showMitagiToast(`Cuenta(s) de testeo ${university} lista(s) y vinculada(s).`);
+  } catch {
+    if (typeof showMitagiToast === 'function') showMitagiToast('Error de red creando cuentas de testeo');
+  }
+}
+
+async function deleteAllTestStudentAccounts() {
+  if (!confirm('¿Eliminar todas las cuentas temporales de testeo (UNFV, UNMSM, UCV)?')) return;
+  try {
+    const res = await fetch('/api/admin/test-accounts', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'mitagi' }
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (typeof showMitagiToast === 'function') showMitagiToast(data.error || 'Error eliminando cuentas de testeo');
+      return;
+    }
+
+    if (typeof db !== 'undefined' && Array.isArray(db.students)) {
+      db.students = db.students.filter((s) => !['test_unfv', 'test_unmsm', 'test_ucv'].includes(String(s.code)));
+      if (typeof saveAcademyState === 'function') saveAcademyState();
+      else if (typeof saveDb === 'function') saveDb();
+    }
+
+    renderTestAccountsList([]);
+    if (typeof showMitagiToast === 'function') showMitagiToast('Cuentas de testeo eliminadas correctamente.');
+  } catch {
+    if (typeof showMitagiToast === 'function') showMitagiToast('Error de red eliminando cuentas de testeo');
+  }
+}
+
+function copyTestAccountCreds(user, pass) {
+  const text = `Usuario: ${user}\nContraseña: ${pass}`;
+  navigator.clipboard?.writeText(text).then(() => {
+    if (typeof showMitagiToast === 'function') showMitagiToast(`Copiado: ${user}`);
+  }).catch(() => {
+    if (typeof showMitagiToast === 'function') showMitagiToast(text);
+  });
+}
