@@ -189,22 +189,26 @@ function exportCourseGradesExcel() {
   const course = db.courses.find(c => c.id === uiState.gradeCourseId) || db.courses[0];
   if (!course) return;
   const practices = course.practices || [];
+  const hasSusti = course.university !== 'UNFV';
   const roster = getCourseRosterStudents(course.id);
   let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>`;
   html += `<h3>${esc(course.university)} — Acta de Notas (${esc(course.code)} ${esc(course.name)})</h3>`;
-  html += `<p>Docente: ${esc(course.teacher)} | Fórmula: 40% Prácticas + 30% Parcial + 30% Final (Sustitutorio reemplaza menor examen)</p>`;
+  html += `<p>Docente: ${esc(course.teacher)} | Fórmula: 40% Prácticas + 30% Parcial + 30% Final${hasSusti ? ' (Sustitutorio reemplaza menor examen)' : ''}</p>`;
   html += `<table border="1" cellspacing="0" cellpadding="5"><thead><tr style="background:#0a1628;color:#ffffff;">`;
   html += `<th>#</th><th>Estudiante</th><th>Código</th>`;
   practices.forEach(p => { html += `<th>${esc(p.name)}</th>`; });
-  html += `<th>Prom. Prácticas (40%)</th><th>Parcial (30%)</th><th>Final (30%)</th><th>Sustitutorio</th><th>Reemplazo</th><th>Promedio Final</th><th>Estado</th><th>Observación</th></tr></thead><tbody>`;
+  html += `<th>Prom. Prácticas (40%)</th><th>Parcial (30%)</th><th>Final (30%)</th>${hasSusti ? '<th>Sustitutorio</th><th>Reemplazo</th>' : ''}<th>Promedio Final</th><th>Estado</th><th>Observación</th></tr></thead><tbody>`;
 
   roster.forEach((stu, i) => {
     const entry = ((db.grades[course.id] || {})[stu.id]) || { practices: {}, ep: '', ef: '', sust: '', note: '' };
     const sum = computeUniversityGrade(course, stu.id);
     html += `<tr><td>${i + 1}</td><td>${esc(stu.name)}</td><td>${esc(stu.code || '')}</td>`;
     practices.forEach(p => { html += `<td align="center">${entry.practices?.[p.id] ?? '-'}</td>`; });
-    html += `<td align="center">${sum.pp ?? '-'}</td><td align="center">${sum.ep ?? '-'}</td><td align="center">${sum.ef ?? '-'}</td><td align="center">${sum.sust ?? '-'}</td>`;
-    html += `<td align="center">${sum.sustReplaced === 'ep' ? 'Reemplazó Parcial' : (sum.sustReplaced === 'ef' ? 'Reemplazó Final' : '—')}</td>`;
+    html += `<td align="center">${sum.pp ?? '-'}</td><td align="center">${sum.ep ?? '-'}</td><td align="center">${sum.ef ?? '-'}</td>`;
+    if (hasSusti) {
+      html += `<td align="center">${sum.sust ?? '-'}</td>`;
+      html += `<td align="center">${sum.sustReplaced === 'ep' ? 'Reemplazó Parcial' : (sum.sustReplaced === 'ef' ? 'Reemplazó Final' : '—')}</td>`;
+    }
     html += `<td align="center"><b>${sum.average ?? '-'}</b></td><td align="center">${esc(sum.status)}</td><td>${esc(sum.note || '')}</td></tr>`;
   });
 

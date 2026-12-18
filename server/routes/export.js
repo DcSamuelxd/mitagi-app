@@ -62,7 +62,9 @@ router.get('/unfv/:courseId', requireAuth, async (req, res) => {
         sheetNotes.setValue(`I${r}`, student.ep);
         sheetNotes.setValue(`J${r}`, student.ef);
         sheetNotes.setValue(`K${r}`, student.expo);
-        sheetNotes.setValue(`L${r}`, student.susti);
+        if (String(course.university || '').toUpperCase() !== 'UNFV') {
+          sheetNotes.setValue(`L${r}`, student.susti);
+        }
         if (student.aplazado !== null && student.aplazado !== undefined) {
           sheetNotes.setValue(`O${r}`, student.aplazado);
         }

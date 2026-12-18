@@ -35,7 +35,8 @@ const computeStudentMetrics = (gradeRow, attRows, course) => {
 
   let ep = g.ep != null ? Number(g.ep) : 0;
   let ef = g.ef != null ? Number(g.ef) : 0;
-  const sustiVal = g.susti != null ? Number(g.susti) : null;
+  const isUnfv = course && String(course.university || '').toUpperCase() === 'UNFV';
+  const sustiVal = (!isUnfv && g.susti != null) ? Number(g.susti) : null;
   if (sustiVal != null && sustiVal > Math.min(ep, ef)) {
     if (ep <= ef) ep = sustiVal;
     else ef = sustiVal;
