@@ -2735,22 +2735,44 @@ function removeStudentFromCourse(stuId) {
 
 function renderStudentAttendancePanel() {
   const box = document.getElementById('studentAttendanceCards');
-  const stu = db.students.find(s => s.id === uiState.session?.studentId) || db.students[0];
-  if (!box || !stu) return;
+  if (!box) return;
+  const stu = getCurrentStudentRecord();
+  if (!stu) {
+    box.innerHTML = '<div class="mitagi-card p-6 text-center text-xs text-slate-500">Aún no estás matriculado en ningún aula.</div>';
+    return;
+  }
   const enrolled = db.courses.filter(c => (stu.courses || []).includes(c.id));
-  box.innerHTML = enrolled.map(c => {
-    const s = computeStudentAttendanceSummary(c, stu.id);
-    const badge = s.status === 'Habilitado' ? 'bg-emerald-100 text-emerald-800' : (s.status === 'En riesgo' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700');
+  box.innerHTML = enrolled.map(rawCourse => {
+    const c = normalizeCourseMetadata(rawCourse);
+    const m = computeUnfvAttendanceMetrics(c, stu.id);
+    const slots = getCourseSessionSlots(c);
+    const inRisk = !m.inhabilitado && m.totalSes > 0 && (m.faltasEquiv / m.totalSes) >= 0.20;
+    const statusLabel = m.inhabilitado ? 'INHABILITADO' : (inRisk ? 'EN RIESGO' : 'HABILITADO');
+    const badge = m.inhabilitado ? 'bg-rose-100 text-rose-800' : (inRisk ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+    const barColor = m.inhabilitado ? 'bg-rose-600' : (inRisk ? 'bg-amber-500' : 'bg-emerald-600');
+    const pills = slots.map(sl => {
+      const val = getAttendanceSlotValue(c, sl, stu.id);
+      const cls = val === 'P' ? 'bg-emerald-600 text-white'
+        : val === 'T' ? 'bg-amber-600 text-white'
+        : val === 'J' ? 'bg-sky-600 text-white'
+        : val === 'F' ? 'bg-rose-600 text-white'
+        : 'bg-slate-200 text-slate-600';
+      return `<span class="px-2.5 py-1 rounded-lg text-xs font-mono-tech font-bold ${cls}">${esc(sl.label)}: ${esc(val || '—')}</span>`;
+    }).join('');
     return `
       <div class="mitagi-card p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">${getUniLogoSvg(c.university, 36)}<div><span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(c.university)} · ${esc(c.code)}</span><h3 class="font-display font-bold text-base">${esc(c.name)}</h3></div></div>
-          <div class="flex items-center gap-2"><strong class="font-mono-tech text-lg">${s.pct === null ? '—' : `${s.pct}%`}</strong><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(s.status)}</span></div>
+          <div class="flex items-center gap-2.5">${getUniLogoSvg(c.university, 36)}<div><span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(c.university)} · ${esc(c.code)}</span><h3 class="font-display font-bold text-base">${esc(c.name)}</h3><p class="text-[11px] text-slate-500">${esc(c.horario || 'Horario por definir')}</p></div></div>
+          <div class="flex items-center gap-2"><strong class="font-mono-tech text-lg">${m.pctAsist}%</strong><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${statusLabel}</span></div>
         </div>
-        <div class="flex flex-wrap gap-2">${(c.weeks || []).map(w => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-mono-tech font-bold">${esc(w.label)}: ${esc(((db.attendance[c.id] || {})[w.id] || {})[stu.id] || '—')}</span>`).join('')}</div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-slate-500 font-mono-tech"><span>Asistencia oficial</span><span>F.Eq: ${m.faltasEquiv} / ${m.totalSes}</span></div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full ${barColor} transition-all" style="width:${Math.max(0, Math.min(100, Number(m.pctAsist) || 0))}%"></div></div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">${pills}</div>
       </div>`;
-  }).join('');
-  renderScheduleGeneralTable(courses);
+  }).join('') || '<div class="mitagi-card p-6 text-center text-xs text-slate-500">Sin cursos matriculados.</div>';
+  if (typeof renderScheduleGeneralTable === 'function') renderScheduleGeneralTable(enrolled);
 }
 
 // ==================== TAB 6: SOPORTE ADMIN (DC CORP) ====================
