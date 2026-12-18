@@ -2430,27 +2430,88 @@ function removeUcvColumn() {
 
 function renderStudentGradesBoleta() {
   const box = document.getElementById('studentGradesBoleta');
-  const stu = db.students.find(s => s.id === uiState.session?.studentId) || db.students[0];
-  if (!box || !stu) return;
-  const enrolled = db.courses.filter(c => (stu.courses || []).includes(c.id));
+  if (!box) return;
+  const sess = uiState.session || {};
+  const stu = getCurrentStudentRecord();
+  if (!stu) {
+    box.innerHTML = `
+      <div class="p-6 rounded-xl border border-slate-200 text-center space-y-2">
+        <i class="fa-solid fa-user-graduate text-3xl text-slate-400"></i>
+        <h3 class="font-display text-lg font-bold text-slate-900">Aún no estás matriculado en ningún aula</h3>
+        <p class="text-xs text-slate-600">Cuando tu docente registre tu código <strong>${esc(sess.studentCode || sess.username || '')}</strong> en un curso, verás aquí tus notas y asistencia.</p>
+      </div>`;
+    return;
+  }
+
+  const uniCode = stu.uni || sess.uni || 'UNFV';
+  const enrolled = db.courses.filter(c => (stu.courses || []).includes(c.id) && (!uniCode || uniCode === 'TODAS' || c.university === uniCode));
+  const initials = String(stu.name || 'AL').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const avatarHtml = sess.avatarUrl
+    ? `<img src="${esc(sess.avatarUrl)}" alt="" class="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow">`
+    : `<div class="w-14 h-14 rounded-2xl bg-slate-900 text-white font-display font-bold text-lg flex items-center justify-center shadow">${esc(initials)}</div>`;
+
+  const faculty = sess.faculty || (enrolled[0] ? normalizeCourseMetadata(enrolled[0]).facultad : '');
+  const school = sess.school || (enrolled[0] ? normalizeCourseMetadata(enrolled[0]).escuela : '');
+  const cycle = sess.cycle || (enrolled[0] ? normalizeCourseMetadata(enrolled[0]).ciclo : '');
 
   box.innerHTML = `
-    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-slate-900">
-      <div class="flex items-center gap-3">
-        ${getUniLogoSvg(stu.uni, 48)}
-        <div>
-          <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(UNIVERSITIES[stu.uni]?.fullName || stu.uni)}</span>
-          <h3 class="font-display text-xl font-bold text-slate-900">${esc(stu.name)}</h3>
-          <p class="text-xs text-slate-600">Código: ${esc(stu.code)} · Docente: ${esc(CONFIG.docentePrincipal)}</p>
+    <div class="rounded-2xl p-5 bg-gradient-to-r from-[#0a1628] via-[#13294b] to-[#1e3a5f] text-white shadow-lg space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5">
+          ${avatarHtml}
+          <div>
+            <span class="font-mono-tech text-[10px] font-bold tracking-wider uppercase text-sky-300">CARNÉ UNIVERSITARIO DIGITAL · ${esc(UNIVERSITIES[uniCode]?.fullName || uniCode)}</span>
+            <h3 class="font-display text-xl font-bold text-white leading-tight">${esc(stu.name)}</h3>
+            <p class="text-xs text-slate-200 font-mono-tech">Código: <strong>${esc(stu.code)}</strong> · ${esc(stu.email || sess.email || '')}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          ${getUniLogoSvg(uniCode, 40)}
+          <button type="button" onclick="window.print()" class="no-print px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-print"></i><span>Imprimir / PDF</span>
+          </button>
         </div>
       </div>
-      <span class="font-mono-tech text-xs text-slate-600">${stu.uni === 'UCV' ? 'Evaluación UCV (PC · Examen · T1–T3)' : '40% PP + 30% EP + 30% EF'}</span>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t border-white/15 text-[11px]">
+        <div><span class="block text-slate-300">Facultad</span><strong>${esc(faculty || '—')}</strong></div>
+        <div><span class="block text-slate-300">Escuela</span><strong>${esc(school || '—')}</strong></div>
+        <div><span class="block text-slate-300">Ciclo / Docente</span><strong>${esc(cycle || '—')} · ${esc(CONFIG.docentePrincipal)}</strong></div>
+      </div>
     </div>
-    ${enrolled.map(c => {
+
+    ${enrolled.map(rawCourse => {
+      const c = normalizeCourseMetadata(rawCourse);
+      const entry = ((db.grades[c.id] || {})[stu.id]) || { practices: {}, pa: null, ep: null, ef: null, sust: null };
       const sum = computeUniversityGrade(c, stu.id);
-      const badge = sum.status === 'Aprobado' ? 'bg-emerald-100 text-emerald-800'
-        : sum.status === 'En riesgo' ? 'bg-amber-100 text-amber-800'
-        : sum.status === 'Desaprobado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+      const stUpper = String(sum.status || '').toUpperCase();
+      const badge = stUpper === 'APROBADO' ? 'bg-emerald-100 text-emerald-800'
+        : stUpper === 'EN RIESGO' ? 'bg-amber-100 text-amber-800'
+        : (stUpper === 'DESAPROBADO' || stUpper === 'INHABILITADO') ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700';
+
+      let simHtml = '';
+      if (sum.evalSystem !== 'ucv' && (sum.ef === null || sum.ef === undefined)) {
+        const wPp = Number(c.pesos?.pp ?? 0.3);
+        const wPa = Number(c.pesos?.pa ?? 0.1);
+        const wEp = Number(c.pesos?.ep ?? 0.3);
+        const wEf = Number(c.pesos?.ef ?? 0.3);
+        const minAp = Number(c.notaMinAprob ?? 10.5);
+        const accumulated = (Number(sum.pp ?? 0) * wPp) + (Number(sum.pa ?? 0) * wPa) + (Number(sum.epEff ?? 0) * wEp);
+        if (wEf > 0) {
+          const need = Number(((minAp - accumulated) / wEf).toFixed(1));
+          if (need <= 0) {
+            simHtml = `<div class="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">¡Ya alcanzaste el puntaje mínimo aprobatorio (${minAp})!</div>`;
+          } else if (need <= 20) {
+            simHtml = `<div class="px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-xs font-semibold">Simulador: necesitas sacar <strong>${need.toFixed(1)}</strong> en el Examen Final para aprobar con ${minAp}.</div>`;
+          } else {
+            const sustNote = c.university !== 'UNFV' ? ' (puedes apoyarte en el Sustitutorio)' : '';
+            simHtml = `<div class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">Con las notas actuales necesitarías ${need.toFixed(1)} en el Final${sustNote}.</div>`;
+          }
+        }
+      }
+
+      const practicesRow = (sum.evalSystem !== 'ucv' && Array.isArray(c.practices) && c.practices.length)
+        ? `<div class="flex flex-wrap gap-1.5 text-[11px]">${c.practices.map(p => `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-mono-tech"><strong>${esc(p.name)}:</strong> ${esc(entry.practices?.[p.id] ?? '—')}</span>`).join('')}</div>`
+        : '';
 
       const detailGrid = sum.evalSystem === 'ucv'
         ? `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
@@ -2461,10 +2522,11 @@ function renderStudentGradesBoleta() {
               </div>`).join('')}
           </div>`
         : (c.university === 'UNFV'
-          ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Prácticas (40%)</span><strong class="font-mono-tech text-base">${sum.pp ?? '—'}</strong></div>
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Parcial (30%)</span><strong class="font-mono-tech text-base">${sum.epEff ?? '—'}</strong></div>
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Final (30%)</span><strong class="font-mono-tech text-base">${sum.efEff ?? '—'}</strong></div>
+          ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Prácticas</span><strong class="font-mono-tech text-base">${sum.pp ?? '—'}</strong></div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">PA</span><strong class="font-mono-tech text-base">${sum.pa ?? '—'}</strong></div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Parcial</span><strong class="font-mono-tech text-base">${sum.epEff ?? '—'}</strong></div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Final</span><strong class="font-mono-tech text-base">${sum.efEff ?? '—'}</strong></div>
             </div>`
           : `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="block text-slate-600">Prácticas (40%)</span><strong class="font-mono-tech text-base">${sum.pp ?? '—'}</strong></div>
@@ -2476,15 +2538,17 @@ function renderStudentGradesBoleta() {
       return `
         <div class="p-4 rounded-xl border border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div><span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(c.code)}</span><h4 class="font-display font-bold text-base">${esc(c.name)}</h4></div>
+            <div><span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(c.university)} · ${esc(c.code)}</span><h4 class="font-display font-bold text-base">${esc(c.name)}</h4></div>
             <div class="flex items-center gap-2">
               <strong class="font-mono-tech text-xl">${sum.average ?? '—'}</strong>
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${esc(sum.status)}</span>
             </div>
           </div>
+          ${practicesRow}
           ${detailGrid}
+          ${simHtml}
         </div>`;
-    }).join('')}`;
+    }).join('') || '<div class="p-4 rounded-xl border border-slate-200 text-xs text-slate-500 text-center">No tienes cursos registrados todavía.</div>'}`;
 }
 
 // ==================== TAB 5: ASISTENCIA + EXCEL + REPORTE ====================
