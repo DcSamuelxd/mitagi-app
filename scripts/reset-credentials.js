@@ -14,7 +14,7 @@ const argVal = (name) => {
 
 const users = [
   { username: 'mtarazona', full_name: 'Mg. Miguel Ángel Tarazona Giraldo', role: 'docente', email: argVal('email-docente') },
-  { username: 'dccorp', full_name: 'Soporte DC Corp (Administrador)', role: 'admin', email: argVal('email-admin') }
+  { username: 'dccorp', full_name: 'Víctor Samuel Castro Delgado', role: 'admin', email: argVal('email-admin') }
 ];
 
 const rows = [];

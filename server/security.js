@@ -78,6 +78,7 @@ function migrate(db) {
   try { db.exec('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)'); } catch {}
   try { db.exec('CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at)'); } catch {}
   try { db.exec('CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)'); } catch {}
+  try { db.prepare("UPDATE users SET full_name = 'Víctor Samuel Castro Delgado' WHERE role = 'admin' AND full_name LIKE 'Soporte DC Corp%'").run(); } catch {}
 }
 
 function clientIp(req) {
