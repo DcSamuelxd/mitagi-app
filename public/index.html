@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0a1628">
   <title>MITAGI — Intranet Universitaria · Mg. Miguel Ángel Tarazona Giraldo</title>
@@ -20,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261225b">
+  <link rel="stylesheet" href="./styles.css?v=20261225c">
 </head>
 <body class="min-h-screen flex flex-col">
   <div id="appleAmbientBg" class="apple-ambient-bg no-print" aria-hidden="true"><span class="ambient-orb orb-1"></span><span class="ambient-orb orb-2"></span><span class="ambient-orb orb-3"></span></div>
@@ -186,6 +187,7 @@
     </div>
   </div>
 
+<div id="mitagiTopProgress" class="no-print" aria-hidden="true"></div>
   <!-- ==================== VISTA 0: PÁGINA PRINCIPAL PÚBLICA ==================== -->
   <div id="viewLanding" class="flex-1 flex flex-col">
     <header class="no-print sticky top-0 z-40 bg-[#071124]/95 backdrop-blur-xl border-b border-white/10 text-white shadow-lg">
@@ -501,15 +503,20 @@
               <div id="noticesDrawerList" class="space-y-2 max-h-72 overflow-y-auto"></div>
             </div>
           </div>
-          <button type="button" onclick="toggleTableDensity()" title="Alternar densidad de tablas" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
-            <i class="fa-solid fa-table-cells"></i>
+          <button type="button" onclick="toggleMobileSidebarDrawer()" aria-label="Menú" class="md:hidden px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
+            <i class="fa-solid fa-bars"></i>
           </button>
-          <button type="button" onclick="openChangePassword(false)" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
-            <i class="fa-solid fa-key"></i> Clave
-          </button>
-          <button type="button" onclick="logoutAllSessions()" title="Cerrar todas las sesiones" class="px-3 py-2 rounded-full bg-amber-600/90 hover:bg-amber-700 text-white text-xs font-bold">
-            <i class="fa-solid fa-shield-halved"></i>
-          </button>
+          <div class="relative">
+            <button type="button" id="headerUserMenuBtn" onclick="toggleHeaderUserMenu()" title="Opciones de cuenta" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-sliders"></i><span class="hidden sm:inline">Menú</span>
+            </button>
+            <div id="headerUserMenuDropdown" class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 p-2 z-50 text-xs space-y-1">
+              <button type="button" onclick="toggleHeaderUserMenu(); toggleTableDensity();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 font-semibold flex items-center gap-2"><i class="fa-solid fa-table-cells w-4 text-slate-500"></i><span>Densidad de tablas</span></button>
+              <button type="button" onclick="toggleHeaderUserMenu(); openChangePassword(false);" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 font-semibold flex items-center gap-2"><i class="fa-solid fa-key w-4 text-slate-500"></i><span>Cambiar contraseña</span></button>
+              <button type="button" onclick="toggleHeaderUserMenu(); openShortcutsHelpModal();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 font-semibold flex items-center gap-2"><i class="fa-solid fa-keyboard w-4 text-slate-500"></i><span>Atajos de teclado (?)</span></button>
+              <button type="button" onclick="toggleHeaderUserMenu(); logoutAllSessions();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-amber-50 text-amber-800 font-semibold flex items-center gap-2"><i class="fa-solid fa-shield-halved w-4"></i><span>Cerrar todas las sesiones</span></button>
+            </div>
+          </div>
           <button type="button" onclick="logoutMitagi()" class="px-3.5 py-2 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">
             Salir
           </button>
@@ -558,7 +565,8 @@
       </aside>
 
       <!-- Contenido Principal -->
-      <main class="flex-1 min-w-0 p-4 sm:p-6 md:p-7 space-y-6 pb-24 md:pb-10">
+      <main class="flex-1 min-w-0 p-4 sm:p-6 md:p-7 space-y-5 pb-24 md:pb-10">
+        <nav id="mitagiBreadcrumbs" aria-label="Ruta" class="no-print text-xs font-medium text-slate-500 flex flex-wrap items-center gap-1.5"></nav>
 
         <!-- ==================== TAB 1: HUB UNIVERSITARIO (CON LOGOS) ==================== -->
         <section id="tabHub" class="space-y-6">
@@ -1493,6 +1501,7 @@
                   <tbody id="managedUsersTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
                 </table>
               </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 px-1"><span id="managedUsersCount">Mostrando cuentas</span></div>
               <div id="managedUsersList" class="hidden"></div>
             </div>
           </div>
@@ -1530,6 +1539,7 @@
                   <tbody id="auditLogList" class="divide-y divide-slate-200 bg-white font-mono-tech text-[11px]"></tbody>
                 </table>
               </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 px-1"><span id="auditLogsCount">Mostrando eventos</span></div>
             </div>
           </div>
 
@@ -1782,7 +1792,36 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL ATAJOS DE TECLADO (?) ==================== -->
+  <div id="shortcutsHelpModal" class="hidden fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeShortcutsHelpModal()">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-3 shadow-2xl text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-slate-900">Atajos de teclado</h3>
+        <button type="button" onclick="closeShortcutsHelpModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="space-y-2">
+        <div class="flex justify-between"><span>Buscador rápido</span><kbd class="px-2 py-0.5 rounded bg-slate-100 font-mono font-bold">⌘K / Ctrl+K</kbd></div>
+        <div class="flex justify-between"><span>Cerrar modal abierto</span><kbd class="px-2 py-0.5 rounded bg-slate-100 font-mono font-bold">Esc</kbd></div>
+        <div class="flex justify-between"><span>Abrir esta ayuda</span><kbd class="px-2 py-0.5 rounded bg-slate-100 font-mono font-bold">?</kbd></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DIÁLOGO MITAGI (CONFIRM / PROMPT) ==================== -->
+  <div id="mitagiDialogModal" class="hidden fixed inset-0 z-[95] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl text-xs">
+      <h3 id="mitagiDialogTitle" class="font-display font-bold text-lg text-slate-900">Confirmar</h3>
+      <p id="mitagiDialogMessage" class="text-slate-600 leading-relaxed"></p>
+      <input type="text" id="mitagiDialogInput" class="hidden w-full rounded-xl border border-slate-300 px-3.5 py-2 font-mono">
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="mitagiDialogCancel" class="px-4 py-2 rounded-full bg-slate-100 text-slate-800 font-bold">Cancelar</button>
+        <button type="button" id="mitagiDialogOk" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
   <script src="./landing-pro.js?v=20261225a"></script>
+  <script src="./router.js?v=20261225c"></script>
   <!-- ==================== MODAL MI PERFIL ==================== -->
   <div id="profileModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeProfileModal()">
     <form onsubmit="event.preventDefault(); saveProfileChanges();" onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl text-xs">
