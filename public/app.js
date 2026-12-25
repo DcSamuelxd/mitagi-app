@@ -2972,21 +2972,61 @@ function renderFilteredManagedUsers() {
   });
   box.innerHTML = list.map(u => {
     const locked = Number(u.locked_until || 0) > now;
+    const isStu = u.role === 'estudiante';
+    const credHtml = isStu
+      ? (u.temp_password_hint
+        ? `<div class="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-mono-tech text-[11px]">Clave temp: <strong>${esc(u.temp_password_hint)}</strong><button type="button" onclick="copyTempCredential('${esc(u.temp_password_hint)}')" class="underline font-bold">Copiar</button></div>`
+        : '<span class="block mt-0.5 text-[10px] text-slate-500">Clave personal definida por el alumno</span>')
+      : '';
     return `
       <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border ${u.active ? 'bg-slate-50 border-slate-200' : 'bg-rose-50 border-rose-200'}">
-        <div>
+        <div class="min-w-0">
           <span class="font-bold text-slate-900">${esc(u.full_name)}</span>
           <span class="text-slate-500 font-mono-tech ml-1.5">${esc(u.username)}</span>
           <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold uppercase text-[10px] ml-1">${esc(u.role)}</span>
           ${locked ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px] ml-1">Bloqueada</span>' : ''}
+          ${credHtml}
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${locked ? `<button type="button" onclick="unlockManagedUser(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold">Desbloquear</button>` : ''}
+          ${isAdmin ? `<button type="button" onclick="renameManagedUser(${Number(u.id)}, '${esc(u.username)}')" class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-900 font-bold">Cambiar usuario</button>` : ''}
           <button type="button" onclick="resetManagedPassword(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">Reset clave</button>
           <button type="button" onclick="toggleManagedUser(${Number(u.id)}, ${u.active ? 0 : 1})" class="px-2.5 py-1 rounded-full ${u.active ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'} font-bold">${u.active ? 'Desactivar' : 'Activar'}</button>
         </div>
       </div>`;
   }).join('') || '<p class="text-slate-500">Sin usuarios que coincidan.</p>';
+}
+
+function copyTempCredential(text) {
+  navigator.clipboard?.writeText(text).then(() => showMitagiToast('Clave copiada.')).catch(() => showMitagiToast(text));
+}
+
+async function renameManagedUser(id, currentUsername) {
+  const next = prompt(`Nuevo nombre de usuario para "${currentUsername}" (3–40 caracteres):`, currentUsername);
+  if (!next || next.trim() === currentUsername) return;
+  try {
+    const res = await apiFetch(`/api/auth/users/${id}`, { method: 'PATCH', body: JSON.stringify({ username: next.trim() }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showMitagiToast(data.error || 'No se pudo cambiar el usuario.'); return; }
+    if (uiState.session && Number(uiState.session.id) === Number(id)) {
+      saveSession({ ...uiState.session, email: data.user.email || data.user.username });
+    }
+    showMitagiToast(`Usuario actualizado a "${data.user.username}".`);
+    loadManagedUsers();
+  } catch { showMitagiToast('Error de conexión.'); }
+}
+
+function exportAllStudentCredentialsCsv() {
+  const students = (cachedManagedUsers || []).filter(u => u.role === 'estudiante');
+  if (!students.length) { showMitagiToast('No hay alumnos registrados.'); return; }
+  const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = ['usuario,nombre,correo,clave_temporal,estado']
+    .concat(students.map(u => [u.username, u.full_name, u.email || '', u.temp_password_hint || '(clave personal)', u.active ? 'activo' : 'inactivo'].map(escCsv).join(',')))
+    .join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'credenciales_alumnos_mitagi.csv';
+  a.click();
 }
 
 async function unlockManagedUser(id) {

@@ -286,9 +286,12 @@ function renderSidebarProfileCard() {
         <p class="font-display font-bold text-sm leading-snug mt-1">${esc(s.name)}</p>
         ${s.bio ? `<p class="text-[11px] opacity-80 leading-snug mt-1 line-clamp-3">${esc(s.bio)}</p>` : ''}
       </div>
-      <button type="button" onclick="openProfileModal()" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-bold inline-flex items-center gap-1">
-        <i class="fa-solid fa-pen"></i><span>Editar perfil</span>
-      </button>
+      <div class="flex flex-col items-center gap-1.5 pt-1">
+        <button type="button" onclick="openProfileModal()" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-bold inline-flex items-center gap-1">
+          <i class="fa-solid fa-pen"></i><span>Editar perfil</span>
+        </button>
+        ${(s.role === 'teacher' || s.role === 'admin') ? `<button type="button" onclick="openTeacherProfileEditor()" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold inline-flex items-center gap-1"><i class="fa-solid fa-id-card"></i><span>Sobre el Docente</span></button>` : ''}
+      </div>
     </div>`;
 }
 
@@ -308,6 +311,7 @@ function openProfileModal() {
   renderProfileAvatarPreview(pendingAvatarDataUrl);
   const bioEl = document.getElementById('profBioInput');
   if (bioEl) bioEl.value = s.bio || '';
+  document.getElementById('profOpenLandingEditorBtn')?.classList.toggle('hidden', !(s.role === 'teacher' || s.role === 'admin'));
   document.getElementById('profileModal')?.classList.remove('hidden');
 }
 
