@@ -1741,3 +1741,49 @@ body:not(.theme-dark) .uni-tab-btn {
 body:not(.theme-dark) .uni-tab-btn.is-active {
   color: #ffffff !important;
 }
+
+
+/* ==================== LANDING PRO: MODO OSCURO & SCROLL REVEAL ==================== */
+.landing-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.landing-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+body.theme-dark #viewLanding,
+body.theme-dark #viewLanding #catedras {
+  background-color: #060e1f;
+  color: #e2e8f0;
+}
+body.theme-dark #viewLanding #docente,
+body.theme-dark #viewLanding #plataforma {
+  background-color: #0b162b !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+body.theme-dark #viewLanding #docente h2,
+body.theme-dark #viewLanding #catedras h2,
+body.theme-dark #viewLanding #plataforma h2,
+body.theme-dark #viewLanding #plataforma h3,
+body.theme-dark #viewLanding details summary {
+  color: #f8fafc !important;
+}
+body.theme-dark #viewLanding .bg-slate-50,
+body.theme-dark #viewLanding details {
+  background-color: rgba(15, 23, 42, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+body.theme-dark #viewLanding .bg-slate-100 {
+  background-color: rgba(30, 41, 59, 0.9) !important;
+  color: #e2e8f0 !important;
+}
+body.theme-dark #viewLanding .text-slate-600,
+body.theme-dark #viewLanding .text-slate-700 {
+  color: #cbd5e1 !important;
+}

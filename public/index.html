@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0a1628">
   <title>MITAGI — Intranet Universitaria · Mg. Miguel Ángel Tarazona Giraldo</title>
+  <meta name="description" content="Intranet académica del Mg. Miguel Ángel Tarazona Giraldo para sus cátedras en UNFV, UNMSM y UCV: aulas virtuales, asistencia Excel, horarios y sistema de notas 40/30/30.">
+  <meta property="og:title" content="MITAGI — Intranet Universitaria">
+  <meta property="og:description" content="Plataforma académica del Mg. Miguel Ángel Tarazona Giraldo · UNFV · UNMSM · UCV.">
+  <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
@@ -16,7 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261212d">
+  <link rel="stylesheet" href="./styles.css?v=20261225a">
 </head>
 <body class="min-h-screen flex flex-col">
   <div id="appleAmbientBg" class="apple-ambient-bg no-print" aria-hidden="true"><span class="ambient-orb orb-1"></span><span class="ambient-orb orb-2"></span><span class="ambient-orb orb-3"></span></div>
@@ -199,6 +203,9 @@
           <a href="#plataforma" class="hover:text-white transition">Sistema de Notas</a>
         </nav>
         <div class="flex items-center gap-2">
+          <button type="button" id="landingPwaInstallBtn" onclick="promptMitagiPwaInstall()" class="hidden px-3 py-2 rounded-full bg-emerald-600/90 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Instalar App</span>
+          </button>
           <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
             <i class="fa-solid fa-palette text-sky-300"></i><span class="hidden sm:inline day-phase-label">Paleta</span>
           </button>
@@ -239,8 +246,9 @@
               </button>
             </div>
             <div id="landingMathPreview" class="py-5 px-3 rounded-xl bg-[#060e1f] text-center text-lg text-cyan-100 overflow-x-auto"></div>
+            <p id="landingFormulaName" class="text-[11px] font-mono-tech text-slate-300 text-center">Fórmula de evaluación académica 40 / 30 / 30</p>
             <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-200">
-              <span>Acceso con Google, Outlook o código</span>
+              <span>Acceso seguro con cuenta institucional o Google</span>
               <button type="button" onclick="openAuthView()" class="text-amber-300 font-bold hover:underline">Ir al Login →</button>
             </div>
           </div>
@@ -249,30 +257,33 @@
     </section>
 
     <!-- Semblanza del Docente Principal -->
-    <section id="docente" class="py-12 bg-white border-b border-slate-200">
+    <section id="docente" class="landing-reveal py-12 bg-white border-b border-slate-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div class="lg:col-span-4">
           <div class="rounded-2xl bg-[#0a1628] text-white p-6 flex flex-col items-center text-center space-y-3 border border-slate-200">
-            <div class="w-28 h-28 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-3xl font-display font-bold text-sky-300">
+            <div id="docPhotoBox" class="w-32 h-32 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-3xl font-display font-bold text-sky-300 overflow-hidden">
               MT
             </div>
             <div>
-              <span class="font-mono-tech text-xs text-sky-300 block">DOCENTE TITULAR</span>
-              <p class="font-display font-bold text-lg text-white">Mg. Miguel Ángel Tarazona Giraldo</p>
-              <p class="text-xs text-slate-300 mt-0.5">Espacio reservado para fotografía oficial</p>
+              <span id="docHeadline" class="font-mono-tech text-xs text-sky-300 block">DOCENTE TITULAR</span>
+              <p id="docCardName" class="font-display font-bold text-lg text-white">Mg. Miguel Ángel Tarazona Giraldo</p>
+              <div id="docLinks" class="flex flex-wrap justify-center gap-2 pt-2"></div>
             </div>
           </div>
         </div>
         <div class="lg:col-span-8 space-y-4">
           <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">SOBRE EL DOCENTE</span>
-          <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">Mg. Miguel Ángel Tarazona Giraldo</h2>
-          <p class="text-sm text-slate-600 leading-relaxed max-w-lg">
+          <h2 id="docFullName" class="font-display font-bold text-2xl sm:text-3xl text-slate-900">Mg. Miguel Ángel Tarazona Giraldo</h2>
+          <p id="docBio" class="text-sm text-slate-600 leading-relaxed max-w-2xl">
             Magíster y catedrático universitario especializado en Matemática Aplicada, Cálculo Diferencial e Integral, Álgebra Lineal, Ecuaciones Diferenciales y Estadística. Ejerce la docencia en la <strong>UNMSM</strong>, <strong>UNFV</strong> y <strong>UCV</strong>, combinando rigor teórico con seguimiento académico personalizado.
           </p>
+          <div id="docSpecialties" class="flex flex-wrap items-center gap-2"></div>
           <div class="flex flex-wrap items-center gap-3 pt-1">
-            <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UNMSM · San Marcos</span>
-            <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UNFV · Villarreal</span>
-            <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UCV · César Vallejo</span>
+            <div id="docUniversities" class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UNMSM · San Marcos</span>
+              <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UNFV · Villarreal</span>
+              <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UCV · César Vallejo</span>
+            </div>
             <button type="button" onclick="openAuthView()" class="px-5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold transition">
               Ir a sus Cátedras →
             </button>
@@ -281,42 +292,69 @@
       </div>
     </section>
 
+    <!-- Comunicados Públicos Fijados -->
+    <section id="landingPinnedNoticesWrap" class="hidden max-w-7xl mx-auto px-4 sm:px-6 pt-8 w-full"></section>
+
     <!-- Catálogo Público de Cátedras -->
-    <section id="catedras" class="py-10 max-w-7xl mx-auto px-4 sm:px-6 w-full space-y-6">
+    <section id="catedras" class="landing-reveal py-10 max-w-7xl mx-auto px-4 sm:px-6 w-full space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">Cátedras Activas</h2>
-          <p class="text-sm text-slate-600 mt-1">Cursos dictados por el Mg. Miguel Ángel Tarazona Giraldo.</p>
+          <p class="text-sm text-slate-600 mt-1">Cursos dictados por el Mg. Miguel Ángel Tarazona Giraldo. Haz clic en una cátedra para ver su temario.</p>
         </div>
-        <div id="landingCourseFilterBar" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="search" id="landingCourseSearch" oninput="renderPublicLandingCourses()" placeholder="Buscar curso o código..." class="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold w-48">
+          <div id="landingCourseFilterBar" class="flex flex-wrap gap-1.5"></div>
+        </div>
       </div>
       <div id="landingCoursesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- Sistema Académico -->
-    <section id="plataforma" class="py-12 bg-white border-t border-slate-200">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">¿Qué incluye la Intranet MITAGI?</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <span class="font-mono-tech font-bold text-[#1d4ed8]">01 · NOTAS 40/30/30</span>
-            <h3 class="font-display font-bold text-base text-slate-900">Con Sustitutorio</h3>
-            <p class="text-slate-600 leading-relaxed">40% prácticas + 30% parcial + 30% final. El sustitutorio reemplaza automáticamente la nota menor.</p>
+    <!-- Sistema Académico + 3 Pasos + FAQ -->
+    <section id="plataforma" class="landing-reveal py-12 bg-white border-t border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+        <div class="space-y-6">
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">¿Qué incluye la Intranet MITAGI?</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <span class="font-mono-tech font-bold text-[#1d4ed8]">01 · NOTAS 40/30/30</span>
+              <h3 class="font-display font-bold text-base text-slate-900">Con Sustitutorio</h3>
+              <p class="text-slate-600 leading-relaxed">40% prácticas + 30% parcial + 30% final. El sustitutorio reemplaza automáticamente la nota menor.</p>
+            </div>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <span class="font-mono-tech font-bold text-emerald-700">02 · EXCEL</span>
+              <h3 class="font-display font-bold text-base text-slate-900">Asistencia y Reportes</h3>
+              <p class="text-slate-600 leading-relaxed">Sube tu lista en .xlsx/.csv, toma asistencia diaria y exporta reportes con escudo universitario.</p>
+            </div>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <span class="font-mono-tech font-bold text-[#1d4ed8]">03 · HORARIOS</span>
+              <h3 class="font-display font-bold text-base text-slate-900">Grilla Lunes–Sábado</h3>
+              <p class="text-slate-600 leading-relaxed">Organiza aulas físicas o virtuales por universidad con detección de cruces y exportación .ics.</p>
+            </div>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <span class="font-mono-tech font-bold text-amber-700">04 · SEGURIDAD</span>
+              <h3 class="font-display font-bold text-base text-slate-900">Cuentas Reales y 2FA</h3>
+              <p class="text-slate-600 leading-relaxed">Acceso protegido para Estudiante, Docente y Admin con contraseñas cifradas, auditoría y Google.</p>
+            </div>
           </div>
-          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <span class="font-mono-tech font-bold text-emerald-700">02 · EXCEL</span>
-            <h3 class="font-display font-bold text-base text-slate-900">Asistencia y Reportes</h3>
-            <p class="text-slate-600 leading-relaxed">Sube tu lista en .xlsx/.csv, toma asistencia diaria y exporta reportes con escudo universitario.</p>
+        </div>
+
+        <div class="space-y-4">
+          <h3 class="font-display font-bold text-xl text-slate-900">Cómo funciona en 3 pasos</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#1d4ed8]">PASO 1</span><p class="font-display font-bold text-sm text-slate-900">Recibe tus credenciales</p><p class="text-slate-600">Tu docente o soporte te entrega tu usuario y clave temporal (te pedirá cambiarla al ingresar).</p></div>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#1d4ed8]">PASO 2</span><p class="font-display font-bold text-sm text-slate-900">Revisa tu horario y temas</p><p class="text-slate-600">Accede a tus clases grabadas en YouTube, materiales, biblioteca virtual y exporta tu horario.</p></div>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#1d4ed8]">PASO 3</span><p class="font-display font-bold text-sm text-slate-900">Controla notas y asistencia</p><p class="text-slate-600">Consulta tu promedio en tiempo real, alertas de inasistencia y usa el simulador de Examen Final.</p></div>
           </div>
-          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <span class="font-mono-tech font-bold text-[#1d4ed8]">03 · HORARIOS</span>
-            <h3 class="font-display font-bold text-base text-slate-900">Grilla Lunes–Sábado</h3>
-            <p class="text-slate-600 leading-relaxed">Organiza aulas físicas o Meet/Zoom por universidad con detección de cruces.</p>
-          </div>
-          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <span class="font-mono-tech font-bold text-amber-700">04 · 3 PERFILES</span>
-            <h3 class="font-display font-bold text-base text-slate-900">Google y Outlook</h3>
-            <p class="text-slate-600 leading-relaxed">Acceso diferenciado para Estudiante, Docente y Admin Soporte DC CORP.</p>
+        </div>
+
+        <div id="faq" class="space-y-3">
+          <h3 class="font-display font-bold text-xl text-slate-900">Preguntas Frecuentes</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <details class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><summary class="font-bold text-slate-900 cursor-pointer">¿Cómo obtengo mi usuario y contraseña?</summary><p class="text-slate-600 mt-2">El docente o soporte DC Corp registra tu cuenta con tu código universitario y te entrega una clave temporal de un solo uso.</p></details>
+            <details class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><summary class="font-bold text-slate-900 cursor-pointer">¿Qué pasa si olvido mi clave?</summary><p class="text-slate-600 mt-2">Solicita un reinicio de clave al docente o soporte. Tu cuenta se desbloquea automáticamente al recibir la nueva clave temporal.</p></details>
+            <details class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><summary class="font-bold text-slate-900 cursor-pointer">¿Cómo funciona el límite de inasistencias?</summary><p class="text-slate-600 mt-2">El sistema calcula automáticamente tu porcentaje oficial de asistencia según el reglamento del curso (por defecto máx. 30% de faltas).</p></details>
+            <details class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><summary class="font-bold text-slate-900 cursor-pointer">¿Puedo instalar MITAGI en mi celular?</summary><p class="text-slate-600 mt-2">Sí, es una aplicación web instalable (PWA). Usa el botón “Instalar App” o “Agregar a pantalla de inicio” desde tu navegador.</p></details>
           </div>
         </div>
       </div>
@@ -324,8 +362,16 @@
 
     <footer class="bg-[#040a17] text-slate-300 py-8 border-t border-white/10 text-xs">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
-        <span><strong>MITAGI</strong> — Mg. Miguel Ángel Tarazona Giraldo · UNFV · UNMSM · UCV</span>
-        <button type="button" onclick="openAuthView()" class="text-amber-300 font-bold hover:underline">Ingresar a la Intranet →</button>
+        <div class="space-y-1">
+          <span class="block"><strong>MITAGI</strong> — Mg. Miguel Ángel Tarazona Giraldo · UNFV · UNMSM · UCV</span>
+          <span class="text-slate-400 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sistema Online · Soporte DC Corp</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="#docente" class="hover:text-white">Docente</a>
+          <a href="#catedras" class="hover:text-white">Cátedras</a>
+          <a href="#faq" class="hover:text-white">FAQ</a>
+          <button type="button" onclick="openAuthView()" class="text-amber-300 font-bold hover:underline">Ingresar a la Intranet →</button>
+        </div>
       </div>
     </footer>
   </div>
@@ -533,7 +579,12 @@
               <h1 id="hubWelcomeTitle" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Panel Universitario</h1>
               <p class="text-xs sm:text-sm text-slate-600 mt-1">Docente titular: <strong>Mg. Miguel Ángel Tarazona Giraldo</strong> — UNFV · UNMSM · UCV.</p>
             </div>
-            <div id="hubMobileUniFilter" class="flex lg:hidden flex-wrap gap-1.5"></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btnEditLandingTeacher" onclick="openTeacherProfileEditor()" class="hidden px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-pen-to-square"></i><span>Editar "Sobre el Docente"</span>
+              </button>
+              <div id="hubMobileUniFilter" class="flex lg:hidden flex-wrap gap-1.5"></div>
+            </div>
           </div>
           <div id="proDashboardInsights" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
 
@@ -1615,7 +1666,71 @@
   <script src="./expo-rubric.js?v=20261214a"></script>
   <script src="./app.js?v=20261214d"></script>
   <script src="./admin-panel.js?v=20261214a"></script>
+  <a id="landingContactFab" href="#" target="_blank" rel="noopener noreferrer" class="hidden no-print fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xl inline-flex items-center gap-2">
+    <i class="fa-brands fa-whatsapp text-base"></i><span>Contactar al Docente</span>
+  </a>
+
+  <!-- ==================== MODAL TEMARIO PÚBLICO ==================== -->
+  <div id="publicSyllabusModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePublicSyllabusModal()">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-xs max-h-[85vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="pubSylBadge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-[10px]"></span>
+          <h3 id="pubSylTitle" class="font-display font-bold text-xl text-slate-900 mt-1"></h3>
+          <p id="pubSylMeta" class="text-slate-600 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closePublicSyllabusModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold shrink-0">✕</button>
+      </div>
+      <div id="pubSylWeeks" class="space-y-1.5"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+        <button type="button" onclick="closePublicSyllabusModal()" class="px-4 py-2 rounded-full bg-slate-100 text-slate-800 font-bold">Cerrar</button>
+        <button type="button" onclick="closePublicSyllabusModal(); openAuthView();" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Ingresar al Aula →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL EDITOR "SOBRE EL DOCENTE" (LANDING) ==================== -->
+  <div id="teacherProfileEditorModal" class="hidden fixed inset-0 z-[75] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeTeacherProfileEditor()">
+    <form onsubmit="event.preventDefault(); saveTeacherProfileEditor();" onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-xl w-full p-6 space-y-3.5 shadow-2xl text-xs max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="font-mono-tech text-[10px] font-bold text-[#1d4ed8]">PUBLICACIÓN EN LANDING</span>
+          <h3 class="font-display font-bold text-xl text-slate-900">Editar "Sobre el Docente"</h3>
+        </div>
+        <button type="button" onclick="closeTeacherProfileEditor()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="flex items-center gap-4">
+        <div id="tpePhotoPreview" class="w-20 h-20 rounded-2xl bg-[#0a1628] text-sky-300 flex items-center justify-center font-display font-bold text-2xl overflow-hidden shrink-0">MT</div>
+        <div class="space-y-1.5">
+          <label class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1d4ed8] text-white font-bold cursor-pointer">
+            <i class="fa-solid fa-camera"></i><span>Subir foto oficial</span>
+            <input type="file" id="tpePhotoInput" accept="image/*" class="hidden" onchange="handleTeacherPhotoFile(event)">
+          </label>
+          <button type="button" onclick="clearTeacherPhoto()" class="block text-rose-600 font-bold underline">Quitar foto</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div><label class="block font-bold mb-1">Nombre completo / Grado</label><input type="text" id="tpeFullName" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"></div>
+        <div><label class="block font-bold mb-1">Subtítulo / Cargo</label><input type="text" id="tpeHeadline" placeholder="DOCENTE TITULAR" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"></div>
+      </div>
+      <div><label class="block font-bold mb-1">Biografía / Semblanza</label><textarea id="tpeBio" rows="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 resize-none"></textarea></div>
+      <div><label class="block font-bold mb-1">Especialidades (separadas por coma)</label><input type="text" id="tpeSpecialties" placeholder="Cálculo, Álgebra Lineal, EDO" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+      <div><label class="block font-bold mb-1">Universidades (separadas por coma)</label><input type="text" id="tpeUniversities" placeholder="UNMSM · San Marcos, UNFV · Villarreal, UCV · César Vallejo" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div><label class="block font-bold mb-1">Correo de contacto (opcional)</label><input type="email" id="tpeEmail" placeholder="docente@dominio.edu.pe" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+        <div><label class="block font-bold mb-1">WhatsApp (ej: 51999999999)</label><input type="text" id="tpeWhatsapp" placeholder="51999999999" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+        <div><label class="block font-bold mb-1">Enlace ORCID / Scholar (opcional)</label><input type="url" id="tpeOrcid" placeholder="https://orcid.org/..." class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+        <div><label class="block font-bold mb-1">Enlace LinkedIn (opcional)</label><input type="url" id="tpeLinkedin" placeholder="https://linkedin.com/in/..." class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+        <button type="button" onclick="closeTeacherProfileEditor()" class="px-4 py-2 rounded-full bg-slate-100 text-slate-800 font-bold">Cancelar</button>
+        <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Guardar y publicar</button>
+      </div>
+    </form>
+  </div>
+
   <script src="./pro-features.js?v=20261214b"></script>
+  <script src="./landing-pro.js?v=20261225a"></script>
   <!-- ==================== MODAL MI PERFIL ==================== -->
   <div id="profileModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeProfileModal()">
     <form onsubmit="event.preventDefault(); saveProfileChanges();" onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl text-xs">
