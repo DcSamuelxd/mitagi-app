@@ -250,8 +250,6 @@ function getCurrentStudentRecord() {
   ) || null;
 }
 
-let pendingLoginChallenge = null;
-
 function showLoginError(msg) {
   const err = document.getElementById('loginErrorMsg');
   if (!err) return;
@@ -261,25 +259,11 @@ function showLoginError(msg) {
 
 async function handleAuthResponse(res) {
   const data = await res.json().catch(() => ({}));
-  if (res.status === 202 && (data.need_totp || data.need_totp_setup)) {
-    pendingLoginChallenge = data.challenge;
-    document.getElementById('loginTotpBox')?.classList.remove('hidden');
-    const setup = document.getElementById('loginTotpSetup');
-    if (setup) setup.classList.toggle('hidden', !data.need_totp_setup);
-    if (data.need_totp_setup) {
-      document.getElementById('loginTotpQr').src = data.qr;
-      document.getElementById('loginTotpSecret').textContent = data.secret;
-    }
-    document.getElementById('loginTotpCode')?.focus();
-    return;
-  }
   if (!res.ok || !data.user) {
     showLoginError(data.error || 'Credenciales inválidas.');
     return;
   }
   showLoginError('');
-  document.getElementById('loginTotpBox')?.classList.add('hidden');
-  pendingLoginChallenge = null;
   document.getElementById('loginPass').value = '';
   await finalizeLogin(data.user);
 }
@@ -300,17 +284,6 @@ async function submitLocalLogin() {
     await handleAuthResponse(res);
   } catch {
     showLoginError('No se pudo conectar con el servidor de autenticación.');
-  }
-}
-
-async function submitTotpCode() {
-  const code = document.getElementById('loginTotpCode').value.trim();
-  if (!pendingLoginChallenge || !code) return;
-  try {
-    const res = await apiFetch('/api/auth/login/totp', { method: 'POST', body: JSON.stringify({ challenge: pendingLoginChallenge, code }) });
-    await handleAuthResponse(res);
-  } catch {
-    showLoginError('No se pudo verificar el código.');
   }
 }
 
@@ -3005,12 +2978,10 @@ function renderFilteredManagedUsers() {
           <span class="font-bold text-slate-900">${esc(u.full_name)}</span>
           <span class="text-slate-500 font-mono-tech ml-1.5">${esc(u.username)}</span>
           <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold uppercase text-[10px] ml-1">${esc(u.role)}</span>
-          ${u.totp_enabled ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] ml-1">2FA</span>' : ''}
           ${locked ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px] ml-1">Bloqueada</span>' : ''}
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${locked ? `<button type="button" onclick="unlockManagedUser(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold">Desbloquear</button>` : ''}
-          ${isAdmin && u.totp_enabled ? `<button type="button" onclick="resetManaged2fa(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-800 font-bold">Reset 2FA</button>` : ''}
           <button type="button" onclick="resetManagedPassword(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">Reset clave</button>
           <button type="button" onclick="toggleManagedUser(${Number(u.id)}, ${u.active ? 0 : 1})" class="px-2.5 py-1 rounded-full ${u.active ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'} font-bold">${u.active ? 'Desactivar' : 'Activar'}</button>
         </div>
@@ -3023,16 +2994,6 @@ async function unlockManagedUser(id) {
     const res = await apiFetch(`/api/auth/users/${id}/unlock`, { method: 'POST' });
     if (!res.ok) { showMitagiToast('No se pudo desbloquear.'); return; }
     showMitagiToast('Cuenta desbloqueada.');
-    loadManagedUsers();
-  } catch { showMitagiToast('Error de conexión.'); }
-}
-
-async function resetManaged2fa(id) {
-  if (!confirm('¿Reiniciar el 2FA de esta cuenta?')) return;
-  try {
-    const res = await apiFetch(`/api/auth/users/${id}/reset-2fa`, { method: 'POST' });
-    if (!res.ok) { showMitagiToast('No se pudo reiniciar 2FA.'); return; }
-    showMitagiToast('2FA reiniciado.');
     loadManagedUsers();
   } catch { showMitagiToast('Error de conexión.'); }
 }

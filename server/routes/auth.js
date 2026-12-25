@@ -54,18 +54,6 @@ function finishLogin(req, res, user, method) {
 }
 
 async function gateAfterAuth(req, res, user, method) {
-  const ip = sec.clientIp(req);
-  if ((user.role === 'docente' || user.role === 'admin') && !sec.isInLima(ip)) {
-    if (user.totp_enabled && user.totp_secret) {
-      const challenge = jwt.sign({ uid: user.id, purpose: 'totp', method }, JWT_SECRET, { expiresIn: '5m' });
-      sec.audit(db, user.id, 'LOGIN_2FA_REQUIRED', `${method} fuera de Lima`, ip);
-      return res.status(202).json({ need_totp: true, challenge });
-    }
-    const t = await sec.newTotpSecret(user.username);
-    const challenge = jwt.sign({ uid: user.id, purpose: 'totp-setup', secret: t.secret, method }, JWT_SECRET, { expiresIn: '10m' });
-    sec.audit(db, user.id, 'LOGIN_2FA_REQUIRED', `${method} fuera de Lima (enrolamiento)`, ip);
-    return res.status(202).json({ need_totp_setup: true, challenge, qr: t.qr, secret: t.secret });
-  }
   return finishLogin(req, res, user, method);
 }
 
@@ -107,31 +95,6 @@ router.post('/login', loginLimiter, async (req, res) => {
       return res.status(401).json({ error: GENERIC_ERR });
     }
     return await gateAfterAuth(req, res, user, 'password');
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Error interno del servidor' });
-  }
-});
-
-router.post('/login/totp', loginLimiter, async (req, res) => {
-  const { challenge, code } = req.body || {};
-  try {
-    let payload;
-    try { payload = jwt.verify(String(challenge || ''), JWT_SECRET); } catch { return res.status(401).json({ error: 'Desafío expirado, inicia sesión de nuevo' }); }
-    if (payload.purpose !== 'totp' && payload.purpose !== 'totp-setup') return res.status(401).json({ error: 'Desafío inválido' });
-    const user = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(payload.uid);
-    if (!user) return res.status(401).json({ error: GENERIC_ERR });
-    if (sec.lockoutState(user, Date.now())) return res.status(423).json({ error: LOCKED_MSG });
-    const secret = payload.purpose === 'totp' ? user.totp_secret : payload.secret;
-    if (!secret || !sec.verifyTotp(secret, code)) {
-      registerFailure(req, user, 'codigo 2FA incorrecto');
-      return res.status(401).json({ error: 'Código inválido' });
-    }
-    if (payload.purpose === 'totp-setup') {
-      db.prepare('UPDATE users SET totp_secret = ?, totp_enabled = 1 WHERE id = ?').run(payload.secret, user.id);
-      sec.audit(db, user.id, 'TOTP_ENROLLED', '', sec.clientIp(req));
-    }
-    return finishLogin(req, res, user, `${payload.method || 'password'}+totp`);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });
@@ -301,14 +264,6 @@ router.post('/users/:id/reset-password', requireAuth, requireRole('admin', 'doce
     .run(bcrypt.hashSync(temp, 12), target.id);
   sec.audit(db, req.user.id, 'PASSWORD_RESET', target.username, sec.clientIp(req));
   res.json({ temp_password: temp });
-});
-
-router.post('/users/:id/reset-2fa', requireAuth, requireRole('admin'), (req, res) => {
-  const target = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(req.params.id));
-  if (!target) return res.status(404).json({ error: 'No encontrado' });
-  db.prepare("UPDATE users SET totp_secret = '', totp_enabled = 0 WHERE id = ?").run(target.id);
-  sec.audit(db, req.user.id, 'TOTP_RESET', target.username, sec.clientIp(req));
-  res.json({ ok: true });
 });
 
 router.post('/users/:id/unlock', requireAuth, requireRole('admin', 'docente'), (req, res) => {
