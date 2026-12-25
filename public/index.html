@@ -364,7 +364,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
         <div class="space-y-1">
           <span class="block"><strong>MITAGI</strong> — Mg. Miguel Ángel Tarazona Giraldo · UNFV · UNMSM · UCV</span>
-          <span class="text-slate-400 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sistema Online · Soporte DC Corp</span>
+          <span class="text-slate-400 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sistema Online · Soporte DC Corp · Víctor Samuel Castro Delgado</span>
         </div>
         <div class="flex flex-wrap items-center gap-4">
           <a href="#docente" class="hover:text-white">Docente</a>
@@ -1384,156 +1384,180 @@
         </section>
 
         <!-- ==================== TAB 6: ADMIN & SOPORTE (DC CORP) ==================== -->
-        <section id="tabSupport" class="hidden space-y-6">
-          <div id="adminMetricsSection" class="hidden space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">TELEMETRÍA &amp; BASE DE DATOS</span>
-                <h2 class="font-display font-bold text-xl text-slate-900">Rendimiento del Servidor y SQLite</h2>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="adminLiveToggle" onclick="toggleAdminLiveMonitor()" class="px-3.5 py-2 rounded-full bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-slate-400"></span><span>En vivo (10s)</span>
-                </button>
-                <button type="button" id="btnRefreshMetrics" onclick="loadAdminMetrics(this)" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold inline-flex items-center gap-1.5">
-                  <i class="fa-solid fa-rotate"></i><span>Actualizar</span>
-                </button>
-              </div>
+        <section id="tabSupport" class="hidden space-y-5">
+          <!-- Cabecera + Sub-pestañas profesionales -->
+          <div class="mitagi-card p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="font-mono-tech text-[11px] font-bold text-[#1d4ed8] uppercase tracking-wider">Consola de Administración</span>
+              <h2 class="font-display font-bold text-xl sm:text-2xl text-slate-900">Soporte, Cuentas y Auditoría</h2>
             </div>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div class="mitagi-card p-4 space-y-1"><span class="text-xs font-bold text-slate-500">CPU &amp; Carga</span><div id="kpiCpu" class="font-display font-bold text-lg text-slate-900">—</div></div>
-              <div class="mitagi-card p-4 space-y-1"><span class="text-xs font-bold text-slate-500">Memoria RAM</span><div id="kpiRam" class="font-display font-bold text-lg text-slate-900">—</div></div>
-              <div class="mitagi-card p-4 space-y-1"><span class="text-xs font-bold text-slate-500">SQLite &amp; Cuentas</span><div id="kpiDb" class="font-display font-bold text-lg text-slate-900">—</div></div>
-              <div class="mitagi-card p-4 space-y-1"><span class="text-xs font-bold text-slate-500">Uptime &amp; Node</span><div id="kpiUptime" class="font-display font-bold text-lg text-slate-900">—</div></div>
+            <div id="supportSubTabs" class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-full text-xs font-bold">
+              <button type="button" data-suptab="server" onclick="switchSupportSubTab('server')" class="sup-subtab-btn px-3.5 py-1.5 rounded-full text-slate-700 transition">
+                <i class="fa-solid fa-server mr-1"></i><span>Servidor &amp; BD</span>
+              </button>
+              <button type="button" data-suptab="users" onclick="switchSupportSubTab('users')" class="sup-subtab-btn px-3.5 py-1.5 rounded-full bg-[#0a1628] text-white transition">
+                <i class="fa-solid fa-users mr-1"></i><span>Cuentas &amp; Credenciales</span>
+              </button>
+              <button type="button" data-suptab="audit" onclick="switchSupportSubTab('audit')" class="sup-subtab-btn px-3.5 py-1.5 rounded-full text-slate-700 transition">
+                <i class="fa-solid fa-shield-halved mr-1"></i><span>Auditoría</span>
+              </button>
+              <button type="button" data-suptab="tools" onclick="switchSupportSubTab('tools')" class="sup-subtab-btn px-3.5 py-1.5 rounded-full text-slate-700 transition">
+                <i class="fa-solid fa-bullhorn mr-1"></i><span>Avisos &amp; Respaldo</span>
+              </button>
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-              <div class="lg:col-span-5 mitagi-card p-5 space-y-2">
-                <span class="text-xs font-bold text-slate-700 block">Historial reciente (RAM % / Carga %)</span>
-                <div id="adminSparkline" class="h-16 flex items-center text-xs text-slate-400">Sin datos aún</div>
-              </div>
-              <div class="lg:col-span-7 mitagi-card p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-display font-bold text-sm text-slate-900">Base de Datos &amp; Backups</span>
-                  <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="triggerAdminBackup(this)" class="px-3.5 py-1.5 rounded-full bg-emerald-700 text-white text-xs font-bold">Crear Backup ahora</button>
-                    <button type="button" onclick="triggerAdminVacuum(this)" class="px-3.5 py-1.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">Optimizar BD (VACUUM)</button>
-                  </div>
+          </div>
+
+          <!-- PANE 1: SERVIDOR & BD (Solo Admin) -->
+          <div id="supPaneServer" class="hidden space-y-5">
+            <div id="adminMetricsSection" class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-display font-bold text-base text-slate-900">Telemetría en vivo</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="adminLiveToggle" onclick="toggleAdminLiveMonitor()" class="px-3.5 py-1.5 rounded-full bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-slate-400"></span><span>En vivo (10s)</span>
+                  </button>
+                  <button type="button" id="btnRefreshMetrics" onclick="loadAdminMetrics(this)" class="px-4 py-1.5 rounded-full bg-[#0a1628] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate"></i><span>Actualizar</span>
+                  </button>
                 </div>
-                <div id="adminDbTables" class="text-xs text-slate-700 font-mono-tech"></div>
-                <div id="adminBackupsList" class="space-y-1 text-xs max-h-36 overflow-y-auto"></div>
-                <div class="pt-2 border-t border-slate-200 space-y-1.5">
-                  <span class="block text-xs font-bold text-slate-700">Papelera de Cursos (30 días)</span>
-                  <div id="trashCoursesBox" class="space-y-1 text-xs max-h-36 overflow-y-auto"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="mitagi-card p-5 space-y-1.5"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">CPU &amp; Carga</span><div id="kpiCpu" class="font-display font-bold text-xl text-slate-900 leading-snug">—</div></div>
+                <div class="mitagi-card p-5 space-y-1.5"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Memoria RAM</span><div id="kpiRam" class="font-display font-bold text-xl text-slate-900 leading-snug">—</div></div>
+                <div class="mitagi-card p-5 space-y-1.5"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">SQLite &amp; Cuentas</span><div id="kpiDb" class="font-display font-bold text-xl text-slate-900 leading-snug">—</div></div>
+                <div class="mitagi-card p-5 space-y-1.5"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Uptime &amp; Node</span><div id="kpiUptime" class="font-display font-bold text-xl text-slate-900 leading-snug">—</div></div>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div class="lg:col-span-5 mitagi-card p-5 space-y-3">
+                  <span class="font-display font-bold text-sm text-slate-900 block">Historial reciente (RAM / Carga)</span>
+                  <div id="adminSparkline" class="h-20 flex items-center text-xs text-slate-400">Sin datos aún</div>
+                </div>
+                <div class="lg:col-span-7 mitagi-card p-5 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-display font-bold text-sm text-slate-900">Base de Datos &amp; Backups</span>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" onclick="triggerAdminBackup(this)" class="px-3.5 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Crear Backup ahora</button>
+                      <button type="button" onclick="triggerAdminVacuum(this)" class="px-3.5 py-1.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">Optimizar BD (VACUUM)</button>
+                    </div>
+                  </div>
+                  <div id="adminDbTables" class="text-xs text-slate-700 font-mono-tech bg-slate-50 rounded-xl p-2.5 border border-slate-200"></div>
+                  <div id="adminBackupsList" class="space-y-1 text-xs max-h-40 overflow-y-auto"></div>
+                  <div class="pt-2 border-t border-slate-200 space-y-1.5">
+                    <span class="block text-xs font-bold text-slate-700">Papelera de Cursos (30 días)</span>
+                    <div id="trashCoursesBox" class="space-y-1 text-xs max-h-36 overflow-y-auto"></div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div class="lg:col-span-7 space-y-5">
-              <div class="mitagi-card p-6 space-y-3">
-                <h3 class="font-display font-bold text-lg text-slate-900">Gestión de Cuentas Reales</h3>
-                <form onsubmit="event.preventDefault(); createManagedUser();" class="space-y-2 text-xs">
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input type="text" id="newAccUsername" required placeholder="Usuario (ej: j.perez)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
-                    <select id="newAccRole" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
-                      <option value="estudiante">Estudiante</option>
-                      <option value="docente">Docente</option>
-                      <option value="admin">Administrador</option>
-                    </select>
-                  </div>
-                  <input type="text" id="newAccFullName" required placeholder="Nombre completo" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
-                  <div class="relative">
-                    <input type="password" id="newAccPassword" minlength="10" placeholder="Contraseña (vacío = se genera una temporal)" class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-10 font-mono">
-                    <button type="button" onclick="togglePasswordVisibility('newAccPassword', this)" aria-label="Mostrar u ocultar contraseña" class="absolute inset-y-0 right-0 px-3 text-slate-500 hover:text-slate-800"><i class="fa-regular fa-eye"></i></button>
-                  </div>
-                  <input type="email" id="newAccEmail" placeholder="Correo (para acceso con Google, opcional)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
-                  <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Crear Cuenta</button>
-                </form>
-                <p id="newAccResult" class="hidden text-xs font-mono-tech bg-amber-50 text-amber-900 border border-amber-200 rounded-xl px-3 py-2 break-all"></p>
-                <div class="pt-2 border-t border-slate-200 space-y-2">
-                  <span class="block text-xs font-bold text-slate-700">Alta masiva de alumnos (una línea por alumno: código, nombre, correo opcional)</span>
-                  <textarea id="bulkStudentsText" rows="3" placeholder="20251042, Quispe Huamán Alejandro, a.quispe@unmsm.edu.pe" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"></textarea>
-                  <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="bulkCreateStudents()" class="px-4 py-2 rounded-full bg-emerald-700 text-white text-xs font-bold">Crear cuentas de alumnos</button>
-                    <button type="button" id="bulkDownloadBtn" onclick="downloadBulkCredentials()" class="hidden px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">Descargar credenciales (CSV)</button>
-                    <button type="button" onclick="exportAllStudentCredentialsCsv()" class="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold">Exportar alumnos (CSV)</button>
-                  </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                  <input type="search" id="managedUsersSearch" oninput="renderFilteredManagedUsers()" placeholder="Buscar usuario, nombre o correo..." class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
-                  <select id="managedUsersRoleFilter" onchange="renderFilteredManagedUsers()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold">
+
+          <!-- PANE 2: CUENTAS & CREDENCIALES (Admin y Docente — tabla SaaS profesional) -->
+          <div id="supPaneUsers" class="space-y-4">
+            <div class="mitagi-card p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+                  <input type="search" id="managedUsersSearch" oninput="renderFilteredManagedUsers()" placeholder="Buscar por nombre, usuario o correo..." class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium w-full sm:w-72">
+                  <select id="managedUsersRoleFilter" onchange="renderFilteredManagedUsers()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold">
                     <option value="ALL">Todos los roles</option>
                     <option value="estudiante">Estudiantes</option>
                     <option value="docente">Docentes</option>
                     <option value="admin">Administradores</option>
                   </select>
                 </div>
-                <div id="managedUsersList" class="space-y-1.5 pt-1 text-xs max-h-96 overflow-y-auto"></div>
-              </div>
-
-              <!-- Laboratorio de Testeo (Cuentas Temporales) -->
-              <div class="mitagi-card p-6 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span class="font-mono-tech text-[11px] font-bold text-indigo-600 uppercase">Laboratorio de Testeo</span>
-                    <h3 class="font-display font-bold text-lg text-slate-900">Cuentas Temporales de Estudiante</h3>
-                    <p class="text-xs text-slate-500">Crea cuentas listas para probar el portal del alumno en UNFV, UNMSM y UCV, y límpialas en 1 clic.</p>
-                  </div>
-                  <button type="button" onclick="openAuditLogsModal()" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
-                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>Ver Auditoría
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="openCreateUserModal()" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-plus"></i><span>Nueva cuenta</span>
+                  </button>
+                  <button type="button" onclick="openBulkUsersModal()" class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-users-gear"></i><span>Alta masiva</span>
+                  </button>
+                  <button type="button" onclick="exportAllStudentCredentialsCsv()" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-csv"></i><span>Exportar CSV</span>
                   </button>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="createTestStudentAccounts('UNFV')" class="px-3.5 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold">Crear Estudiante UNFV</button>
-                  <button type="button" onclick="createTestStudentAccounts('UNMSM')" class="px-3.5 py-2 rounded-full bg-red-800 hover:bg-red-900 text-white text-xs font-bold">Crear Estudiante UNMSM</button>
-                  <button type="button" onclick="createTestStudentAccounts('UCV')" class="px-3.5 py-2 rounded-full bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Crear Estudiante UCV</button>
-                  <button type="button" onclick="createTestStudentAccounts('ALL')" class="px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Crear las 3</button>
-                  <button type="button" onclick="deleteAllTestStudentAccounts()" class="px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">Limpiar cuentas de testeo</button>
+              </div>
+
+              <p id="newAccResult" class="hidden text-xs font-mono-tech bg-amber-50 text-amber-950 border border-amber-300 rounded-xl px-3.5 py-2.5 break-all"></p>
+
+              <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full min-w-[780px] text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-900 text-white uppercase text-[10px] tracking-wider">
+                      <th class="py-3 px-4">Usuario</th>
+                      <th class="py-3 px-3">Rol</th>
+                      <th class="py-3 px-3">Estado</th>
+                      <th class="py-3 px-3">Credencial Temporal</th>
+                      <th class="py-3 px-4 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="managedUsersTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                </table>
+              </div>
+              <div id="managedUsersList" class="hidden"></div>
+            </div>
+          </div>
+
+          <!-- PANE 3: AUDITORÍA (Ancho completo) -->
+          <div id="supPaneAudit" class="hidden">
+            <div class="mitagi-card p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display font-bold text-lg text-slate-900">Registro de Auditoría del Servidor</h3>
+                  <p class="text-xs text-slate-500">Últimos 100 eventos de acceso, cambios de contraseña y gestión de cuentas.</p>
                 </div>
-                <div id="adminTestAccountsList" class="space-y-2 text-xs">
-                  <button type="button" onclick="loadTestStudentAccounts()" class="text-blue-600 hover:underline font-semibold">Cargar cuentas de testeo activas</button>
+                <div class="flex items-center gap-2">
+                  <select id="auditFilterSelect" onchange="renderFilteredAuditLogs()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold">
+                    <option value="ALL">Todos los eventos</option>
+                    <option value="FAILS">Fallos y Bloqueos</option>
+                    <option value="USERS">Gestión de cuentas</option>
+                  </select>
+                  <button type="button" onclick="exportAuditCsv()" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-download"></i><span>Exportar CSV</span>
+                  </button>
                 </div>
               </div>
+              <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full min-w-[700px] text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-900 text-white uppercase text-[10px] tracking-wider">
+                      <th class="py-3 px-4">Fecha</th>
+                      <th class="py-3 px-3">Evento</th>
+                      <th class="py-3 px-3">Usuario</th>
+                      <th class="py-3 px-3">Detalle</th>
+                      <th class="py-3 px-4 text-right">IP</th>
+                    </tr>
+                  </thead>
+                  <tbody id="auditLogList" class="divide-y divide-slate-200 bg-white font-mono-tech text-[11px]"></tbody>
+                </table>
+              </div>
             </div>
+          </div>
 
-            <div class="lg:col-span-5 space-y-5">
+          <!-- PANE 4: AVISOS & RESPALDO JSON -->
+          <div id="supPaneTools" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
               <div class="mitagi-card p-6 space-y-3">
+                <h3 class="font-display font-bold text-lg text-slate-900">Publicar Aviso</h3>
+                <form onsubmit="event.preventDefault(); addAdminNotice();" class="space-y-3 text-xs">
+                  <select id="noticeUniInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                    <option value="TODAS">Todas las universidades</option><option value="UNMSM">UNMSM</option><option value="UNFV">UNFV</option><option value="UCV">UCV</option>
+                  </select>
+                  <input type="text" id="noticeTitleInput" required placeholder="Título del aviso" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
+                  <textarea id="noticeBodyInput" rows="3" required placeholder="Mensaje..." class="w-full rounded-xl border border-slate-300 px-3 py-2 resize-none"></textarea>
+                  <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="noticePinnedInput"> Fijar aviso importante (visible en la Landing)</label>
+                  <div><button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Publicar Aviso</button></div>
+                </form>
+              </div>
+              <div class="mitagi-card p-6 space-y-4">
                 <h3 class="font-display font-bold text-lg text-slate-900">Respaldo Total (JSON)</h3>
+                <p class="text-xs text-slate-600">Exporta o restaura toda la información académica en formato JSON.</p>
                 <div class="flex flex-wrap gap-2">
                   <button type="button" onclick="exportMitagiBackupJson()" class="px-4 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">Exportar JSON</button>
                   <label class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold cursor-pointer">
                     Importar JSON<input type="file" accept=".json" class="hidden" onchange="importMitagiBackupJson(event)">
                   </label>
-                  <button type="button" onclick="clearAcademicState()" class="px-4 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Vaciar cursos/alumnos</button>
+                  <button type="button" onclick="clearAcademicState()" class="px-4 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">Vaciar cursos/alumnos</button>
                 </div>
-              </div>
-
-              <div class="mitagi-card p-6 space-y-3">
-                <h3 class="font-display font-bold text-lg text-slate-900">Publicar Aviso</h3>
-                <form onsubmit="event.preventDefault(); addAdminNotice();" class="space-y-2.5 text-xs">
-                  <select id="noticeUniInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
-                    <option value="TODAS">Todas las universidades</option><option value="UNMSM">UNMSM</option><option value="UNFV">UNFV</option><option value="UCV">UCV</option>
-                  </select>
-                  <input type="text" id="noticeTitleInput" required placeholder="Título del aviso" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
-                  <textarea id="noticeBodyInput" rows="2" required placeholder="Mensaje..." class="w-full rounded-xl border border-slate-300 px-3 py-2 resize-none"></textarea>
-                  <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="noticePinnedInput"> Fijar aviso importante</label>
-                  <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Publicar</button>
-                </form>
-              </div>
-
-              <div class="mitagi-card p-6 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="font-display font-bold text-lg text-slate-900">Accesos Reales (Auditoría)</h3>
-                  <div class="flex items-center gap-2">
-                    <select id="auditFilterSelect" onchange="renderFilteredAuditLogs()" class="rounded-xl border border-slate-300 px-2.5 py-1 text-xs font-bold">
-                      <option value="ALL">Todos</option>
-                      <option value="FAILS">Fallos y Bloqueos</option>
-                      <option value="USERS">Gestión de cuentas</option>
-                    </select>
-                    <button type="button" onclick="exportAuditCsv()" class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold">Exportar CSV</button>
-                  </div>
-                </div>
-                <div id="auditLogList" class="space-y-1 text-[11px] font-mono-tech max-h-64 overflow-y-auto"></div>
               </div>
             </div>
           </div>
@@ -1714,6 +1738,50 @@
   </div>
 
   <script src="./pro-features.js?v=20261214b"></script>
+  <!-- ==================== MODALES NUEVA CUENTA / ALTA MASIVA ==================== -->
+  <div id="createUserModal" class="hidden fixed inset-0 z-[75] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeCreateUserModal()">
+    <form onsubmit="event.preventDefault(); createManagedUser();" onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-xl text-slate-900">Nueva Cuenta</h3>
+        <button type="button" onclick="closeCreateUserModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" id="newAccUsername" required placeholder="Usuario (ej: j.perez)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
+        <select id="newAccRole" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+          <option value="estudiante">Estudiante</option>
+          <option value="docente">Docente</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </div>
+      <input type="text" id="newAccFullName" required placeholder="Nombre completo" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
+      <div class="relative">
+        <input type="password" id="newAccPassword" minlength="10" placeholder="Contraseña (vacío = se genera temporal)" class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-10 font-mono">
+        <button type="button" onclick="togglePasswordVisibility('newAccPassword', this)" aria-label="Mostrar u ocultar contraseña" class="absolute inset-y-0 right-0 px-3 text-slate-500 hover:text-slate-800"><i class="fa-regular fa-eye"></i></button>
+      </div>
+      <input type="email" id="newAccEmail" placeholder="Correo (para acceso con Google, opcional)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold">
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeCreateUserModal()" class="px-4 py-2 rounded-full bg-slate-100 text-slate-800 font-bold">Cancelar</button>
+        <button type="submit" class="px-5 py-2 rounded-full bg-[#1d4ed8] text-white font-bold">Crear Cuenta</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="bulkUsersModal" class="hidden fixed inset-0 z-[75] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeBulkUsersModal()">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-3 shadow-2xl text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-xl text-slate-900">Alta Masiva de Alumnos</h3>
+        <button type="button" onclick="closeBulkUsersModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
+      </div>
+      <p class="text-slate-600">Una línea por alumno: <code class="font-mono">código, nombre, correo opcional</code></p>
+      <textarea id="bulkStudentsText" rows="5" placeholder="20251042, Quispe Huamán Alejandro, a.quispe@unmsm.edu.pe" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></textarea>
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button type="button" id="bulkDownloadBtn" onclick="downloadBulkCredentials()" class="hidden px-4 py-2 rounded-full bg-slate-100 text-slate-900 font-bold">Descargar CSV</button>
+        <button type="button" onclick="closeBulkUsersModal()" class="px-4 py-2 rounded-full bg-slate-100 text-slate-800 font-bold">Cerrar</button>
+        <button type="button" onclick="bulkCreateStudents()" class="px-5 py-2 rounded-full bg-emerald-700 text-white font-bold">Crear cuentas</button>
+      </div>
+    </div>
+  </div>
+
   <script src="./landing-pro.js?v=20261225a"></script>
   <!-- ==================== MODAL MI PERFIL ==================== -->
   <div id="profileModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeProfileModal()">
