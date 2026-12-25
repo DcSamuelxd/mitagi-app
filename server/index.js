@@ -47,6 +47,7 @@ app.use(express.static(path.join(__dirname, '../public')));
 const { requireAuth, requireRole } = require('./middleware/auth');
 const staffOnly = [requireAuth, requireRole('docente', 'admin')];
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/public', require('./routes/public'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/courses', staffOnly, require('./routes/student-import'));
 app.use('/api/courses', staffOnly, require('./routes/courses'));

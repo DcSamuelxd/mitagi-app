@@ -76,6 +76,7 @@ function migrate(db) {
 
   try { db.exec('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)'); } catch {}
   try { db.exec('CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at)'); } catch {}
+  try { db.exec('CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)'); } catch {}
 }
 
 function clientIp(req) {
