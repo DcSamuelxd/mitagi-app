@@ -1,0 +1,213 @@
+/* ============================================================================
+   MITAGI DESIGN SYSTEM (frontend-design + impeccable + taste-skill)
+   Dirección: Precisión Matemática Editorial (Landing) + SaaS Calmo (Intranet)
+   ============================================================================ */
+
+:root {
+  --ds-bg: #f6f7f9;
+  --ds-surface: #ffffff;
+  --ds-surface-subtle: #f1f3f6;
+  --ds-border: rgba(15, 23, 42, 0.09);
+  --ds-border-strong: rgba(15, 23, 42, 0.16);
+  --ds-ink: #0f172a;
+  --ds-ink-muted: #475569;
+  --ds-ink-subtle: #64748b;
+  --ds-hero-bg: #08101f;
+  --ds-accent: var(--uni-primary, #1d4ed8);
+  --ds-radius-sm: 10px;
+  --ds-radius-md: 14px;
+  --ds-radius-lg: 18px;
+}
+
+body.theme-dark {
+  --ds-bg: #0a0e17;
+  --ds-surface: #111827;
+  --ds-surface-subtle: #172033;
+  --ds-border: rgba(255, 255, 255, 0.08);
+  --ds-border-strong: rgba(255, 255, 255, 0.14);
+  --ds-ink: #f1f5f9;
+  --ds-ink-muted: #cbd5e1;
+  --ds-ink-subtle: #94a3b8;
+}
+
+/* ---------- Base & Focus Accessibility ---------- */
+body {
+  background-color: var(--ds-bg);
+  color: var(--ds-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Tipografía con intención ---------- */
+h1, h2, h3 {
+  letter-spacing: -0.025em;
+}
+#viewLanding h1 {
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+#viewLanding #docBio {
+  max-width: 62ch;
+  line-height: 1.68;
+}
+
+/* ---------- Landing Editorial (Persuade) ---------- */
+#viewLanding .mitagi-hero-bg {
+  background-color: var(--ds-hero-bg);
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    radial-gradient(ellipse 70% 55% at 80% 15%, rgba(29, 78, 216, 0.22), transparent 65%);
+  background-size: 40px 40px, 40px 40px, 100% 100%;
+}
+
+#viewLanding header {
+  background: rgba(8, 16, 31, 0.88);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+#viewLanding .mitagi-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+#viewLanding .mitagi-card:hover {
+  border-color: var(--ds-border-strong);
+  box-shadow: 0 10px 24px -16px rgba(15, 23, 42, 0.22);
+  transform: translateY(-2px);
+}
+
+#viewLanding #docente,
+#viewLanding #plataforma {
+  background-color: var(--ds-surface);
+  border-color: var(--ds-border);
+}
+
+#viewLanding details {
+  background: var(--ds-surface-subtle);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+#viewLanding details[open] {
+  border-color: var(--ds-border-strong);
+}
+
+/* ---------- Login Split-Screen (Calma & Confianza) ---------- */
+#viewAuth > div:first-child {
+  background-color: var(--ds-hero-bg);
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+#viewAuth > div:last-child {
+  background-color: var(--ds-bg);
+}
+#viewAuth .mitagi-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.22);
+}
+
+/* ---------- Intranet SaaS (Operate) ---------- */
+#appShell > header {
+  border-bottom: 1px solid var(--ds-border);
+  box-shadow: none;
+}
+
+#appShell .mitagi-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+body.theme-dark #appShell .mitagi-card {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  box-shadow: none;
+}
+
+/* Evitar "pill soup": bordes y pesos sobrios en tablas */
+#appShell table thead th {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  border-bottom: 1px solid var(--ds-border-strong);
+}
+#appShell table tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+/* Inputs consistentes y nítidos */
+#appShell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+#appShell select,
+#appShell textarea,
+#viewAuth input:not([type="checkbox"]),
+#viewLanding input[type="search"] {
+  border-color: var(--ds-border-strong);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+#appShell input:not([type="checkbox"]):not([type="radio"]):focus,
+#appShell select:focus,
+#appShell textarea:focus {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-accent) 18%, transparent);
+  outline: none;
+}
+
+/* Botones sin elevación exagerada en modo Operate */
+#appShell button:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.25);
+}
+#appShell button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Sub-pestañas de Admin y Aulas limpias */
+#supportSubTabs {
+  background: var(--ds-surface-subtle);
+  border: 1px solid var(--ds-border);
+}
+body.theme-dark #supportSubTabs {
+  background: var(--ds-surface-subtle);
+  border-color: var(--ds-border);
+}
+
+/* Breadcrumbs editoriales */
+#mitagiBreadcrumbs {
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+/* Modales con elevación limpia */
+[id$="Modal"] > form,
+[id$="Modal"] > div {
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-lg);
+}
+body.theme-dark [id$="Modal"] > form,
+body.theme-dark [id$="Modal"] > div {
+  background: var(--ds-surface) !important;
+  color: var(--ds-ink) !important;
+  border-color: var(--ds-border-strong) !important;
+}
+
+/* Respeto estricto a reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  #viewLanding .mitagi-card,
+  #appShell button,
+  #viewLanding details {
+    transition: none !important;
+    transform: none !important;
+  }
+}
