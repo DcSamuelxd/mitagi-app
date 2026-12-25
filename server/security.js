@@ -60,7 +60,8 @@ function migrate(db) {
     { name: 'student_code', def: "TEXT DEFAULT ''" },
     { name: 'token_version', def: 'INTEGER NOT NULL DEFAULT 1' },
     { name: 'avatar_url', def: "TEXT DEFAULT ''" },
-    { name: 'bio', def: "TEXT DEFAULT ''" }
+    { name: 'bio', def: "TEXT DEFAULT ''" },
+    { name: 'temp_password_hint', def: "TEXT DEFAULT ''" }
   ];
 
   const existing = new Set();

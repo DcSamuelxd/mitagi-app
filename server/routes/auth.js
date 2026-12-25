@@ -170,13 +170,13 @@ router.post('/change-password', requireAuth, (req, res) => {
   const bad = sec.validatePasswordPolicy(new_password);
   if (bad) return res.status(400).json({ error: bad });
   if (new_password === current_password) return res.status(400).json({ error: 'La nueva contraseña debe ser distinta' });
-  db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?').run(bcrypt.hashSync(new_password, 12), u.id);
+  db.prepare("UPDATE users SET password_hash = ?, must_change_password = 0, temp_password_hint = '' WHERE id = ?").run(bcrypt.hashSync(new_password, 12), u.id);
   db.prepare("UPDATE student_credentials SET temp_password_enc = '', status = 'activa', updated_at = CURRENT_TIMESTAMP WHERE user_id = ?").run(u.id);
   sec.audit(db, u.id, 'PASSWORD_CHANGED', '', sec.clientIp(req));
   res.json({ ok: true });
 });
 
-const USER_COLS = 'id, username, full_name, role, email, active, student_code, totp_enabled, must_change_password, locked_until, created_at';
+const USER_COLS = 'id, username, full_name, role, email, active, student_code, totp_enabled, must_change_password, locked_until, temp_password_hint, created_at';
 
 function canManage(actor, target) {
   if (actor.role === 'admin') return true;
@@ -209,9 +209,10 @@ router.post('/users', requireAuth, requireRole('admin', 'docente'), (req, res) =
     password = sec.generateTempPassword();
   }
   try {
+    const hint = role === 'estudiante' ? password : '';
     const info = db.prepare(
-      'INSERT INTO users (username, full_name, role, password_hash, email, student_code, must_change_password) VALUES (?, ?, ?, ?, ?, ?, 1)'
-    ).run(username, full_name, role, bcrypt.hashSync(password, 12), String(b.email || '').trim(), String(b.student_code || '').trim());
+      'INSERT INTO users (username, full_name, role, password_hash, email, student_code, must_change_password, temp_password_hint) VALUES (?, ?, ?, ?, ?, ?, 1, ?)'
+    ).run(username, full_name, role, bcrypt.hashSync(password, 12), String(b.email || '').trim(), String(b.student_code || '').trim(), hint);
     sec.audit(db, req.user.id, 'USER_CREATED', `${username} (${role})`, sec.clientIp(req));
     const user = db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).get(info.lastInsertRowid);
     res.status(201).json({ user, temp_password: password });
@@ -230,6 +231,14 @@ router.patch('/users/:id', requireAuth, requireRole('admin', 'docente'), (req, r
   const self = target.id === req.user.id;
   const sets = [];
   const vals = [];
+  if (typeof b.username === 'string' && b.username.trim() !== target.username) {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Solo el administrador puede cambiar nombres de usuario' });
+    const newUsername = b.username.trim();
+    if (!/^[A-Za-z0-9._@-]{3,40}$/.test(newUsername)) return res.status(400).json({ error: 'Usuario inválido (3–40 caracteres: letras, números, . _ @ -)' });
+    const clash = db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id <> ?').get(newUsername, target.id);
+    if (clash) return res.status(409).json({ error: 'Ese nombre de usuario ya está en uso' });
+    sets.push('username = ?'); vals.push(newUsername);
+  }
   if (typeof b.full_name === 'string' && b.full_name.trim()) { sets.push('full_name = ?'); vals.push(b.full_name.trim()); }
   if (typeof b.email === 'string') { sets.push('email = ?'); vals.push(b.email.trim()); }
   if (typeof b.student_code === 'string') { sets.push('student_code = ?'); vals.push(b.student_code.trim()); }
@@ -251,7 +260,11 @@ router.patch('/users/:id', requireAuth, requireRole('admin', 'docente'), (req, r
     db.prepare('UPDATE users SET role = ?, active = ? WHERE id = ?').run(target.role, target.active, target.id);
     return res.status(400).json({ error: 'Debe existir al menos un administrador activo' });
   }
-  sec.audit(db, req.user.id, 'USER_UPDATED', `${target.username}: ${sets.map(s => s.split(' ')[0]).join(',')}`, sec.clientIp(req));
+  sec.audit(db, req.user.id, b.username ? 'USERNAME_CHANGED' : 'USER_UPDATED', `${target.username}: ${sets.map(s => s.split(' ')[0]).join(',')}`, sec.clientIp(req));
+  const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(target.id);
+  if (self && b.username && updatedUser.username !== target.username) {
+    issueSession(req, res, updatedUser);
+  }
   res.json({ user: db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).get(target.id) });
 });
 
@@ -260,8 +273,9 @@ router.post('/users/:id/reset-password', requireAuth, requireRole('admin', 'doce
   if (!target) return res.status(404).json({ error: 'No encontrado' });
   if (!canManage(req.user, target)) return res.status(403).json({ error: 'Permisos insuficientes' });
   const temp = sec.generateTempPassword();
-  db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1, failed_attempts = 0, locked_until = 0 WHERE id = ?')
-    .run(bcrypt.hashSync(temp, 12), target.id);
+  const hint = target.role === 'estudiante' ? temp : '';
+  db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1, failed_attempts = 0, locked_until = 0, temp_password_hint = ? WHERE id = ?')
+    .run(bcrypt.hashSync(temp, 12), hint, target.id);
   sec.audit(db, req.user.id, 'PASSWORD_RESET', target.username, sec.clientIp(req));
   res.json({ temp_password: temp });
 });
@@ -281,7 +295,7 @@ router.post('/users/bulk', requireAuth, requireRole('admin', 'docente'), (req, r
   const created = [];
   const skipped = [];
   const insert = db.prepare(
-    "INSERT INTO users (username, full_name, role, password_hash, email, student_code, must_change_password) VALUES (?, ?, 'estudiante', ?, ?, ?, 1)"
+    "INSERT INTO users (username, full_name, role, password_hash, email, student_code, must_change_password, temp_password_hint) VALUES (?, ?, 'estudiante', ?, ?, ?, 1, ?)"
   );
   db.transaction(() => {
     list.forEach(s => {
@@ -290,7 +304,7 @@ router.post('/users/bulk', requireAuth, requireRole('admin', 'docente'), (req, r
       if (code.length < 3 || !name) return;
       if (db.prepare('SELECT 1 FROM users WHERE LOWER(username) = LOWER(?)').get(code)) { skipped.push(code); return; }
       const pw = sec.generateTempPassword();
-      insert.run(code, name, bcrypt.hashSync(pw, 12), String(s.email || '').trim(), code);
+      insert.run(code, name, bcrypt.hashSync(pw, 12), String(s.email || '').trim(), code, pw);
       created.push({ code, name, username: code, password: pw });
     });
   })();
