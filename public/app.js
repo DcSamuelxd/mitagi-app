@@ -255,6 +255,14 @@ function showLoginError(msg) {
   if (!err) return;
   err.textContent = msg;
   err.classList.toggle('hidden', !msg);
+  if (msg) {
+    const card = err.closest('.mitagi-card');
+    if (card) {
+      card.classList.remove('auth-shake');
+      void card.offsetWidth;
+      card.classList.add('auth-shake');
+    }
+  }
 }
 
 async function handleAuthResponse(res) {
@@ -278,12 +286,17 @@ async function finalizeLogin(user) {
 async function submitLocalLogin() {
   const username = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPass').value;
+  const btn = document.querySelector('#viewAuth form button[type="submit"]');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Ingresando...'; }
   showLoginError('');
   try {
     const res = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
     await handleAuthResponse(res);
   } catch {
     showLoginError('No se pudo conectar con el servidor de autenticación.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
   }
 }
 
@@ -2813,8 +2826,31 @@ function renderStudentAttendancePanel() {
 }
 
 // ==================== TAB 6: SOPORTE ADMIN (DC CORP) ====================
+function switchSupportSubTab(sub) {
+  const isAdmin = uiState.session?.role === 'admin';
+  const target = (sub === 'server' && !isAdmin) ? 'users' : (sub || (isAdmin ? 'server' : 'users'));
+  uiState.supportSubTab = target;
+  const panes = { server: 'supPaneServer', users: 'supPaneUsers', audit: 'supPaneAudit', tools: 'supPaneTools' };
+  Object.entries(panes).forEach(([k, id]) => document.getElementById(id)?.classList.toggle('hidden', k !== target));
+  document.querySelectorAll('#supportSubTabs .sup-subtab-btn').forEach(btn => {
+    const key = btn.getAttribute('data-suptab');
+    if (key === 'server') btn.classList.toggle('hidden', !isAdmin);
+    const active = key === target;
+    btn.classList.toggle('bg-[#0a1628]', active);
+    btn.classList.toggle('text-white', active);
+    btn.classList.toggle('text-slate-700', !active);
+  });
+}
+
+function openCreateUserModal() { document.getElementById('createUserModal')?.classList.remove('hidden'); }
+function closeCreateUserModal() { document.getElementById('createUserModal')?.classList.add('hidden'); }
+function openBulkUsersModal() { document.getElementById('bulkUsersModal')?.classList.remove('hidden'); }
+function closeBulkUsersModal() { document.getElementById('bulkUsersModal')?.classList.add('hidden'); }
+
 function renderSupportTab() {
-  loadAdminMetrics();
+  const isAdmin = uiState.session?.role === 'admin';
+  switchSupportSubTab(uiState.supportSubTab || (isAdmin ? 'server' : 'users'));
+  if (isAdmin) loadAdminMetrics();
   loadManagedUsers();
   loadAuditLog();
 }
@@ -2958,9 +2994,15 @@ async function triggerAdminVacuum(btn) {
   }
 }
 
+function copyStudentWaMsg(username, pass) {
+  const msg = `Hola, tus credenciales para la Intranet MITAGI son:\nUsuario: ${username}\nContraseña temporal: ${pass}\nAl ingresar te pedirá cambiarla por una personal.`;
+  navigator.clipboard?.writeText(msg).then(() => showMitagiToast('Mensaje para WhatsApp copiado.')).catch(() => showMitagiToast(msg));
+}
+
 function renderFilteredManagedUsers() {
+  const tbody = document.getElementById('managedUsersTableBody');
   const box = document.getElementById('managedUsersList');
-  if (!box) return;
+  if (!tbody && !box) return;
   const q = (document.getElementById('managedUsersSearch')?.value || '').trim().toLowerCase();
   const roleF = document.getElementById('managedUsersRoleFilter')?.value || 'ALL';
   const now = Date.now();
@@ -2970,31 +3012,54 @@ function renderFilteredManagedUsers() {
     if (q && !`${u.username} ${u.full_name} ${u.email || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
-  box.innerHTML = list.map(u => {
-    const locked = Number(u.locked_until || 0) > now;
-    const isStu = u.role === 'estudiante';
-    const credHtml = isStu
-      ? (u.temp_password_hint
-        ? `<div class="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-mono-tech text-[11px]">Clave temp: <strong>${esc(u.temp_password_hint)}</strong><button type="button" onclick="copyTempCredential('${esc(u.temp_password_hint)}')" class="underline font-bold">Copiar</button></div>`
-        : '<span class="block mt-0.5 text-[10px] text-slate-500">Clave personal definida por el alumno</span>')
-      : '';
-    return `
-      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border ${u.active ? 'bg-slate-50 border-slate-200' : 'bg-rose-50 border-rose-200'}">
-        <div class="min-w-0">
-          <span class="font-bold text-slate-900">${esc(u.full_name)}</span>
-          <span class="text-slate-500 font-mono-tech ml-1.5">${esc(u.username)}</span>
-          <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold uppercase text-[10px] ml-1">${esc(u.role)}</span>
-          ${locked ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px] ml-1">Bloqueada</span>' : ''}
-          ${credHtml}
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          ${locked ? `<button type="button" onclick="unlockManagedUser(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold">Desbloquear</button>` : ''}
-          ${isAdmin ? `<button type="button" onclick="renameManagedUser(${Number(u.id)}, '${esc(u.username)}')" class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-900 font-bold">Cambiar usuario</button>` : ''}
-          <button type="button" onclick="resetManagedPassword(${Number(u.id)})" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">Reset clave</button>
-          <button type="button" onclick="toggleManagedUser(${Number(u.id)}, ${u.active ? 0 : 1})" class="px-2.5 py-1 rounded-full ${u.active ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'} font-bold">${u.active ? 'Desactivar' : 'Activar'}</button>
-        </div>
-      </div>`;
-  }).join('') || '<p class="text-slate-500">Sin usuarios que coincidan.</p>';
+  const roleCls = {
+    admin: 'bg-slate-900 text-white',
+    docente: 'bg-blue-100 text-blue-800',
+    estudiante: 'bg-slate-100 text-slate-700'
+  };
+  if (tbody) {
+    tbody.innerHTML = list.map(u => {
+      const locked = Number(u.locked_until || 0) > now;
+      const ini = String(u.full_name || u.username || 'U').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase();
+      const statusHtml = locked
+        ? '<span class="inline-flex items-center gap-1.5 text-rose-700 font-semibold"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Bloqueada</span>'
+        : (u.active
+          ? '<span class="inline-flex items-center gap-1.5 text-emerald-700 font-semibold"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Activo</span>'
+          : '<span class="inline-flex items-center gap-1.5 text-slate-500 font-semibold"><span class="w-2 h-2 rounded-full bg-slate-400"></span>Inactivo</span>');
+      const credCell = u.role === 'estudiante'
+        ? (u.temp_password_hint
+          ? `<div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-950 font-mono-tech text-[11px]">
+              <span>${esc(u.temp_password_hint)}</span>
+              <button type="button" title="Copiar clave" onclick="copyTempCredential('${esc(u.temp_password_hint)}')" class="text-amber-800 hover:text-amber-950"><i class="fa-regular fa-copy"></i></button>
+              <button type="button" title="Copiar mensaje WhatsApp" onclick="copyStudentWaMsg('${esc(u.username)}','${esc(u.temp_password_hint)}')" class="text-emerald-700 hover:text-emerald-900"><i class="fa-brands fa-whatsapp"></i></button>
+            </div>`
+          : `<div class="inline-flex items-center gap-2"><span class="text-slate-500 text-[11px]">Clave personal</span><button type="button" onclick="resetManagedPassword(${Number(u.id)})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] inline-flex items-center gap-1"><i class="fa-solid fa-key text-[10px]"></i><span>Nueva clave temp.</span></button></div>`)
+        : `<button type="button" onclick="resetManagedPassword(${Number(u.id)})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] inline-flex items-center gap-1"><i class="fa-solid fa-key text-[10px]"></i><span>Reset clave</span></button>`;
+      return `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0">${esc(ini)}</span>
+              <div class="min-w-0">
+                <p class="font-bold text-slate-900 truncate">${esc(u.full_name)}</p>
+                <p class="text-[11px] font-mono-tech text-slate-500 truncate">${esc(u.username)}${u.email ? ` · ${esc(u.email)}` : ''}</p>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${roleCls[u.role] || roleCls.estudiante}">${esc(u.role)}</span></td>
+          <td class="py-3 px-3">${statusHtml}</td>
+          <td class="py-3 px-3">${credCell}</td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              ${locked ? `<button type="button" title="Desbloquear" onclick="unlockManagedUser(${Number(u.id)})" class="w-8 h-8 rounded-lg hover:bg-emerald-50 text-emerald-700"><i class="fa-solid fa-lock-open"></i></button>` : ''}
+              ${isAdmin ? `<button type="button" title="Cambiar usuario" onclick="renameManagedUser(${Number(u.id)}, '${esc(u.username)}')" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-pen"></i></button>` : ''}
+              <button type="button" title="Nueva clave temporal" onclick="resetManagedPassword(${Number(u.id)})" class="w-8 h-8 rounded-lg hover:bg-amber-50 text-amber-700"><i class="fa-solid fa-key"></i></button>
+              <button type="button" title="${u.active ? 'Desactivar' : 'Activar'}" onclick="toggleManagedUser(${Number(u.id)}, ${u.active ? 0 : 1})" class="w-8 h-8 rounded-lg ${u.active ? 'hover:bg-rose-50 text-rose-700' : 'hover:bg-emerald-50 text-emerald-700'}"><i class="fa-solid fa-power-off"></i></button>
+            </div>
+          </td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="5" class="py-8 text-center text-slate-500">Sin usuarios que coincidan.</td></tr>';
+  }
 }
 
 function copyTempCredential(text) {
@@ -3083,6 +3148,7 @@ async function createManagedUser() {
     }
     ['newAccUsername', 'newAccFullName', 'newAccPassword', 'newAccEmail'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     showAccountResult(`Cuenta ${data.user.username} creada. Contraseña temporal (se muestra una sola vez): ${data.temp_password || '(la que definiste)'}`);
+    closeCreateUserModal();
     loadManagedUsers();
   } catch {
     showMitagiToast('Error de conexión al crear cuenta.');
@@ -3095,7 +3161,8 @@ async function resetManagedPassword(id) {
     const res = await apiFetch(`/api/auth/users/${id}/reset-password`, { method: 'POST' });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { showMitagiToast(data.error || 'No se pudo resetear.'); return; }
-    showAccountResult(`Nueva contraseña temporal (una sola vez): ${data.temp_password}`);
+    showAccountResult(`Nueva contraseña temporal generada: ${data.temp_password}`);
+    loadManagedUsers();
   } catch { showMitagiToast('Error de conexión.'); }
 }
 
@@ -3200,11 +3267,18 @@ function renderFilteredAuditLogs() {
     if (f === 'USERS') return /USER_|BULK_|PASSWORD_|CREDENTIALS/.test(a);
     return true;
   });
-  box.innerHTML = list.map(l => `
-      <div class="flex justify-between gap-2 border-b border-slate-100 py-1">
-        <span><strong>${esc(l.action)}</strong> ${esc(l.username || '')} <span class="text-slate-500">${esc(l.details || '')}</span></span>
-        <span class="text-slate-400 whitespace-nowrap">${esc(l.ip || '')} · ${esc(l.created_at || '')}</span>
-      </div>`).join('') || '<p class="text-slate-500">Sin registros.</p>';
+  box.innerHTML = list.map(l => {
+    const a = String(l.action || '');
+    const evCls = /FAIL|LOCKED/.test(a) ? 'bg-rose-100 text-rose-800' : (/OK|UNLOCKED|CREATED/.test(a) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700');
+    return `
+      <tr class="hover:bg-slate-50/80">
+        <td class="py-2.5 px-4 text-slate-500 whitespace-nowrap">${esc(l.created_at || '')}</td>
+        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${evCls}">${esc(a)}</span></td>
+        <td class="py-2.5 px-3 font-bold text-slate-800">${esc(l.username || '—')}</td>
+        <td class="py-2.5 px-3 text-slate-600">${esc(l.details || '—')}</td>
+        <td class="py-2.5 px-4 text-right text-slate-500 whitespace-nowrap">${esc(l.ip || '—')}</td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="5" class="py-6 text-center text-slate-500">Sin registros.</td></tr>';
 }
 
 function exportAuditCsv() {

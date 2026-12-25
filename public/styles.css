@@ -1787,3 +1787,52 @@ body.theme-dark #viewLanding .text-slate-600,
 body.theme-dark #viewLanding .text-slate-700 {
   color: #cbd5e1 !important;
 }
+
+
+/* ==================== ANIMACIONES DEL LOGIN (#viewAuth) ==================== */
+@keyframes authShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+@keyframes authOrbFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-10px) scale(1.03); }
+}
+#viewAuth .auth-shake {
+  animation: authShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+#viewAuth .mitagi-card {
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 24px 50px -22px rgba(15, 23, 42, 0.25);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+#viewAuth input:focus {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+}
+#viewAuth > div:first-child {
+  position: relative;
+  overflow: hidden;
+}
+#viewAuth > div:first-child::before {
+  content: '';
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  top: -80px;
+  right: -80px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(29, 78, 216, 0.35), transparent 70%);
+  animation: authOrbFloat 7s ease-in-out infinite;
+  pointer-events: none;
+}
+body.theme-dark #tabSupport .bg-slate-100 {
+  background-color: rgba(30, 41, 59, 0.9) !important;
+  color: #e2e8f0 !important;
+}
+body.theme-dark #tabSupport table thead tr {
+  background-color: rgba(15, 23, 42, 0.98) !important;
+}
