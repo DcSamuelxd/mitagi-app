@@ -39,6 +39,11 @@ function pushMitagiUrl(path) {
   try { window.history.pushState({}, '', path); } catch {}
 }
 
+function copyCurrentRouteUrl() {
+  const url = window.location.href;
+  navigator.clipboard?.writeText(url).then(() => showMitagiToast('Enlace copiado al portapapeles.')).catch(() => showMitagiToast(url));
+}
+
 function updateDocumentTitleAndBreadcrumbs(tab, sub = '') {
   const parts = [{ label: 'Intranet', path: '/intranet' }];
   if (tab && tab !== 'hub') {
@@ -62,7 +67,7 @@ function updateDocumentTitleAndBreadcrumbs(tab, sub = '') {
     return isLast
       ? `<span class="font-bold text-slate-800">${esc(p.label)}</span>`
       : `<a href="${esc(p.path)}" onclick="event.preventDefault(); navigateMitagi('${esc(p.path)}')" class="hover:text-[#1d4ed8] transition">${esc(p.label)}</a><span class="opacity-50">›</span>`;
-  }).join('');
+  }).join('') + ' <button type="button" onclick="copyCurrentRouteUrl()" title="Copiar enlace de esta sección" class="ml-auto px-2 py-0.5 rounded-full bg-slate-200/70 hover:bg-slate-300/80 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1"><i class="fa-solid fa-link text-[10px]"></i><span>Copiar enlace</span></button>';
 }
 
 function navigateMitagi(path) {
@@ -125,7 +130,13 @@ function applyCurrentRoute() {
       }
       if (typeof _origSwitchTab === 'function') _origSwitchTab('hub');
       updateDocumentTitleAndBreadcrumbs('hub');
+      return;
     }
+    // Fallback para rutas desconocidas
+    try { window.history.replaceState({}, '', '/'); } catch {}
+    document.title = 'MITAGI — Intranet Universitaria';
+    if (typeof _origGoToLanding === 'function') _origGoToLanding();
+    if (typeof showMitagiToast === 'function') showMitagiToast('Ruta no encontrada; redirigido al inicio.');
   } finally {
     suppressingPushState = false;
     document.body.classList.remove('mobile-sidebar-open');
@@ -296,5 +307,10 @@ document.addEventListener('click', (e) => {
   }
 });
 
+window.addEventListener('scroll', () => {
+  const btn = document.getElementById('btnScrollTop');
+  const onLanding = !document.getElementById('viewLanding')?.classList.contains('hidden');
+  if (btn) btn.classList.toggle('hidden', !(onLanding && window.scrollY > 400));
+});
 window.addEventListener('popstate', applyCurrentRoute);
 window.addEventListener('DOMContentLoaded', () => setTimeout(applyCurrentRoute, 80));

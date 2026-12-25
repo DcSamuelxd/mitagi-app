@@ -366,7 +366,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
         <div class="space-y-1">
           <span class="block"><strong>MITAGI</strong> — Mg. Miguel Ángel Tarazona Giraldo · UNFV · UNMSM · UCV</span>
-          <span class="text-slate-400 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sistema Online · Soporte DC Corp · Víctor Samuel Castro Delgado</span>
+          <span class="text-slate-400 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sistema Online · <a href="https://www.dccorp.lat" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:text-white underline font-semibold">Soporte DC Corp</a></span>
         </div>
         <div class="flex flex-wrap items-center gap-4">
           <a href="#docente" class="hover:text-white">Docente</a>
@@ -376,6 +376,9 @@
         </div>
       </div>
     </footer>
+    <button type="button" id="btnScrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Volver arriba" class="hidden no-print fixed bottom-20 right-5 z-40 w-10 h-10 rounded-full bg-[#0a1628] text-white shadow-xl hover:bg-[#1d4ed8] flex items-center justify-center text-sm">
+      <i class="fa-solid fa-arrow-up"></i>
+    </button>
   </div>
 
   <!-- ==================== VISTA 1: LOGIN & REGISTRO (GOOGLE / OUTLOOK / LOCAL) ==================== -->
@@ -413,7 +416,7 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300 pt-4 border-t border-white/10">
-        <span>Soporte Técnico: DC CORP</span>
+        <span>Desarrollado por <a href="https://www.dccorp.lat" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:text-white underline font-semibold">DC Corp</a></span>
         <span class="font-mono-tech">v3.0 • Escala 0–20 + Sustitutorio</span>
       </div>
     </div>
@@ -511,6 +514,7 @@
               <i class="fa-solid fa-sliders"></i><span class="hidden sm:inline">Menú</span>
             </button>
             <div id="headerUserMenuDropdown" class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 p-2 z-50 text-xs space-y-1">
+              <button type="button" onclick="toggleHeaderUserMenu(); navigateMitagi('/');" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 font-semibold flex items-center gap-2"><i class="fa-solid fa-globe w-4 text-slate-500"></i><span>Ver Landing pública</span></button>
               <button type="button" onclick="toggleHeaderUserMenu(); toggleTableDensity();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 font-semibold flex items-center gap-2"><i class="fa-solid fa-table-cells w-4 text-slate-500"></i><span>Densidad de tablas</span></button>
               <button type="button" onclick="toggleHeaderUserMenu(); openChangePassword(false);" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 font-semibold flex items-center gap-2"><i class="fa-solid fa-key w-4 text-slate-500"></i><span>Cambiar contraseña</span></button>
               <button type="button" onclick="toggleHeaderUserMenu(); openShortcutsHelpModal();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 font-semibold flex items-center gap-2"><i class="fa-solid fa-keyboard w-4 text-slate-500"></i><span>Atajos de teclado (?)</span></button>
