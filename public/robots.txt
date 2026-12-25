@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /intranet/
+Disallow: /login
+Disallow: /api/
+
+Sitemap: https://mitagi.pe/sitemap.xml
