@@ -133,6 +133,10 @@ body.theme-dark #viewLanding header {
   line-height: 1;
 }
 
+/* Doble logo automático según tema (Claro = blanco · Oscuro = negro) */
+body.theme-dark .mitagi-logo-light { display: none !important; }
+body:not(.theme-dark) .mitagi-logo-dark { display: none !important; }
+
 .mitagi-tesseract-canvas {
   cursor: grab;
   touch-action: none;

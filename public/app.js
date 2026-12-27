@@ -639,6 +639,9 @@ function getFilteredCourses() {
   if (uiState.uniFilter !== 'TODAS') {
     list = list.filter(c => c.university === uiState.uniFilter);
   }
+  if (typeof courseMatchesActiveSemester === 'function') {
+    list = list.filter(courseMatchesActiveSemester);
+  }
   return list;
 }
 
@@ -698,6 +701,7 @@ function toggleIntranetLightDark() {
 function renderAuthenticatedShell() {
   document.body.classList.add('in-intranet');
   applyMitagiTheme();
+  if (typeof ensureMitagiSemesters === 'function') ensureMitagiSemesters();
   if (typeof applyUniversityAtmosphere === 'function') {
     applyUniversityAtmosphere(uiState.uniFilter === 'TODAS' ? (uiState.teacherUniTab || 'UNFV') : uiState.uniFilter);
   }
@@ -785,6 +789,7 @@ function animateCountUp(el, target, opts = {}) {
 
 // ==================== TAB 1: HUB UNIVERSITARIO CON LOGOS ====================
 function renderHubTab() {
+  if (typeof renderMitagiSemesterBar === 'function') renderMitagiSemesterBar();
   const s = uiState.session;
   const isStudent = s.role === 'student';
   document.getElementById('hubRoleBanner').textContent =
@@ -1278,6 +1283,7 @@ function renderEmptyCoursesState(containerId, uniCode) {
 
 // ==================== TAB 2: AULAS, CURSOS & TEMAS ====================
 function renderClassroomTab() {
+  if (typeof renderMitagiSemesterBar === 'function') renderMitagiSemesterBar();
   const courses = getFilteredCourses();
   const picker = document.getElementById('classroomPickerView');
   const workspace = document.getElementById('classroomWorkspaceView');
@@ -1551,7 +1557,11 @@ function openCourseCreatorDrawer(editCourseId = '', defaultUni = '') {
   document.getElementById('ncUni').value = uni;
   document.getElementById('ncFacultad').value = existing ? existing.facultad : def.facultad;
   document.getElementById('ncEscuela').value = existing ? existing.escuela : def.escuela;
-  document.getElementById('ncSemestre').value = existing ? existing.semestre : '2026-2';
+  if (typeof populateCourseSemesterSelect === 'function') {
+    populateCourseSemesterSelect(existing ? existing.semestre : '');
+  } else {
+    document.getElementById('ncSemestre').value = existing ? existing.semestre : '2026-II';
+  }
   document.getElementById('ncCode').value = existing ? existing.code : '';
   document.getElementById('ncName').value = existing ? existing.name : '';
   document.getElementById('ncSection').value = existing ? existing.section : 'A';

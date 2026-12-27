@@ -47,8 +47,8 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261226f">
-  <link rel="stylesheet" href="./design-system.css?v=20261226f">
+  <link rel="stylesheet" href="./styles.css?v=20261226g">
+  <link rel="stylesheet" href="./design-system.css?v=20261226g">
 </head>
 <body class="min-h-screen flex flex-col">
   <a href="#top" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#b91c3c] focus:text-white focus:text-xs focus:font-semibold">Saltar al contenido</a>
@@ -221,7 +221,8 @@
     <header class="no-print sticky top-0 z-40 backdrop-blur-xl border-b">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <a href="#top" class="flex items-center gap-2.5">
-          <img src="./assets/logo-mitagi.png" alt="MITAGI" width="36" height="36" fetchpriority="high" class="w-9 h-9 rounded-xl object-cover border border-black/10 shrink-0">
+          <img src="./assets/logo-mitagi-light.png" alt="MITAGI" width="36" height="36" fetchpriority="high" class="mitagi-logo-light w-9 h-9 rounded-xl object-cover border border-black/10 shrink-0">
+          <img src="./assets/logo-mitagi.png" alt="MITAGI" width="36" height="36" fetchpriority="high" class="mitagi-logo-dark w-9 h-9 rounded-xl object-cover border border-white/10 shrink-0">
           <div>
             <span class="mitagi-wordmark text-base mitagi-ink block">MITAGI</span>
             <span class="text-[11px] mitagi-muted font-medium block mt-0.5">Consultorio Matemático</span>
@@ -600,7 +601,8 @@
       <div class="px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-3">
           <button type="button" onclick="switchWorkspaceTab('hub')" class="flex items-center gap-2.5 text-left">
-            <img src="./assets/logo-mitagi.png" alt="MITAGI" width="36" height="36" class="w-9 h-9 rounded-xl object-cover border border-white/10 shrink-0">
+            <img src="./assets/logo-mitagi-light.png" alt="MITAGI" width="36" height="36" class="mitagi-logo-light w-9 h-9 rounded-xl object-cover border border-black/10 shrink-0">
+            <img src="./assets/logo-mitagi.png" alt="MITAGI" width="36" height="36" class="mitagi-logo-dark w-9 h-9 rounded-xl object-cover border border-white/10 shrink-0">
             <div>
               <span class="mitagi-wordmark text-base text-white block">MITAGI</span>
               <span class="text-[11px] text-slate-400 font-medium block mt-0.5">Consultorio Matemático</span>
@@ -610,7 +612,7 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="openMitagiVignettes(this)" title="Viñetas (⌘K)"
-            class="px-3.5 py-2 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-xs font-semibold inline-flex items-center gap-2">
+            class="px-3.5 py-2 rounded-full bg-[#b91c3c] hover:bg-[#9f1239] text-white text-xs font-semibold inline-flex items-center gap-2">
             <i class="fa-solid fa-table-cells-large"></i><span>Viñetas</span>
             <span class="hidden sm:inline font-mono-tech text-xs px-1.5 py-0.5 rounded bg-white/15">⌘K</span>
           </button>
@@ -708,9 +710,10 @@
 
         <!-- ==================== TAB 1: HUB UNIVERSITARIO (CON LOGOS) ==================== -->
         <section id="tabHub" class="space-y-6">
+          <div id="hubSemesterBar"></div>
           <div class="mitagi-card p-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span id="hubRoleBanner" class="font-mono-tech text-xs font-bold text-[#1d4ed8]">INTRANET ACADÉMICA</span>
+              <span id="hubRoleBanner" class="font-mono-tech text-xs font-bold text-[#b91c3c]">INTRANET ACADÉMICA</span>
               <h2 id="hubWelcomeTitle" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Panel Universitario</h2>
               <p class="text-xs sm:text-sm text-slate-600 mt-1">Docente titular: <strong>Mg. Miguel Ángel Tarazona Giraldo</strong> — UNFV · UNMSM · UCV.</p>
             </div>
@@ -732,11 +735,12 @@
 
         <!-- ==================== TAB 2: AULAS, CURSOS & SEMANAS PERSONALIZADAS ==================== -->
         <section id="tabClassroom" class="hidden space-y-6">
+          <div id="classroomSemesterBar"></div>
           <!-- Paso 1: Tablero de Aulas agrupado por Universidad -->
           <div id="classroomPickerView" class="space-y-5">
             <div class="mitagi-card p-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">SELECCIONA UN AULA</span>
+                <span class="font-mono-tech text-xs font-bold text-[#b91c3c]">SELECCIONA UN AULA</span>
                 <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Aulas y Temas por Universidad</h2>
               </div>
               <div id="classroomManageBtns" class="hidden flex flex-wrap items-center gap-2">
@@ -744,7 +748,7 @@
                 <button type="button" id="btnExportAllUnfv" onclick="exportAllCoursesOfficialUnfvExcel()" class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
                   <i class="fa-solid fa-file-excel"></i><span>Exportar Todas las Aulas (.xlsx)</span>
                 </button>
-                <button type="button" onclick="openCourseCreatorDrawer()" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold">
+                <button type="button" onclick="openCourseCreatorDrawer()" class="px-4 py-2 rounded-full bg-[#b91c3c] hover:bg-[#9f1239] text-white text-xs font-bold">
                   + Nueva Aula / Curso
                 </button>
               </div>
@@ -791,7 +795,7 @@
                 </div>
                 <div><label class="block font-bold mb-1">Facultad *</label><input type="text" id="ncFacultad" required placeholder="Ingeniería Electrónica e Informática" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
                 <div><label class="block font-bold mb-1">Escuela Profesional *</label><input type="text" id="ncEscuela" required placeholder="Ingeniería de Telecomunicaciones" class="w-full rounded-xl border border-slate-300 px-3 py-2"></div>
-                <div><label class="block font-bold mb-1">Semestre Académico *</label><input type="text" id="ncSemestre" required value="2026-2" placeholder="2026-2" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
+                <div><label class="block font-bold mb-1">Semestre Académico *</label><select id="ncSemestre" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono"></select></div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
                 <div><label class="block font-bold mb-1">Código *</label><input type="text" id="ncCode" required placeholder="100558 M A" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"></div>
@@ -1820,7 +1824,7 @@
   <script src="./reports.js?v=20261226f"></script>
   <script src="./ui-glass.js?v=20261214c"></script>
   <script src="./expo-rubric.js?v=20261214a"></script>
-  <script src="./app.js?v=20261226f"></script>
+  <script src="./app.js?v=20261226g"></script>
   <script src="./admin-panel.js?v=20261214a"></script>
   <a id="landingContactFab" href="#" target="_blank" rel="noopener noreferrer" class="hidden no-print fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xl inline-flex items-center gap-2">
     <i class="fa-brands fa-whatsapp text-base"></i><span>Contactar al Docente</span>
@@ -1991,6 +1995,38 @@
     </form>
   </div>
 
+  <!-- ==================== MODAL GESTOR DE SEMESTRES POR AÑO ==================== -->
+  <div id="semesterManagerModal" class="hidden fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeSemesterManagerModal()">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-5 shadow-2xl text-xs">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="font-display font-bold text-xl text-slate-900">Gestión de Semestres por Año</h3>
+          <p class="text-slate-600 mt-0.5">Organiza ciclos regulares (<strong>I, II</strong>) y verano/recuperación (<strong>N</strong>). Al cerrar un semestre su historial queda protegido.</p>
+        </div>
+        <button type="button" onclick="closeSemesterManagerModal()" aria-label="Cerrar gestor de semestres" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-slate-800">Abrir nuevo semestre o verano</span>
+          <button type="button" id="semMgrNextBtn" onclick="openNextSuggestedSemester()" class="px-3.5 py-1.5 rounded-full bg-[#b91c3c] hover:bg-[#9f1239] text-white font-semibold">+ Abrir siguiente</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+            <span>Año:</span>
+            <input type="number" id="semMgrYearInput" min="2020" max="2099" value="2026" class="w-24 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 font-mono-tech font-bold">
+          </label>
+          <button type="button" onclick="openRegularSemesterFromModal('I')" class="px-3 py-1.5 rounded-full bg-white border border-slate-300 hover:bg-slate-100 font-semibold">+ Ciclo I</button>
+          <button type="button" onclick="openRegularSemesterFromModal('II')" class="px-3 py-1.5 rounded-full bg-white border border-slate-300 hover:bg-slate-100 font-semibold">+ Ciclo II</button>
+          <button type="button" onclick="openSummerSemesterFromModal()" class="px-3.5 py-1.5 rounded-full bg-[#18161a] hover:bg-[#b91c3c] text-white font-semibold">+ Abrir Verano (N)</button>
+        </div>
+      </div>
+
+      <div id="semesterManagerList" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <script src="./semesters.js?v=20261226g"></script>
   <script src="./tesseract-brand.js?v=20261226f"></script>
 </body>
 </html>

@@ -474,7 +474,7 @@ button:active {
 }
 
 .mitagi-sidebar-btn.is-active {
-  background-color: var(--mitagi-blue);
+  background-color: #b91c3c;
   color: #ffffff;
 }
 
