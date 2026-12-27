@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mitagi-v20261215a';
-const STATIC_ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest'];
+const CACHE_NAME = 'mitagi-v20261226f';
+const STATIC_ASSETS = ['./', './index.html', './styles.css', './design-system.css', './manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(STATIC_ASSETS)).catch(() => {}));
@@ -16,12 +16,14 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || req.url.includes('/api/')) return;
-  const isDocOrCode = /\.(html|js|css)(\?|$)/i.test(req.url) || req.mode === 'navigate';
-  if (isDocOrCode) {
+  const isFreshAsset = /\.(html|js|css|svg|png|webp|webmanifest)(\?|$)/i.test(req.url) || req.mode === 'navigate';
+  if (isFreshAsset) {
     e.respondWith(
       fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+        }
         return res;
       }).catch(() => caches.match(req))
     );

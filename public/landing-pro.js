@@ -150,7 +150,21 @@ function renderLandingPinnedNotices(notices) {
     </div>`;
 }
 
-// #5 Tarjetas con acento + #14 Buscador + #15 Clic → Temario público
+// #7 Menú hamburguesa móvil en Landing
+function toggleLandingMobileMenu(force) {
+  const menu = document.getElementById('landingMobileMenu');
+  const btn = document.getElementById('landingMobileMenuBtn');
+  if (!menu) return;
+  const shouldOpen = typeof force === 'boolean' ? force : menu.classList.contains('hidden');
+  menu.classList.toggle('hidden', !shouldOpen);
+  if (btn) {
+    btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    const ic = btn.querySelector('i');
+    if (ic) ic.className = shouldOpen ? 'fa-solid fa-xmark text-sm' : 'fa-solid fa-bars text-sm';
+  }
+}
+
+// #5 Tarjetas con acento + #14 Buscador por curso/tema + #15 Clic → Temario público
 function renderPublicLandingCourses() {
   const grid = document.getElementById('landingCoursesGrid');
   if (!grid || !publicLandingData) return;
@@ -158,11 +172,15 @@ function renderPublicLandingCourses() {
   const q = (document.getElementById('landingCourseSearch')?.value || '').trim().toLowerCase();
   const list = (publicLandingData.courses || []).filter(c => {
     if (filter !== 'TODAS' && c.university !== filter) return false;
-    if (q && !`${c.code} ${c.name} ${c.university}`.toLowerCase().includes(q)) return false;
-    return true;
+    if (!q) return true;
+    const topicsText = (c.weeks || []).map(w => `${w.label || ''} ${w.title || ''}`).join(' ');
+    return `${c.code} ${c.name} ${c.university} ${c.description || ''} ${topicsText}`.toLowerCase().includes(q);
   });
   grid.innerHTML = list.map(c => {
     const u = UNIVERSITIES[c.university] || UNIVERSITIES.UNFV;
+    const matchedWeeks = q
+      ? (c.weeks || []).filter(w => `${w.label || ''} ${w.title || ''}`.toLowerCase().includes(q)).length
+      : 0;
     return `
       <article onclick="openPublicSyllabusModal('${esc(c.id)}')" class="mitagi-card uni-accent-${esc(c.university)} p-5 flex flex-col justify-between gap-4 cursor-pointer">
         <div class="space-y-2">
@@ -172,13 +190,14 @@ function renderPublicLandingCourses() {
           </div>
           <h3 class="font-display font-bold text-base text-slate-900">${esc(c.name)}</h3>
           <p class="text-xs text-slate-600 line-clamp-2">${esc(c.description || '')}</p>
+          ${matchedWeeks > 0 ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-[#b91c3c] text-[11px] font-semibold">${matchedWeeks} tema${matchedWeeks > 1 ? 's' : ''} coincide${matchedWeeks > 1 ? 'n' : ''}</span>` : ''}
         </div>
         <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
           <span class="font-mono-tech text-slate-600 truncate">${esc(c.horario || 'Por definir')}</span>
-          <span class="font-bold text-[#c81e3a] shrink-0">Ver temario →</span>
+          <span class="font-bold text-[#b91c3c] shrink-0">Ver temario →</span>
         </div>
       </article>`;
-  }).join('') || '<div class="col-span-full mitagi-card p-6 text-center text-xs text-slate-500">No hay cátedras que coincidan con la búsqueda.</div>';
+  }).join('') || '<div class="col-span-full mitagi-card p-6 text-center text-xs text-slate-500">No hay cátedras ni temas que coincidan con la búsqueda.</div>';
 }
 
 function openPublicSyllabusModal(courseId) {

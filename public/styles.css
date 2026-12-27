@@ -253,16 +253,18 @@ body:not(.theme-dark) #appShell > header .text-slate-300 {
 
 body:not(.theme-dark) #appShell > header .bg-rose-700,
 body:not(.theme-dark) #appShell > header .bg-\[\#1d4ed8\],
+body:not(.theme-dark) #appShell > header .bg-\[\#c81e3a\],
+body:not(.theme-dark) #appShell > header .bg-\[\#b91c3c\],
 body:not(.theme-dark) .mitagi-sidebar-btn.is-active,
 body:not(.theme-dark) .mitagi-sidebar-btn.is-active * {
   color: #ffffff !important;
 }
 
 .mitagi-card {
-  background-color: rgba(255, 255, 255, 0.80) !important;
+  background-color: rgba(255, 255, 255, 0.92) !important;
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(28, 25, 23, 0.14) !important;
   border-radius: 20px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
@@ -1757,6 +1759,52 @@ body:not(.theme-dark) .uni-tab-btn.is-active {
   .landing-reveal { opacity: 1; transform: none; transition: opacity 0.2s ease; }
 }
 
+/* Contraste tonal nítido en MODO CLARO (#viewLanding) */
+body:not(.theme-dark) #viewLanding {
+  background-color: #ffffff;
+  color: #1c1917;
+}
+body:not(.theme-dark) #viewLanding header {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e2dbd3 !important;
+  box-shadow: 0 1px 0 rgba(28, 25, 23, 0.04);
+  color: #1c1917 !important;
+}
+body:not(.theme-dark) #viewLanding #top {
+  background-color: #efeae2 !important;
+  color: #1c1917 !important;
+  border-bottom: 1px solid #ddd5cb !important;
+}
+body:not(.theme-dark) #viewLanding #docente,
+body:not(.theme-dark) #viewLanding #catedras {
+  background-color: #ffffff !important;
+  color: #1c1917 !important;
+}
+body:not(.theme-dark) #viewLanding #biblioteca,
+body:not(.theme-dark) #viewLanding #plataforma {
+  background-color: #efeae2 !important;
+  border-color: #ddd5cb !important;
+  color: #1c1917 !important;
+}
+body:not(.theme-dark) #viewLanding #biblioteca article,
+body:not(.theme-dark) #viewLanding .mitagi-platform-card,
+body:not(.theme-dark) #viewLanding .mitagi-kpi-card {
+  background-color: #ffffff !important;
+  border-color: #d5cec5 !important;
+  color: #1c1917 !important;
+}
+body:not(.theme-dark) #viewLanding .mitagi-ink {
+  color: #1c1917 !important;
+}
+body:not(.theme-dark) #viewLanding .mitagi-muted {
+  color: #57534e !important;
+}
+body:not(.theme-dark) #viewLanding .mitagi-surface-subtle {
+  background-color: #efeae2 !important;
+  border-color: #d5cec5 !important;
+  color: #1c1917 !important;
+}
+
 body.theme-dark #viewLanding,
 body.theme-dark #viewLanding #catedras,
 body.theme-dark #viewLanding #biblioteca {
@@ -1937,6 +1985,10 @@ body.theme-dark #headerUserMenuDropdown button:hover {
 }
 
 @media print {
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
   .no-print, #appShell > header, #appShell aside.mitagi-sidebar, #mobileBottomDock, #mitagiTopProgress {
     display: none !important;
   }
@@ -1945,5 +1997,9 @@ body.theme-dark #headerUserMenuDropdown button:hover {
     color: #0f172a !important;
     box-shadow: none !important;
     border-color: #cbd5e1 !important;
+  }
+  #studentGradesBoleta, #adminAttReportPreview {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

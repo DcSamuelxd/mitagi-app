@@ -47,10 +47,11 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261226d">
-  <link rel="stylesheet" href="./design-system.css?v=20261226d">
+  <link rel="stylesheet" href="./styles.css?v=20261226f">
+  <link rel="stylesheet" href="./design-system.css?v=20261226f">
 </head>
 <body class="min-h-screen flex flex-col">
+  <a href="#top" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#b91c3c] focus:text-white focus:text-xs focus:font-semibold">Saltar al contenido</a>
   <div id="appleAmbientBg" class="apple-ambient-bg no-print" aria-hidden="true"><span class="ambient-orb orb-1"></span><span class="ambient-orb orb-2"></span><span class="ambient-orb orb-3"></span></div>
 
   <!-- ==================== PORTAL FLIP DE VIÑETAS (⌘K / CTRL+K) ==================== -->
@@ -236,14 +237,23 @@
           <button type="button" id="landingPwaInstallBtn" onclick="promptMitagiPwaInstall()" class="hidden px-3 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5">
             <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Instalar App</span>
           </button>
-          <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-2 rounded-full bg-stone-100 hover:bg-stone-200/80 border border-black/10 mitagi-ink text-xs font-medium inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-palette text-stone-500"></i><span class="hidden sm:inline day-phase-label">Paleta</span>
+          <button type="button" onclick="toggleMitagiLightDark()" aria-label="Cambiar modo claro u oscuro" class="px-3 py-2 rounded-full bg-stone-100 hover:bg-stone-200/80 border border-black/10 mitagi-ink text-xs font-medium inline-flex items-center gap-1.5">
+            <i class="mitagi-theme-icon fa-solid fa-moon text-stone-500"></i><span class="hidden sm:inline mitagi-theme-label">Oscuro</span>
           </button>
           <button type="button" onclick="openAuthView()" class="mitagi-btn-nudge px-4 py-2 rounded-full bg-[#b91c3c] hover:bg-[#9f1239] text-white text-xs font-semibold inline-flex items-center gap-1.5">
             <span>Ingresar a la Intranet</span><i class="fa-solid fa-arrow-right text-[11px]"></i>
           </button>
+          <button type="button" id="landingMobileMenuBtn" onclick="toggleLandingMobileMenu()" aria-label="Abrir menú de navegación" aria-expanded="false" class="md:hidden w-9 h-9 rounded-full bg-stone-100 border border-black/10 mitagi-ink inline-flex items-center justify-center">
+            <i class="fa-solid fa-bars text-sm"></i>
+          </button>
         </div>
       </div>
+      <nav id="landingMobileMenu" class="hidden md:hidden border-t border-black/10 px-4 py-3 space-y-1.5 text-sm" aria-label="Navegación móvil">
+        <a href="#docente" onclick="toggleLandingMobileMenu(false)" class="block px-3 py-2 rounded-xl mitagi-ink hover:bg-stone-100 font-medium">Docente</a>
+        <a href="#biblioteca" onclick="toggleLandingMobileMenu(false)" class="block px-3 py-2 rounded-xl mitagi-ink hover:bg-stone-100 font-medium">Biblioteca Gratuita</a>
+        <a href="#catedras" onclick="toggleLandingMobileMenu(false)" class="block px-3 py-2 rounded-xl mitagi-ink hover:bg-stone-100 font-medium">Cátedras</a>
+        <a href="#plataforma" onclick="toggleLandingMobileMenu(false)" class="block px-3 py-2 rounded-xl mitagi-ink hover:bg-stone-100 font-medium">Sistema de Notas</a>
+      </nav>
     </header>
 
     <!-- Hero Editorial (Marfil + Grafito + Acento Carmesí) -->
@@ -277,6 +287,7 @@
               <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg p-0.5" role="group" aria-label="Vista del Teseracto 4D">
                 <button type="button" data-tmode="volume" onclick="setMitagiTesseractMode('volume')" class="mitagi-tmode-btn px-2.5 py-1 rounded-md text-[10px] font-semibold bg-[#b91c3c] text-white transition">Volumétrico</button>
                 <button type="button" data-tmode="wire" onclick="setMitagiTesseractMode('wire')" class="mitagi-tmode-btn px-2.5 py-1 rounded-md text-[10px] font-semibold text-stone-300 hover:text-white transition">Líneas</button>
+                <button type="button" id="heroTesseractPlayBtn" onclick="toggleMitagiTesseractPlay()" aria-label="Pausar animación 4D" aria-pressed="false" title="Pausar / Reanudar" class="px-2 py-1 rounded-md text-[10px] font-semibold text-stone-300 hover:text-white transition"><i class="fa-solid fa-pause"></i></button>
               </div>
             </div>
 
@@ -350,7 +361,10 @@
               Repositorios abiertos del Consultorio Matemático con guías, formularios, libros y solucionarios. No necesitas iniciar sesión para descargar.
             </p>
           </div>
-          <span class="text-xs font-medium mitagi-muted px-3 py-1 rounded-full mitagi-surface-subtle border">Acceso libre · Sin registro</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium mitagi-muted px-3 py-1 rounded-full mitagi-surface-subtle border">Acceso libre · Sin registro</span>
+            <span class="text-xs font-mono-tech mitagi-muted px-3 py-1 rounded-full mitagi-surface border">Actualizado: Dic 2026</span>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -412,7 +426,7 @@
           <p class="text-sm text-slate-600 mt-1">Cursos dictados por el Mg. Miguel Ángel Tarazona Giraldo. Haz clic en una cátedra para ver su temario.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <input type="search" id="landingCourseSearch" oninput="renderPublicLandingCourses()" placeholder="Buscar curso o código..." class="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold w-48">
+          <input type="search" id="landingCourseSearch" oninput="renderPublicLandingCourses()" placeholder="Buscar curso, código o tema (ej: Laplace)..." aria-label="Buscar curso, código o tema" class="rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold w-56 sm:w-64">
           <div id="landingCourseFilterBar" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
@@ -517,8 +531,8 @@
           <button type="button" onclick="goToPublicLanding()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-medium">
             ← Web Principal
           </button>
-          <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-medium">
-            <i class="fa-solid fa-palette mr-1 text-slate-300"></i><span class="day-phase-label">Paleta</span>
+          <button type="button" onclick="toggleMitagiLightDark()" aria-label="Cambiar modo claro u oscuro" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-medium inline-flex items-center gap-1.5">
+            <i class="mitagi-theme-icon fa-solid fa-moon text-stone-300"></i><span class="mitagi-theme-label">Oscuro</span>
           </button>
         </div>
       </div>
@@ -604,9 +618,9 @@
             class="hidden md:inline-flex toggle-focus-btn px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold items-center gap-1.5">
             <i class="fa-solid fa-expand text-sky-300"></i><span>Ancho completo</span>
           </button>
-          <button type="button" id="mitagiThemeBtn" onclick="toggleIntranetLightDark()"
+          <button type="button" id="mitagiThemeBtn" onclick="toggleMitagiLightDark()" aria-label="Cambiar modo claro u oscuro"
             class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
-            <i id="intranetThemeIcon" class="fa-solid fa-moon text-sky-300"></i><span id="intranetThemeLabel" class="hidden sm:inline">Oscuro</span>
+            <i id="intranetThemeIcon" class="mitagi-theme-icon fa-solid fa-moon text-stone-300"></i><span id="intranetThemeLabel" class="hidden sm:inline mitagi-theme-label">Oscuro</span>
           </button>
           <span id="sessionUserBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-xs font-semibold"></span>
           <button type="button" onclick="goToPublicLanding()" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold">
@@ -1803,10 +1817,10 @@
   <script src="./data.js?v=20261214a"></script>
   <script src="./excel-import.js?v=20261214a"></script>
   <script src="./classroom-pro.js?v=20261215a"></script>
-  <script src="./reports.js?v=20261214a"></script>
+  <script src="./reports.js?v=20261226f"></script>
   <script src="./ui-glass.js?v=20261214c"></script>
   <script src="./expo-rubric.js?v=20261214a"></script>
-  <script src="./app.js?v=20261225b"></script>
+  <script src="./app.js?v=20261226f"></script>
   <script src="./admin-panel.js?v=20261214a"></script>
   <a id="landingContactFab" href="#" target="_blank" rel="noopener noreferrer" class="hidden no-print fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xl inline-flex items-center gap-2">
     <i class="fa-brands fa-whatsapp text-base"></i><span>Contactar al Docente</span>
@@ -1944,7 +1958,7 @@
     </div>
   </div>
 
-  <script src="./landing-pro.js?v=20261226d"></script>
+  <script src="./landing-pro.js?v=20261226f"></script>
   <script src="./router.js?v=20261225c"></script>
   <!-- ==================== MODAL MI PERFIL ==================== -->
   <div id="profileModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeProfileModal()">
@@ -1977,6 +1991,6 @@
     </form>
   </div>
 
-  <script src="./tesseract-brand.js?v=20261226d"></script>
+  <script src="./tesseract-brand.js?v=20261226f"></script>
 </body>
 </html>

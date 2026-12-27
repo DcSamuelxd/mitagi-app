@@ -103,41 +103,60 @@ function getHourDayPhase() {
   return 'noche';
 }
 
-function applyMitagiTheme() {
-  const pref = localStorage.getItem('mitagi_day_phase') || 'auto';
-  const activePhase = pref === 'auto' ? getHourDayPhase() : pref;
-  document.body.setAttribute('data-day-phase', activePhase);
-  document.body.classList.toggle('theme-dark', activePhase === 'noche');
+function getSavedMitagiTheme() {
+  try {
+    const t = localStorage.getItem('mitagi_theme') || localStorage.getItem('mitagi_intranet_theme');
+    return t === 'dark' ? 'dark' : 'light';
+  } catch (_) {
+    return 'light';
+  }
+}
 
-  const labels = {
-    auto: `Auto (${activePhase[0].toUpperCase() + activePhase.slice(1)})`,
-    amanecer: 'Amanecer',
-    dia: 'Día',
-    atardecer: 'Atardecer',
-    noche: 'Noche'
-  };
-  document.querySelectorAll('.day-phase-label').forEach(el => {
-    el.textContent = labels[pref] || 'Paleta';
+function applyMitagiTheme() {
+  const isDark = getSavedMitagiTheme() === 'dark';
+  document.body.removeAttribute('data-day-phase');
+  document.body.classList.toggle('theme-dark', isDark);
+
+  const iconCls = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-stone-500';
+  const labelTxt = isDark ? 'Claro' : 'Oscuro';
+
+  document.querySelectorAll('.mitagi-theme-icon').forEach(el => {
+    el.className = `mitagi-theme-icon ${iconCls}`;
   });
-  document.querySelectorAll('.day-phase-opt').forEach(btn => {
-    const isSel = btn.getAttribute('data-phase-opt') === pref;
-    btn.classList.toggle('ring-2', isSel);
-    btn.classList.toggle('ring-[#1d4ed8]', isSel);
+  document.querySelectorAll('.mitagi-theme-label').forEach(el => {
+    el.textContent = labelTxt;
   });
+
+  const icon = document.getElementById('intranetThemeIcon');
+  const label = document.getElementById('intranetThemeLabel');
+  if (icon) icon.className = `mitagi-theme-icon ${iconCls}`;
+  if (label) label.textContent = labelTxt;
+}
+
+function toggleMitagiLightDark() {
+  const next = document.body.classList.contains('theme-dark') ? 'light' : 'dark';
+  try {
+    localStorage.setItem('mitagi_theme', next);
+    localStorage.setItem('mitagi_intranet_theme', next);
+  } catch (_) {}
+  applyMitagiTheme();
+  closeDayPalettePopover();
 }
 
 function setDayPhase(phase) {
-  localStorage.setItem('mitagi_day_phase', phase);
+  const next = phase === 'noche' || phase === 'dark' ? 'dark' : 'light';
+  try {
+    localStorage.setItem('mitagi_theme', next);
+    localStorage.setItem('mitagi_intranet_theme', next);
+  } catch (_) {}
   applyMitagiTheme();
   closeDayPalettePopover();
-  const names = { auto: 'Automático según la hora', amanecer: 'Paleta Amanecer', dia: 'Paleta Día', atardecer: 'Paleta Atardecer', noche: 'Paleta Noche' };
-  showMitagiToast(names[phase] || 'Paleta actualizada');
+  showMitagiToast(next === 'dark' ? 'Modo oscuro activado' : 'Modo claro activado');
 }
 
 function toggleDayPalettePopover(e) {
   if (e) e.stopPropagation();
-  const pop = document.getElementById('dayPalettePopover');
-  if (pop) pop.classList.toggle('hidden');
+  toggleMitagiLightDark();
 }
 
 function closeDayPalettePopover() {
@@ -145,7 +164,7 @@ function closeDayPalettePopover() {
 }
 
 function cycleMitagiTheme() {
-  toggleDayPalettePopover();
+  toggleMitagiLightDark();
 }
 
 document.addEventListener('click', (e) => {
@@ -673,23 +692,12 @@ function renderUniFilterBars() {
 }
 
 function toggleIntranetLightDark() {
-  const isDark = document.body.classList.toggle('theme-dark');
-  try { localStorage.setItem('mitagi_intranet_theme', isDark ? 'dark' : 'light'); } catch (_) {}
-  const icon = document.getElementById('intranetThemeIcon');
-  const label = document.getElementById('intranetThemeLabel');
-  if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-300' : 'fa-solid fa-moon text-sky-600';
-  if (label) label.textContent = isDark ? 'Claro' : 'Oscuro';
+  toggleMitagiLightDark();
 }
 
 function renderAuthenticatedShell() {
   document.body.classList.add('in-intranet');
-  const savedTheme = (() => { try { return localStorage.getItem('mitagi_intranet_theme'); } catch (_) { return null; } })();
-  const isDark = savedTheme === 'dark';
-  document.body.classList.toggle('theme-dark', isDark);
-  const icon = document.getElementById('intranetThemeIcon');
-  const label = document.getElementById('intranetThemeLabel');
-  if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-300' : 'fa-solid fa-moon text-sky-600';
-  if (label) label.textContent = isDark ? 'Claro' : 'Oscuro';
+  applyMitagiTheme();
   if (typeof applyUniversityAtmosphere === 'function') {
     applyUniversityAtmosphere(uiState.uniFilter === 'TODAS' ? (uiState.teacherUniTab || 'UNFV') : uiState.uniFilter);
   }
@@ -2815,9 +2823,16 @@ function renderStudentAttendancePanel() {
           <div class="flex items-center gap-2.5">${getUniLogoSvg(c.university, 36)}<div><span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">${esc(c.university)} · ${esc(c.code)}</span><h3 class="font-display font-bold text-base">${esc(c.name)}</h3><p class="text-[11px] text-slate-500">${esc(c.horario || 'Horario por definir')}</p></div></div>
           <div class="flex items-center gap-2"><strong class="font-mono-tech text-lg">${m.pctAsist}%</strong><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${statusLabel}</span></div>
         </div>
-        <div class="space-y-1">
-          <div class="flex justify-between text-[11px] text-slate-500 font-mono-tech"><span>Asistencia oficial</span><span>F.Eq: ${m.faltasEquiv} / ${m.totalSes}</span></div>
-          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full ${barColor} transition-all" style="width:${Math.max(0, Math.min(100, Number(m.pctAsist) || 0))}%"></div></div>
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px] text-slate-500 font-mono-tech"><span>Asistencia oficial (mín. 70%)</span><span>F.Eq: ${m.faltasEquiv} / ${m.totalSes}</span></div>
+          <div class="relative w-full h-2.5 rounded-full bg-slate-200 overflow-visible" role="progressbar" aria-valuenow="${Math.max(0, Math.min(100, Number(m.pctAsist) || 0))}" aria-valuemin="0" aria-valuemax="100" aria-label="Asistencia oficial">
+            <div class="h-full rounded-full ${barColor} transition-all" style="width:${Math.max(0, Math.min(100, Number(m.pctAsist) || 0))}%"></div>
+            <span class="absolute top-[-3px] bottom-[-3px] w-[2px] bg-slate-900/70 rounded-full" style="left:70%" title="Límite mínimo 70%"></span>
+          </div>
+          <div class="flex justify-between text-[10px] font-medium ${m.inhabilitado ? 'text-rose-700' : (inRisk ? 'text-amber-700' : 'text-emerald-700')}">
+            <span>${m.inhabilitado ? 'Límite superado (menos del 70%)' : (inRisk ? 'En zona de riesgo — cuida tus faltas' : 'Margen disponible sobre el mínimo')}</span>
+            <span class="font-mono-tech text-slate-500">Meta ≥ 70%</span>
+          </div>
         </div>
         <div class="flex flex-wrap gap-1.5">${pills}</div>
       </div>`;
@@ -2974,12 +2989,20 @@ async function triggerAdminBackup(btn) {
     const res = await apiFetch('/api/admin/backup', { method: 'POST' });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { showMitagiToast(data.error || 'Error al crear backup.'); return; }
-    showMitagiToast(`Backup creado: ${data.file}`);
+    showMitagiToast(`Backup creado y descargando: ${data.file}`);
     loadAdminMetrics();
+    const a = document.createElement('a');
+    a.href = `/api/admin/backups/${encodeURIComponent(data.file)}`;
+    a.download = data.file;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   } catch { showMitagiToast('Error de conexión.'); } finally {
     if (btn) { btn.disabled = false; btn.textContent = orig; }
   }
 }
+
+window.downloadInstantSqliteBackup = triggerAdminBackup;
 
 async function triggerAdminVacuum(btn) {
   const orig = btn ? btn.textContent : '';
@@ -3559,6 +3582,13 @@ function renderLibraryTab() {
   document.getElementById('teacherBoxLatexSection')?.classList.toggle('hidden', !staff);
 
   const generalList = Array.isArray(db.generalLibrary) ? db.generalLibrary : [];
+  const lastUpdEl = document.getElementById('libraryLastUpdatedBadge');
+  if (lastUpdEl) {
+    const dates = generalList.map(x => x.updatedAt || x.date || '').filter(Boolean).sort();
+    lastUpdEl.textContent = dates.length
+      ? `Última actualización: ${dates[dates.length - 1]}`
+      : 'Actualizado: Dic 2026';
+  }
   const genGrid = document.getElementById('generalLibraryGrid');
   if (genGrid) {
     genGrid.innerHTML = generalList.map(item => `

@@ -6,13 +6,13 @@
 :root {
   --ds-bg: #faf8f5;
   --ds-surface: #ffffff;
-  --ds-surface-subtle: #f5f2ee;
-  --ds-border: rgba(28, 25, 23, 0.10);
-  --ds-border-strong: rgba(28, 25, 23, 0.18);
+  --ds-surface-subtle: #efeae2;
+  --ds-border: rgba(28, 25, 23, 0.14);
+  --ds-border-strong: rgba(28, 25, 23, 0.24);
   --ds-ink: #1c1917;
   --ds-ink-muted: #57534e;
   --ds-ink-subtle: #78716c;
-  --ds-hero-bg: #faf8f5;
+  --ds-hero-bg: #efeae2;
   --ds-accent: var(--uni-primary, #b91c3c);
   --ds-radius-sm: 10px;
   --ds-radius-md: 14px;
@@ -100,7 +100,7 @@ body.theme-dark #viewLanding header {
 }
 
 .mitagi-platform-card {
-  background-color: var(--ds-surface-subtle);
+  background-color: var(--ds-surface);
   border-color: var(--ds-border);
   transition:
     border-color 180ms ease,
@@ -171,11 +171,13 @@ body.theme-dark #viewLanding header {
 
 /* ---------- Login Split-Screen (Calma & Confianza) ---------- */
 #viewAuth > div:first-child {
-  background-color: var(--ds-hero-bg);
+  background-color: #18161a;
   background-image:
-    linear-gradient(to right, rgba(251, 113, 133, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(251, 113, 133, 0.05) 1px, transparent 1px);
-  background-size: 36px 36px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    radial-gradient(ellipse 60% 50% at 85% 15%, rgba(185, 28, 60, 0.14), transparent 65%);
+  background-size: 36px 36px, 36px 36px, 100% 100%;
+  color: #f5f3f0;
 }
 #viewAuth > div:last-child {
   background-color: var(--ds-bg);

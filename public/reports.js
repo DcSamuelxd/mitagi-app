@@ -86,7 +86,11 @@ function renderAdminAttendanceReportPreview() {
         <div class="flex items-center gap-3">
           ${getUniLogoSvg(course.university, 44)}
           <div>
-            <span class="font-mono-tech text-xs font-bold uppercase tracking-wider text-blue-700">${esc(uniMeta.fullName)} · ${esc(cfg.cycle || '')}</span>
+            <div class="flex items-center gap-2 mb-0.5">
+              <img src="./assets/logo-mitagi.png" alt="MITAGI" width="18" height="18" class="w-[18px] h-[18px] rounded object-cover">
+              <span class="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#b91c3c]">MITAGI · Consultorio Matemático</span>
+            </div>
+            <span class="font-mono-tech text-xs font-bold uppercase tracking-wider text-slate-600">${esc(uniMeta.fullName)} · ${esc(cfg.cycle || '')}</span>
             <h4 class="font-display text-lg font-bold text-slate-900">${esc(cfg.title || 'Reporte Oficial de Asistencia')}</h4>
             <p class="text-xs text-slate-600">${esc(course.code)} — ${esc(course.name)} (${esc(course.section || '')}) · ${esc(slice[0]?.label || '—')} a ${esc(slice[slice.length - 1]?.label || '—')}</p>
           </div>

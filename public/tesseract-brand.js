@@ -69,6 +69,7 @@
   let rafId = null;
   let prevTime = 0;
   let inView = true;
+  let userPaused = false;
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
@@ -219,7 +220,7 @@
 
   function tick(now) {
     rafId = null;
-    if (document.hidden || !inView) return;
+    if (document.hidden || !inView || userPaused) return;
 
     const dt = Math.min((now - prevTime) / 1000, 0.05);
     prevTime = now;
@@ -242,9 +243,22 @@
   }
 
   function startLoop() {
-    if (prefersReducedMotion || rafId !== null || document.hidden || !inView) return;
+    if (prefersReducedMotion || userPaused || rafId !== null || document.hidden || !inView) return;
     prevTime = performance.now();
     rafId = window.requestAnimationFrame(tick);
+  }
+
+  function togglePlay() {
+    userPaused = !userPaused;
+    const btn = document.getElementById("heroTesseractPlayBtn");
+    if (btn) {
+      btn.setAttribute("aria-pressed", userPaused ? "true" : "false");
+      btn.setAttribute("aria-label", userPaused ? "Reanudar animación 4D" : "Pausar animación 4D");
+      const ic = btn.querySelector("i");
+      if (ic) ic.className = userPaused ? "fa-solid fa-play" : "fa-solid fa-pause";
+    }
+    if (userPaused) stopLoop();
+    else startLoop();
   }
 
   function stopLoop() {
@@ -329,6 +343,7 @@
   }
 
   window.setMitagiTesseractMode = setMode;
+  window.toggleMitagiTesseractPlay = togglePlay;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
