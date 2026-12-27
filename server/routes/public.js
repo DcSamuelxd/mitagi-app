@@ -64,7 +64,7 @@ router.get('/landing', (req, res) => {
     const stats = {
       courses: courses.length,
       universities: new Set(courses.map(c => c.university).filter(Boolean)).size || 3,
-      weeks: courses.reduce((s, c) => s + c.weeks.length, 0),
+      weeks: courses.length ? Math.max(...courses.map(c => c.weeks.length), 16) : 16,
       notices: notices.length
     };
     res.json({ teacherProfile, courses, notices, stats });

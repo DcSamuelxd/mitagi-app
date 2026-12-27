@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0a10">
+  <meta name="theme-color" content="#faf8f5">
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon-64.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <title>MITAGI — Consultorio Matemático · Mg. Miguel Ángel Tarazona Giraldo</title>
   <meta name="description" content="MITAGI — Consultorio Matemático del Mg. Miguel Ángel Tarazona Giraldo. Biblioteca gratuita de matemáticas e intranet universitaria para UNFV, UNMSM y UCV.">
@@ -46,8 +47,8 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261226c">
-  <link rel="stylesheet" href="./design-system.css?v=20261226c">
+  <link rel="stylesheet" href="./styles.css?v=20261226d">
+  <link rel="stylesheet" href="./design-system.css?v=20261226d">
 </head>
 <body class="min-h-screen flex flex-col">
   <div id="appleAmbientBg" class="apple-ambient-bg no-print" aria-hidden="true"><span class="ambient-orb orb-1"></span><span class="ambient-orb orb-2"></span><span class="ambient-orb orb-3"></span></div>
@@ -216,53 +217,53 @@
 <div id="mitagiTopProgress" class="no-print" aria-hidden="true"></div>
   <!-- ==================== VISTA 0: PÁGINA PRINCIPAL PÚBLICA ==================== -->
   <div id="viewLanding" class="flex-1 flex flex-col">
-    <header class="no-print sticky top-0 z-40 bg-[#0b0a10]/95 backdrop-blur-xl border-b border-white/10 text-white">
+    <header class="no-print sticky top-0 z-40 backdrop-blur-xl border-b">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <a href="#top" class="flex items-center gap-2.5">
-          <img src="./assets/logo-mitagi.png" alt="MITAGI" width="36" height="36" fetchpriority="high" class="w-9 h-9 rounded-xl object-cover border border-white/10 shrink-0">
+          <img src="./assets/logo-mitagi.png" alt="MITAGI" width="36" height="36" fetchpriority="high" class="w-9 h-9 rounded-xl object-cover border border-black/10 shrink-0">
           <div>
-            <span class="mitagi-wordmark text-base text-white block">MITAGI</span>
-            <span class="text-[11px] text-slate-400 font-medium block mt-0.5">Consultorio Matemático</span>
+            <span class="mitagi-wordmark text-base mitagi-ink block">MITAGI</span>
+            <span class="text-[11px] mitagi-muted font-medium block mt-0.5">Consultorio Matemático</span>
           </div>
         </a>
-        <nav class="hidden md:flex items-center gap-5 text-xs font-medium text-slate-300">
-          <a href="#docente" class="mitagi-nav-link hover:text-white">Docente</a>
-          <a href="#biblioteca" class="mitagi-nav-link hover:text-white">Biblioteca Gratuita</a>
-          <a href="#catedras" class="mitagi-nav-link hover:text-white">Cátedras</a>
-          <a href="#plataforma" class="mitagi-nav-link hover:text-white">Sistema de Notas</a>
+        <nav class="hidden md:flex items-center gap-5 text-xs font-medium mitagi-muted">
+          <a href="#docente" class="mitagi-nav-link hover:text-[#b91c3c]">Docente</a>
+          <a href="#biblioteca" class="mitagi-nav-link hover:text-[#b91c3c]">Biblioteca Gratuita</a>
+          <a href="#catedras" class="mitagi-nav-link hover:text-[#b91c3c]">Cátedras</a>
+          <a href="#plataforma" class="mitagi-nav-link hover:text-[#b91c3c]">Sistema de Notas</a>
         </nav>
         <div class="flex items-center gap-2">
           <button type="button" id="landingPwaInstallBtn" onclick="promptMitagiPwaInstall()" class="hidden px-3 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5">
             <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Instalar App</span>
           </button>
-          <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-medium inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-palette text-slate-300"></i><span class="hidden sm:inline day-phase-label">Paleta</span>
+          <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-2 rounded-full bg-stone-100 hover:bg-stone-200/80 border border-black/10 mitagi-ink text-xs font-medium inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-palette text-stone-500"></i><span class="hidden sm:inline day-phase-label">Paleta</span>
           </button>
-          <button type="button" onclick="openAuthView()" class="mitagi-btn-nudge px-4 py-2 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+          <button type="button" onclick="openAuthView()" class="mitagi-btn-nudge px-4 py-2 rounded-full bg-[#b91c3c] hover:bg-[#9f1239] text-white text-xs font-semibold inline-flex items-center gap-1.5">
             <span>Ingresar a la Intranet</span><i class="fa-solid fa-arrow-right text-[11px]"></i>
           </button>
         </div>
       </div>
     </header>
 
-    <!-- Hero Editorial -->
-    <section id="top" class="mitagi-hero-bg text-white py-14 sm:py-20 border-b border-white/10">
+    <!-- Hero Editorial (Marfil + Grafito + Acento Carmesí) -->
+    <section id="top" class="mitagi-hero-bg py-14 sm:py-20 border-b border-black/10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-7 space-y-6">
-          <p class="stagger-item font-mono-tech text-xs text-slate-400 uppercase tracking-wider" style="--stagger-i:0">
+          <p class="stagger-item font-mono-tech text-xs mitagi-muted uppercase tracking-wider" style="--stagger-i:0">
             Consultorio Matemático · UNFV · UNMSM · UCV
           </p>
-          <h1 class="stagger-item font-display font-bold text-4xl sm:text-6xl leading-[1.06]" style="--stagger-i:0">
-            Matemática Universitaria con <span class="text-rose-400">rigor y seguimiento real</span>.
+          <h1 class="stagger-item font-display font-bold text-4xl sm:text-6xl leading-[1.06] mitagi-ink" style="--stagger-i:0">
+            Matemática Universitaria con <span class="text-[#b91c3c]">rigor y seguimiento real</span>.
           </h1>
-          <p class="stagger-item text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl" style="--stagger-i:1">
-            Espacio académico del <strong class="text-white">Mg. Miguel Ángel Tarazona Giraldo</strong>: biblioteca gratuita de acceso libre, aulas virtuales, asistencia Excel y notas 40/30/30 con Examen Sustitutorio.
+          <p class="stagger-item text-sm sm:text-base mitagi-muted leading-relaxed max-w-xl" style="--stagger-i:1">
+            Espacio académico del <strong class="mitagi-ink">Mg. Miguel Ángel Tarazona Giraldo</strong>: biblioteca gratuita de acceso libre, aulas virtuales, asistencia Excel y notas 40/30/30 con Examen Sustitutorio.
           </p>
           <div class="stagger-item flex flex-wrap items-center gap-3" style="--stagger-i:2">
-            <button type="button" onclick="openAuthView()" class="mitagi-btn-nudge px-6 py-3 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-sm font-semibold inline-flex items-center gap-2">
+            <button type="button" onclick="openAuthView()" class="mitagi-btn-nudge px-6 py-3 rounded-full bg-[#b91c3c] hover:bg-[#9f1239] text-white text-sm font-semibold inline-flex items-center gap-2">
               <span>Ingresar a la Intranet</span><i class="fa-solid fa-arrow-right text-xs"></i>
             </button>
-            <a href="#biblioteca" class="mitagi-btn-nudge-down px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-semibold inline-flex items-center gap-2">
+            <a href="#biblioteca" class="mitagi-btn-nudge-down px-6 py-3 rounded-full mitagi-surface hover:bg-stone-100 border text-sm font-semibold inline-flex items-center gap-2">
               <i class="fa-solid fa-book-open text-xs"></i><span>Biblioteca Gratuita</span>
             </a>
           </div>
@@ -270,32 +271,32 @@
         </div>
 
         <div class="lg:col-span-5 stagger-item" style="--stagger-i:2">
-          <div class="rounded-2xl bg-[#120f16] border border-white/10 p-5 sm:p-6 space-y-4">
+          <div class="rounded-2xl bg-[#18161a] border border-white/10 p-5 sm:p-6 space-y-4 shadow-2xl shadow-stone-900/15">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono-tech text-[11px] font-medium text-slate-400 tracking-wider">TESERACTO 4D · INTERACTIVO</span>
+              <span class="font-mono-tech text-[11px] font-medium text-stone-400 tracking-wider">TESERACTO 4D · INTERACTIVO</span>
               <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg p-0.5" role="group" aria-label="Vista del Teseracto 4D">
-                <button type="button" data-tmode="volume" onclick="setMitagiTesseractMode('volume')" class="mitagi-tmode-btn px-2.5 py-1 rounded-md text-[10px] font-semibold bg-[#c81e3a] text-white transition">Volumétrico</button>
-                <button type="button" data-tmode="wire" onclick="setMitagiTesseractMode('wire')" class="mitagi-tmode-btn px-2.5 py-1 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition">Líneas</button>
+                <button type="button" data-tmode="volume" onclick="setMitagiTesseractMode('volume')" class="mitagi-tmode-btn px-2.5 py-1 rounded-md text-[10px] font-semibold bg-[#b91c3c] text-white transition">Volumétrico</button>
+                <button type="button" data-tmode="wire" onclick="setMitagiTesseractMode('wire')" class="mitagi-tmode-btn px-2.5 py-1 rounded-md text-[10px] font-semibold text-stone-300 hover:text-white transition">Líneas</button>
               </div>
             </div>
 
-            <div class="h-48 sm:h-52 rounded-xl bg-[#08060b] border border-white/10 relative flex items-center justify-center overflow-hidden">
+            <div class="h-48 sm:h-52 rounded-xl bg-[#0e0c10] border border-white/10 relative flex items-center justify-center overflow-hidden">
               <canvas id="heroTesseractCanvas" data-mitagi-tesseract="hero" class="mitagi-tesseract-canvas w-44 h-44 sm:w-48 sm:h-48"></canvas>
-              <span class="absolute bottom-2 right-2.5 font-mono-tech text-[10px] text-slate-500 pointer-events-none">Arrastra para rotar</span>
+              <span class="absolute bottom-2 right-2.5 font-mono-tech text-[10px] text-stone-500 pointer-events-none">Arrastra para rotar</span>
             </div>
 
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <span class="font-mono-tech text-[11px] font-medium text-slate-400">TEOREMA EN VIVO</span>
-                <button type="button" onclick="cycleLandingFormula()" class="text-xs font-semibold text-slate-300 hover:text-white hover:underline transition">
+                <span class="font-mono-tech text-[11px] font-medium text-stone-400">TEOREMA EN VIVO</span>
+                <button type="button" onclick="cycleLandingFormula()" class="text-xs font-semibold text-stone-300 hover:text-white hover:underline transition">
                   <i class="fa-solid fa-rotate mr-1"></i>Otra fórmula
                 </button>
               </div>
-              <div id="landingMathPreview" class="py-3.5 px-3 rounded-xl bg-[#08060b] border border-white/10 text-center text-base text-slate-100 overflow-x-auto"></div>
-              <p id="landingFormulaName" class="text-[11px] font-mono-tech text-slate-400 text-center">Fórmula de evaluación académica 40 / 30 / 30</p>
+              <div id="landingMathPreview" class="py-3.5 px-3 rounded-xl bg-[#0e0c10] border border-white/10 text-center text-base text-stone-100 overflow-x-auto"></div>
+              <p id="landingFormulaName" class="text-[11px] font-mono-tech text-stone-400 text-center">Fórmula de evaluación académica 40 / 30 / 30</p>
             </div>
 
-            <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+            <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-stone-300">
               <span>Acceso seguro para alumnos matriculados</span>
               <button type="button" onclick="openAuthView()" class="text-white font-semibold hover:text-rose-300 hover:underline">Ir al Login →</button>
             </div>
@@ -340,7 +341,7 @@
     </section>
 
     <!-- Biblioteca Gratuita de Acceso Libre -->
-    <section id="biblioteca" class="landing-reveal py-12 bg-[#faf8f8] border-b border-[rgba(24,20,26,0.10)]">
+    <section id="biblioteca" class="landing-reveal py-12 bg-[#f5f2ee] border-b border-black/10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 reveal-child" style="--rc:0">
           <div class="space-y-1.5">
@@ -419,50 +420,62 @@
     </section>
 
     <!-- Sistema Académico + 3 Pasos + FAQ -->
-    <section id="plataforma" class="landing-reveal py-12 bg-white border-t border-slate-200">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
-        <div class="space-y-6">
-          <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">¿Qué incluye la Intranet MITAGI?</h2>
+    <section id="plataforma" class="py-14 bg-white border-t border-black/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+        <div class="landing-reveal space-y-6">
+          <h2 class="reveal-child font-display font-bold text-2xl sm:text-3xl mitagi-ink" style="--rc:0">¿Qué incluye la Intranet MITAGI?</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <span class="font-mono-tech font-bold text-[#be123c]">01 · NOTAS 40/30/30</span>
-              <h3 class="font-display font-bold text-base text-slate-900">Con Sustitutorio</h3>
-              <p class="text-slate-600 leading-relaxed">40% prácticas + 30% parcial + 30% final. El sustitutorio reemplaza automáticamente la nota menor.</p>
+            <div class="reveal-child mitagi-platform-card p-5 rounded-2xl border space-y-2" style="--rc:0">
+              <span class="font-mono-tech font-semibold text-stone-500">01 · NOTAS 40/30/30</span>
+              <h3 class="font-display font-bold text-base mitagi-ink">Con Sustitutorio</h3>
+              <p class="mitagi-muted leading-relaxed">40% prácticas + 30% parcial + 30% final. El sustitutorio reemplaza automáticamente la nota menor.</p>
             </div>
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <span class="font-mono-tech font-bold text-emerald-700">02 · EXCEL</span>
-              <h3 class="font-display font-bold text-base text-slate-900">Asistencia y Reportes</h3>
-              <p class="text-slate-600 leading-relaxed">Sube tu lista en .xlsx/.csv, toma asistencia diaria y exporta reportes con escudo universitario.</p>
+            <div class="reveal-child mitagi-platform-card p-5 rounded-2xl border space-y-2" style="--rc:1">
+              <span class="font-mono-tech font-semibold text-stone-500">02 · EXCEL</span>
+              <h3 class="font-display font-bold text-base mitagi-ink">Asistencia y Reportes</h3>
+              <p class="mitagi-muted leading-relaxed">Sube tu lista en .xlsx/.csv, toma asistencia diaria y exporta reportes con escudo universitario.</p>
             </div>
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <span class="font-mono-tech font-bold text-[#be123c]">03 · HORARIOS</span>
-              <h3 class="font-display font-bold text-base text-slate-900">Grilla Lunes–Sábado</h3>
-              <p class="text-slate-600 leading-relaxed">Organiza aulas físicas o virtuales por universidad con detección de cruces y exportación .ics.</p>
+            <div class="reveal-child mitagi-platform-card p-5 rounded-2xl border space-y-2" style="--rc:2">
+              <span class="font-mono-tech font-semibold text-stone-500">03 · HORARIOS</span>
+              <h3 class="font-display font-bold text-base mitagi-ink">Grilla Lunes–Sábado</h3>
+              <p class="mitagi-muted leading-relaxed">Organiza aulas físicas o virtuales por universidad con detección de cruces y exportación .ics.</p>
             </div>
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <span class="font-mono-tech font-bold text-amber-700">04 · SEGURIDAD</span>
-              <h3 class="font-display font-bold text-base text-slate-900">Cuentas Reales y 2FA</h3>
-              <p class="text-slate-600 leading-relaxed">Acceso protegido para Estudiante, Docente y Admin con contraseñas cifradas, auditoría y Google.</p>
+            <div class="reveal-child mitagi-platform-card p-5 rounded-2xl border space-y-2" style="--rc:3">
+              <span class="font-mono-tech font-semibold text-stone-500">04 · SEGURIDAD</span>
+              <h3 class="font-display font-bold text-base mitagi-ink">Cuentas Reales y 2FA</h3>
+              <p class="mitagi-muted leading-relaxed">Acceso protegido para Estudiante, Docente y Admin con contraseñas cifradas, auditoría y Google.</p>
             </div>
           </div>
         </div>
 
-        <div class="space-y-4">
-          <h3 class="font-display font-bold text-xl text-slate-900">Cómo funciona en 3 pasos</h3>
+        <div class="landing-reveal space-y-5">
+          <h3 class="reveal-child font-display font-bold text-xl mitagi-ink" style="--rc:0">Cómo funciona en 3 pasos</h3>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#be123c]">PASO 1</span><p class="font-display font-bold text-sm text-slate-900">Recibe tus credenciales</p><p class="text-slate-600">Tu docente o soporte te entrega tu usuario y clave temporal (te pedirá cambiarla al ingresar).</p></div>
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#be123c]">PASO 2</span><p class="font-display font-bold text-sm text-slate-900">Revisa tu horario y temas</p><p class="text-slate-600">Accede a tus clases grabadas en YouTube, materiales, biblioteca virtual y exporta tu horario.</p></div>
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#be123c]">PASO 3</span><p class="font-display font-bold text-sm text-slate-900">Controla notas y asistencia</p><p class="text-slate-600">Consulta tu promedio en tiempo real, alertas de inasistencia y usa el simulador de Examen Final.</p></div>
+            <div class="reveal-child mitagi-platform-card p-5 rounded-2xl border space-y-1.5" style="--rc:1">
+              <span class="font-mono-tech font-semibold text-stone-500">PASO 1</span>
+              <p class="font-display font-bold text-sm mitagi-ink">Recibe tus credenciales</p>
+              <p class="mitagi-muted leading-relaxed">Tu docente o soporte te entrega tu usuario y clave temporal (te pedirá cambiarla al ingresar).</p>
+            </div>
+            <div class="reveal-child mitagi-platform-card p-5 rounded-2xl border space-y-1.5" style="--rc:2">
+              <span class="font-mono-tech font-semibold text-stone-500">PASO 2</span>
+              <p class="font-display font-bold text-sm mitagi-ink">Revisa tu horario y temas</p>
+              <p class="mitagi-muted leading-relaxed">Accede a tus clases grabadas en YouTube, materiales, biblioteca virtual y exporta tu horario.</p>
+            </div>
+            <div class="reveal-child mitagi-platform-card p-5 rounded-2xl border space-y-1.5" style="--rc:3">
+              <span class="font-mono-tech font-semibold text-stone-500">PASO 3</span>
+              <p class="font-display font-bold text-sm mitagi-ink">Controla notas y asistencia</p>
+              <p class="mitagi-muted leading-relaxed">Consulta tu promedio en tiempo real, alertas de inasistencia y usa el simulador de Examen Final.</p>
+            </div>
           </div>
         </div>
 
-        <div id="faq" class="space-y-3">
-          <h3 class="font-display font-bold text-xl text-slate-900">Preguntas Frecuentes</h3>
+        <div id="faq" class="landing-reveal space-y-4">
+          <h3 class="reveal-child font-display font-bold text-xl mitagi-ink" style="--rc:0">Preguntas Frecuentes</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <details class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><summary class="font-bold text-slate-900 cursor-pointer">¿Cómo obtengo mi usuario y contraseña?</summary><p class="text-slate-600 mt-2">El docente o soporte DC Corp registra tu cuenta con tu código universitario y te entrega una clave temporal de un solo uso.</p></details>
-            <details class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><summary class="font-bold text-slate-900 cursor-pointer">¿Qué pasa si olvido mi clave?</summary><p class="text-slate-600 mt-2">Solicita un reinicio de clave al docente o soporte. Tu cuenta se desbloquea automáticamente al recibir la nueva clave temporal.</p></details>
-            <details class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><summary class="font-bold text-slate-900 cursor-pointer">¿Cómo funciona el límite de inasistencias?</summary><p class="text-slate-600 mt-2">El sistema calcula automáticamente tu porcentaje oficial de asistencia según el reglamento del curso (por defecto máx. 30% de faltas).</p></details>
-            <details class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><summary class="font-bold text-slate-900 cursor-pointer">¿Puedo instalar MITAGI en mi celular?</summary><p class="text-slate-600 mt-2">Sí, es una aplicación web instalable (PWA). Usa el botón “Instalar App” o “Agregar a pantalla de inicio” desde tu navegador.</p></details>
+            <details class="reveal-child mitagi-platform-card p-4 rounded-2xl border" style="--rc:0"><summary class="font-bold mitagi-ink cursor-pointer">¿Cómo obtengo mi usuario y contraseña?</summary><p class="mitagi-muted mt-2 leading-relaxed">El docente o soporte DC Corp registra tu cuenta con tu código universitario y te entrega una clave temporal de un solo uso.</p></details>
+            <details class="reveal-child mitagi-platform-card p-4 rounded-2xl border" style="--rc:1"><summary class="font-bold mitagi-ink cursor-pointer">¿Qué pasa si olvido mi clave?</summary><p class="mitagi-muted mt-2 leading-relaxed">Solicita un reinicio de clave al docente o soporte. Tu cuenta se desbloquea automáticamente al recibir la nueva clave temporal.</p></details>
+            <details class="reveal-child mitagi-platform-card p-4 rounded-2xl border" style="--rc:2"><summary class="font-bold mitagi-ink cursor-pointer">¿Cómo funciona el límite de inasistencias?</summary><p class="mitagi-muted mt-2 leading-relaxed">El sistema calcula automáticamente tu porcentaje oficial de asistencia según el reglamento del curso (por defecto máx. 30% de faltas).</p></details>
+            <details class="reveal-child mitagi-platform-card p-4 rounded-2xl border" style="--rc:3"><summary class="font-bold mitagi-ink cursor-pointer">¿Puedo instalar MITAGI en mi celular?</summary><p class="mitagi-muted mt-2 leading-relaxed">Sí, es una aplicación web instalable (PWA). Usa el botón “Instalar App” o “Agregar a pantalla de inicio” desde tu navegador.</p></details>
           </div>
         </div>
       </div>
@@ -1931,7 +1944,7 @@
     </div>
   </div>
 
-  <script src="./landing-pro.js?v=20261226c"></script>
+  <script src="./landing-pro.js?v=20261226d"></script>
   <script src="./router.js?v=20261225c"></script>
   <!-- ==================== MODAL MI PERFIL ==================== -->
   <div id="profileModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeProfileModal()">
@@ -1964,6 +1977,6 @@
     </form>
   </div>
 
-  <script src="./tesseract-brand.js?v=20261226c"></script>
+  <script src="./tesseract-brand.js?v=20261226d"></script>
 </body>
 </html>

@@ -125,10 +125,10 @@ function renderPublicLandingKpis(stats) {
   const box = document.getElementById('landingKpis');
   if (!box || !stats) return;
   box.innerHTML = `
-    <div class="p-3 rounded-2xl bg-white/10 border border-white/15"><span class="font-display font-bold text-2xl block">${stats.courses}</span><span class="text-[11px] text-slate-300">Cátedras</span></div>
-    <div class="p-3 rounded-2xl bg-white/10 border border-white/15"><span class="font-display font-bold text-2xl block">${stats.universities}</span><span class="text-[11px] text-slate-300">Universidades</span></div>
-    <div class="p-3 rounded-2xl bg-white/10 border border-white/15"><span class="font-display font-bold text-2xl block">${stats.weeks}</span><span class="text-[11px] text-slate-300">Semanas/Temas</span></div>
-    <div class="p-3 rounded-2xl bg-white/10 border border-white/15"><span class="font-display font-bold text-2xl block">${stats.notices}</span><span class="text-[11px] text-slate-300">Avisos Fijados</span></div>`;
+    <div class="mitagi-kpi-card p-3.5 rounded-2xl border"><span class="font-display font-bold text-2xl block mitagi-ink">${stats.courses}</span><span class="text-[11px] mitagi-muted">Cátedras</span></div>
+    <div class="mitagi-kpi-card p-3.5 rounded-2xl border"><span class="font-display font-bold text-2xl block mitagi-ink">${stats.universities}</span><span class="text-[11px] mitagi-muted">Universidades</span></div>
+    <div class="mitagi-kpi-card p-3.5 rounded-2xl border"><span class="font-display font-bold text-2xl block mitagi-ink">${stats.weeks}</span><span class="text-[11px] mitagi-muted">Semanas / Ciclo</span></div>
+    <div class="mitagi-kpi-card p-3.5 rounded-2xl border"><span class="font-display font-bold text-2xl block mitagi-ink">${stats.notices}</span><span class="text-[11px] mitagi-muted">Avisos Fijados</span></div>`;
 }
 
 // #13 Comunicados públicos fijados

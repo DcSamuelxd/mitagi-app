@@ -4,30 +4,31 @@
    ============================================================================ */
 
 :root {
-  --ds-bg: #faf8f8;
+  --ds-bg: #faf8f5;
   --ds-surface: #ffffff;
-  --ds-surface-subtle: #f5f0f1;
-  --ds-border: rgba(24, 20, 26, 0.10);
-  --ds-border-strong: rgba(24, 20, 26, 0.18);
-  --ds-ink: #18141a;
-  --ds-ink-muted: #475569;
-  --ds-ink-subtle: #64748b;
-  --ds-hero-bg: #0b0a10;
-  --ds-accent: var(--uni-primary, #c81e3a);
+  --ds-surface-subtle: #f5f2ee;
+  --ds-border: rgba(28, 25, 23, 0.10);
+  --ds-border-strong: rgba(28, 25, 23, 0.18);
+  --ds-ink: #1c1917;
+  --ds-ink-muted: #57534e;
+  --ds-ink-subtle: #78716c;
+  --ds-hero-bg: #faf8f5;
+  --ds-accent: var(--uni-primary, #b91c3c);
   --ds-radius-sm: 10px;
   --ds-radius-md: 14px;
   --ds-radius-lg: 18px;
 }
 
 body.theme-dark {
-  --ds-bg: #0b0a10;
-  --ds-surface: #141018;
-  --ds-surface-subtle: #1c1522;
-  --ds-border: rgba(255, 255, 255, 0.08);
-  --ds-border-strong: rgba(255, 255, 255, 0.14);
-  --ds-ink: #f1f5f9;
-  --ds-ink-muted: #cbd5e1;
-  --ds-ink-subtle: #94a3b8;
+  --ds-bg: #141316;
+  --ds-surface: #1c1a1f;
+  --ds-surface-subtle: #242128;
+  --ds-border: rgba(255, 255, 255, 0.09);
+  --ds-border-strong: rgba(255, 255, 255, 0.16);
+  --ds-ink: #f5f3f0;
+  --ds-ink-muted: #bdb7b0;
+  --ds-ink-subtle: #8c857e;
+  --ds-hero-bg: #141316;
 }
 
 /* ---------- Base & Focus Accessibility ---------- */
@@ -56,21 +57,73 @@ h1, h2, h3 {
   line-height: 1.68;
 }
 
-/* ---------- Landing Editorial (Persuade) ---------- */
+/* ---------- Landing Editorial (Marfil Editorial + Grafito) ---------- */
 #viewLanding .mitagi-hero-bg {
   background-color: var(--ds-hero-bg);
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    radial-gradient(ellipse 64% 52% at 78% 24%, rgba(200, 30, 58, 0.16), transparent 66%),
-    radial-gradient(ellipse 46% 42% at 18% 82%, rgba(136, 19, 55, 0.10), transparent 65%);
-  background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%;
+    linear-gradient(to right, rgba(28, 25, 23, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 25, 23, 0.04) 1px, transparent 1px),
+    radial-gradient(ellipse 58% 48% at 78% 22%, rgba(185, 28, 60, 0.045), transparent 68%);
+  background-size: 40px 40px, 40px 40px, 100% 100%;
+  color: var(--ds-ink);
+}
+
+body.theme-dark #viewLanding .mitagi-hero-bg {
+  background-color: #141316;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    radial-gradient(ellipse 58% 48% at 78% 22%, rgba(185, 28, 60, 0.12), transparent 68%);
 }
 
 #viewLanding header {
-  background: rgba(11, 10, 16, 0.92);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(250, 248, 245, 0.92);
+  border-bottom: 1px solid rgba(28, 25, 23, 0.08);
   box-shadow: none;
+  color: var(--ds-ink);
+}
+body.theme-dark #viewLanding header {
+  background: rgba(20, 19, 22, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f5f3f0;
+}
+
+.mitagi-kpi-card {
+  background-color: var(--ds-surface);
+  border-color: var(--ds-border);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+  transition: border-color 180ms ease, box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mitagi-kpi-card:hover {
+  border-color: var(--ds-border-strong);
+  box-shadow: 0 8px 20px -14px rgba(28, 25, 23, 0.18);
+}
+
+.mitagi-platform-card {
+  background-color: var(--ds-surface-subtle);
+  border-color: var(--ds-border);
+  transition:
+    border-color 180ms ease,
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease;
+}
+.mitagi-platform-card:hover {
+  border-color: var(--ds-border-strong);
+  box-shadow: 0 10px 24px -18px rgba(28, 25, 23, 0.22);
+}
+
+@keyframes faqReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+#viewLanding details[open] p {
+  animation: faqReveal 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .mitagi-wordmark {
