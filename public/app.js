@@ -503,10 +503,15 @@ function openAuthView(uniCode) {
 
 function goToPublicLanding() {
   uiState.publicView = 'landing';
+  document.body.classList.remove('in-intranet', 'mobile-sidebar-open');
+  document.body.removeAttribute('data-uni-theme');
+  if (typeof applyMitagiTheme === 'function') applyMitagiTheme();
   document.getElementById('viewLanding')?.classList.remove('hidden');
   document.getElementById('viewAuth')?.classList.add('hidden');
   document.getElementById('appShell')?.classList.add('hidden');
   renderPublicLanding();
+  if (typeof fetchPublicLandingData === 'function') fetchPublicLandingData();
+  if (typeof initLandingRevealObserver === 'function') initLandingRevealObserver();
   updateMitagiGuide('landing');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -534,16 +539,24 @@ function setLandingCourseFilter(code) {
 
 function renderPublicLanding() {
   const kpis = document.getElementById('landingKpis');
-  const totalWeeks = db.courses.reduce((s, c) => s + (c.weeks?.length || 0), 0);
-  if (kpis) {
+  if (typeof renderPublicLandingKpis === 'function' && typeof publicLandingData !== 'undefined' && publicLandingData?.stats) {
+    renderPublicLandingKpis(publicLandingData.stats);
+  } else if (kpis) {
+    const coursesArr = Array.isArray(db.courses) ? db.courses : [];
+    const cycleWeeks = coursesArr.length ? Math.max(...coursesArr.map(c => c.weeks?.length || 0), 16) : 16;
+    const pinnedCount = Array.isArray(db.notices) ? db.notices.filter(n => n && n.pinned).length : 0;
+    const uniCount = new Set(coursesArr.map(c => c.university).filter(Boolean)).size || 3;
     kpis.innerHTML = `
-      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-white block">${db.courses.length}</span><span class="text-xs text-slate-200">Cátedras</span></div>
-      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-sky-300 block">${totalWeeks}</span><span class="text-xs text-slate-200">Semanas</span></div>
-      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-emerald-300 block">${db.students.length}</span><span class="text-xs text-slate-200">Alumnos</span></div>
-      <div class="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10"><span class="font-display font-bold text-2xl text-amber-300 block">3</span><span class="text-xs text-slate-200">Universidades</span></div>
-    `;
+      <div class="mitagi-kpi-card p-3.5 rounded-2xl border"><span class="font-display font-bold text-2xl block mitagi-ink">${coursesArr.length}</span><span class="text-[11px] mitagi-muted">Cátedras</span></div>
+      <div class="mitagi-kpi-card p-3.5 rounded-2xl border"><span class="font-display font-bold text-2xl block mitagi-ink">${uniCount}</span><span class="text-[11px] mitagi-muted">Universidades</span></div>
+      <div class="mitagi-kpi-card p-3.5 rounded-2xl border"><span class="font-display font-bold text-2xl block mitagi-ink">${cycleWeeks}</span><span class="text-[11px] mitagi-muted">Semanas / Ciclo</span></div>
+      <div class="mitagi-kpi-card p-3.5 rounded-2xl border"><span class="font-display font-bold text-2xl block mitagi-ink">${pinnedCount}</span><span class="text-[11px] mitagi-muted">Avisos Fijados</span></div>`;
   }
   renderLatexInto(document.getElementById('landingMathPreview'), LANDING_FORMULAS[uiState.landingFormulaIdx || 0]);
+  if (typeof updateFormulaCaption === 'function') updateFormulaCaption(uiState.landingFormulaIdx || 0);
+  if (typeof renderPublicLandingCourses === 'function' && typeof publicLandingData !== 'undefined' && publicLandingData) {
+    renderPublicLandingCourses();
+  }
 
   const uniCards = document.getElementById('landingUniCards');
   if (uniCards) {
