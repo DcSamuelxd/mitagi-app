@@ -1,7 +1,7 @@
 {
-  "name": "MITAGI — Gestión Académica Universitaria",
+  "name": "MITAGI — Consultorio Matemático",
   "short_name": "MITAGI",
-  "description": "Workspace editorial de gestión académica universitaria para UNFV, UNMSM y UCV.",
+  "description": "Consultorio Matemático e Intranet Universitaria del Mg. Miguel Ángel Tarazona Giraldo (UNFV, UNMSM y UCV).",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

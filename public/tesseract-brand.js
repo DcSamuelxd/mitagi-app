@@ -1,12 +1,11 @@
 /* ==========================================================================
-   MITAGI — Motor de Identidad 4D «Teseracto Carmesí»
-   Proyección matemática real ℝ⁴ → ℝ³ → ℝ² (16 vértices, 32 aristas, 24 caras)
-   Expone window.setMitagiTesseractMode("hybrid" | "pure" | "blueprint")
+   MITAGI — Consultorio Matemático · Teseracto 4D Optimizado
+   Proyección ℝ⁴ → ℝ³ → ℝ² · IntersectionObserver · Inercia táctil/mouse
+   Expone window.setMitagiTesseractMode("volume" | "wire")
    ========================================================================== */
 (function () {
   "use strict";
 
-  // 16 vértices del hipercubo (±1, ±1, ±1, ±1)
   const VERTICES_4D = [];
   for (let i = 0; i < 16; i++) {
     VERTICES_4D.push([
@@ -17,7 +16,6 @@
     ]);
   }
 
-  // 32 aristas (pares que difieren en 1 sola coordenada)
   const EDGES_4D = [];
   for (let i = 0; i < 16; i++) {
     for (let j = i + 1; j < 16; j++) {
@@ -26,11 +24,9 @@
     }
   }
 
-  // 24 caras cuadradas del hipercubo
   const FACES_4D = [];
   for (let a = 0; a < 4; a++) {
     for (let b = a + 1; b < 4; b++) {
-      const free = [a, b];
       const fixed = [0, 1, 2, 3].filter((k) => k !== a && k !== b);
       for (let s0 = 0; s0 < 2; s0++) {
         for (let s1 = 0; s1 < 2; s1++) {
@@ -38,8 +34,8 @@
             let n = 0;
             n |= (s0 ? 1 : 0) << fixed[0];
             n |= (s1 ? 1 : 0) << fixed[1];
-            n |= (fa ? 1 : 0) << free[0];
-            n |= (fb ? 1 : 0) << free[1];
+            n |= (fa ? 1 : 0) << a;
+            n |= (fb ? 1 : 0) << b;
             return n;
           };
           FACES_4D.push([idx(0, 0), idx(1, 0), idx(1, 1), idx(0, 1)]);
@@ -58,17 +54,21 @@
   }
 
   const state = {
-    xw: 0.42,
-    zw: 0.28,
-    xy: 0.18,
-    dragX: 0.35,
+    xw: 0.45,
+    zw: 0.3,
+    xy: 0.16,
+    dragX: 0.38,
     dragY: 0,
-    mode: "hybrid"
+    velX: 0,
+    velY: 0,
+    mode: "volume"
   };
 
-  let canvases = [];
+  let canvas = null;
+  let ctx = null;
   let rafId = null;
   let prevTime = 0;
+  let inView = true;
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
@@ -77,12 +77,11 @@
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function renderOne(canvas, opts) {
-    if (!canvas || canvas.offsetParent === null) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+  function draw() {
+    if (!canvas || !ctx || canvas.offsetParent === null) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = window.innerWidth < 768 ? 1.5 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (w === 0 || h === 0) return;
@@ -99,8 +98,7 @@
 
     const cx = w / 2;
     const cy = h / 2;
-    const baseScale = opts.scale || 0.26;
-    const size = Math.min(w, h) * baseScale;
+    const size = Math.min(w, h) * 0.285;
 
     const projected = VERTICES_4D.map((raw) => {
       let v = raw;
@@ -110,14 +108,12 @@
       v = rot4D(v, 0, 2, state.dragX);
       v = rot4D(v, 1, 2, state.dragY + 0.55);
 
-      const d4 = 3.15;
-      const wFactor = 1 / (d4 - v[3]);
+      const wFactor = 1 / (3.15 - v[3]);
       const x3 = v[0] * wFactor;
       const y3 = v[1] * wFactor;
       const z3 = v[2] * wFactor;
 
-      const d3 = 3.2;
-      const zFactor = 1 / (d3 - z3);
+      const zFactor = 1 / (3.2 - z3);
       return {
         x: cx + x3 * zFactor * size * 6.4,
         y: cy + y3 * zFactor * size * 6.4,
@@ -126,19 +122,19 @@
       };
     });
 
-    if (opts.glow !== false) {
-      const r = Math.min(w, h) * 0.45;
-      const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
-      grad.addColorStop(0, "rgba(225, 29, 72, 0.28)");
-      grad.addColorStop(0.55, "rgba(136, 19, 55, 0.09)");
-      grad.addColorStop(1, "rgba(136, 19, 55, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Aura radial sobria
+    const r = Math.min(w, h) * 0.44;
+    const aura = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+    aura.addColorStop(0, "rgba(200, 30, 58, 0.20)");
+    aura.addColorStop(0.6, "rgba(136, 19, 55, 0.06)");
+    aura.addColorStop(1, "rgba(136, 19, 55, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
 
-    if (opts.faces) {
+    // Caras translúcidas (modo Volumétrico)
+    if (state.mode === "volume") {
       const sortedFaces = FACES_4D.map((f) => ({
         f,
         avg:
@@ -158,11 +154,11 @@
       for (let i = 0; i < sortedFaces.length; i++) {
         const { f, avgW } = sortedFaces[i];
         const t = Math.max(0, Math.min(1, (avgW + 1.4) / 2.8));
-        const alpha = 0.04 + t * 0.1;
+        const alpha = 0.03 + t * 0.09;
         ctx.fillStyle =
           avgW > 0
-            ? `rgba(244, 63, 94, ${alpha.toFixed(3)})`
-            : `rgba(136, 19, 55, ${(alpha * 1.1).toFixed(3)})`;
+            ? `rgba(225, 29, 72, ${alpha.toFixed(3)})`
+            : `rgba(136, 19, 55, ${(alpha * 1.15).toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(projected[f[0]].x, projected[f[0]].y);
         ctx.lineTo(projected[f[1]].x, projected[f[1]].y);
@@ -173,6 +169,7 @@
       }
     }
 
+    // Aristas ordenadas por profundidad
     const sortedEdges = EDGES_4D.map(([a, b]) => ({
       a,
       b,
@@ -191,154 +188,147 @@
       ctx.lineTo(p2.x, p2.y);
       ctx.lineCap = "round";
 
-      if (opts.blueprint) {
-        ctx.strokeStyle = `rgba(251, 113, 133, ${(0.28 + front * 0.72).toFixed(2)})`;
-        ctx.lineWidth = 1.05 + front * 1.05;
+      if (state.mode === "wire") {
+        ctx.strokeStyle = `rgba(251, 113, 133, ${(0.28 + front * 0.68).toFixed(2)})`;
+        ctx.lineWidth = 1.0 + front * 0.95;
       } else {
         const eg = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
         eg.addColorStop(0, p1.w > 0 ? "#fda4af" : "#e11d48");
         eg.addColorStop(1, p2.w > 0 ? "#fb7185" : "#881337");
         ctx.strokeStyle = eg;
         ctx.globalAlpha = 0.4 + front * 0.6;
-        ctx.lineWidth = (opts.lineWidth || 1.55) * (0.72 + front * 0.55);
+        ctx.lineWidth = 1.3 + front * 0.8;
       }
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
 
-    if (opts.vertices !== false) {
-      for (let i = 0; i < projected.length; i++) {
-        const p = projected[i];
-        const front = Math.max(0, Math.min(1, (p.w + 1.3) / 2.6));
-        const r = (opts.vertexSize || 2.5) * (0.65 + front * 0.6);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = front > 0.55 ? "#ffe4e6" : "#fb7185";
-        ctx.globalAlpha = 0.45 + front * 0.55;
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+    // Vértices sutiles
+    for (let i = 0; i < projected.length; i++) {
+      const p = projected[i];
+      const front = Math.max(0, Math.min(1, (p.w + 1.3) / 2.6));
+      const vr = (state.mode === "wire" ? 1.8 : 2.3) + front * 1.1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, vr, 0, Math.PI * 2);
+      ctx.fillStyle = front > 0.55 ? "#ffe4e6" : "#fb7185";
+      ctx.globalAlpha = 0.4 + front * 0.55;
+      ctx.fill();
     }
-  }
-
-  function renderAll() {
-    for (let i = 0; i < canvases.length; i++) {
-      const c = canvases[i];
-      const kind = c.dataset.mitagiTesseract;
-      if (kind === "hero") {
-        renderOne(c, {
-          scale: state.mode === "hybrid" ? 0.165 : 0.285,
-          faces: state.mode !== "blueprint",
-          blueprint: state.mode === "blueprint",
-          lineWidth: state.mode === "hybrid" ? 1.4 : 1.75,
-          vertexSize: state.mode === "hybrid" ? 2.2 : 2.8,
-          glow: true
-        });
-      } else {
-        renderOne(c, {
-          scale: 0.31,
-          faces: false,
-          blueprint: false,
-          lineWidth: 1.25,
-          vertices: false,
-          glow: false
-        });
-      }
-    }
+    ctx.globalAlpha = 1;
   }
 
   function tick(now) {
-    if (!document.hidden) {
-      const dt = Math.min((now - prevTime) / 1000, 0.05);
-      if (!dragging) {
-        state.xw += dt * 0.56;
-        state.zw += dt * 0.32;
-        state.xy += dt * 0.12;
-      }
-      renderAll();
-    }
+    rafId = null;
+    if (document.hidden || !inView) return;
+
+    const dt = Math.min((now - prevTime) / 1000, 0.05);
     prevTime = now;
+
+    if (!dragging) {
+      // Inercia suave tras soltar el arrastre
+      if (Math.abs(state.velX) > 0.0001 || Math.abs(state.velY) > 0.0001) {
+        state.dragX += state.velX;
+        state.dragY += state.velY;
+        state.velX *= 0.93;
+        state.velY *= 0.93;
+      }
+      state.xw += dt * 0.5;
+      state.zw += dt * 0.28;
+      state.xy += dt * 0.1;
+    }
+
+    draw();
     rafId = window.requestAnimationFrame(tick);
   }
 
-  function applyModeUI(mode) {
-    const valid = mode === "pure" || mode === "blueprint" || mode === "hybrid" ? mode : "hybrid";
+  function startLoop() {
+    if (prefersReducedMotion || rafId !== null || document.hidden || !inView) return;
+    prevTime = performance.now();
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function setMode(mode) {
+    const valid = mode === "wire" ? "wire" : "volume";
     state.mode = valid;
 
-    const overlay = document.getElementById("heroHybridCubeOverlay");
-    if (overlay) {
-      if (valid === "hybrid") {
-        overlay.classList.remove("opacity-0", "scale-95");
-        overlay.classList.add("opacity-100", "scale-100");
-      } else {
-        overlay.classList.remove("opacity-100", "scale-100");
-        overlay.classList.add("opacity-0", "scale-95");
-      }
-    }
-
-    const buttons = document.querySelectorAll(".mitagi-tmode-btn");
-    buttons.forEach((btn) => {
+    document.querySelectorAll(".mitagi-tmode-btn").forEach((btn) => {
       const active = btn.dataset.tmode === valid;
       btn.className = active
-        ? "mitagi-tmode-btn px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#e11d48] text-white transition"
-        : "mitagi-tmode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition";
+        ? "mitagi-tmode-btn px-2.5 py-1 rounded-md text-[10px] font-semibold bg-[#c81e3a] text-white transition"
+        : "mitagi-tmode-btn px-2.5 py-1 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition";
       btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
 
-    const hud = document.getElementById("heroTesseractModeLabel");
-    if (hud) {
-      hud.textContent =
-        valid === "hybrid"
-          ? "CUBO + 4D"
-          : valid === "pure"
-          ? "TESERACTO 4D"
-          : "BLUEPRINT 4D";
-    }
-
-    renderAll();
+    draw();
   }
 
-  function bindHeroDrag() {
-    const heroCanvas = document.getElementById("heroTesseractCanvas");
-    if (!heroCanvas || heroCanvas.dataset.dragBound === "1") return;
-    heroCanvas.dataset.dragBound = "1";
-
-    heroCanvas.addEventListener("pointerdown", (e) => {
+  function bindEvents() {
+    canvas.addEventListener("pointerdown", (e) => {
       dragging = true;
+      state.velX = 0;
+      state.velY = 0;
       lastX = e.clientX;
       lastY = e.clientY;
-      if (heroCanvas.setPointerCapture) {
-        try { heroCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       }
     });
-    heroCanvas.addEventListener("pointermove", (e) => {
+
+    canvas.addEventListener("pointermove", (e) => {
       if (!dragging) return;
-      state.dragX += (e.clientX - lastX) * 0.008;
-      state.dragY += (e.clientY - lastY) * 0.008;
+      const dx = (e.clientX - lastX) * 0.008;
+      const dy = (e.clientY - lastY) * 0.008;
+      state.dragX += dx;
+      state.dragY += dy;
+      state.velX = dx * 0.85;
+      state.velY = dy * 0.85;
       lastX = e.clientX;
       lastY = e.clientY;
-      if (prefersReducedMotion) renderAll();
+      if (prefersReducedMotion) draw();
     });
+
     const endDrag = () => { dragging = false; };
-    heroCanvas.addEventListener("pointerup", endDrag);
-    heroCanvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    });
+
+    if (typeof window.IntersectionObserver === "function") {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          inView = entries.some((entry) => entry.isIntersecting);
+          if (inView) startLoop();
+          else stopLoop();
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(canvas);
+    }
   }
 
   function init() {
-    canvases = Array.from(document.querySelectorAll("canvas[data-mitagi-tesseract]"));
-    if (!canvases.length) return;
+    canvas = document.getElementById("heroTesseractCanvas");
+    if (!canvas) return;
+    ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-    bindHeroDrag();
-    applyModeUI(state.mode);
-    renderAll();
-
-    if (!prefersReducedMotion && rafId === null) {
-      prevTime = performance.now();
-      rafId = window.requestAnimationFrame(tick);
-    }
+    bindEvents();
+    setMode(state.mode);
+    draw();
+    startLoop();
   }
 
-  window.setMitagiTesseractMode = applyModeUI;
+  window.setMitagiTesseractMode = setMode;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
