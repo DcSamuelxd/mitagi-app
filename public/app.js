@@ -512,9 +512,14 @@ function goToPublicLanding() {
 }
 
 const LANDING_FORMULAS = [
-  "\\text{Prom} = 0.40\\,\\text{PP} + 0.30\\,\\text{EP} + 0.30\\,\\text{EF}",
-  "\\int_a^b f'(x)\\,dx = f(b) - f(a)",
-  "\\lim_{x\\to 0}\\frac{\\sin x}{x} = 1 \\quad\\cdot\\quad \\det(A-\\lambda I)=0"
+  "\\int_{a}^{b} f'(x)\\,dx = f(b) - f(a)",
+  "\\int u\\,dv = u\\,v - \\int v\\,du",
+  "\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}",
+  "\\mathcal{L}\\{f(t)\\} = \\int_{0}^{\\infty} e^{-st}f(t)\\,dt",
+  "\\int [\\alpha f(x) + \\beta g(x)]\\,dx = \\alpha\\!\\int f(x)\\,dx + \\beta\\!\\int g(x)\\,dx",
+  "e^{i\\pi} + 1 = 0",
+  "f(x) = \\sum_{n=0}^{\\infty} \\frac{f^{(n)}(a)}{n!}(x - a)^n",
+  "\\left|\\langle u, v \\rangle\\right| \\le \\|u\\|\\,\\|v\\|"
 ];
 
 function cycleLandingFormula() {
@@ -2984,7 +2989,7 @@ async function loadAdminMetrics(btn) {
       bEl.innerHTML = (m.db.backups || []).map(b => `
         <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
           <span class="font-mono-tech">${esc(b.name)} (${fmtBytes(b.bytes)})</span>
-          <a href="/api/admin/backups/${encodeURIComponent(b.name)}" class="px-2.5 py-0.5 rounded-full bg-[#1d4ed8] text-white font-bold">Descargar</a>
+          <a href="/api/admin/backups/${encodeURIComponent(b.name)}" class="px-2.5 py-0.5 rounded-full bg-[#b91c3c] hover:bg-[#9f1239] text-white font-bold">Descargar</a>
         </div>`).join('') || '<p class="text-slate-500">Sin backups aún.</p>';
     }
   } catch {} finally {
@@ -3855,7 +3860,7 @@ function toggleTeacherGlobalKpi(key) {
       const r = getCourseRosterStudents(c.id);
       return `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-xs">
         <div><strong class="text-slate-900">${esc(c.code)} — ${esc(c.name)}</strong><span class="block text-[11px] text-slate-500">${esc(c.facultad)} · ${esc(c.semestre)}</span></div>
-        <div class="flex items-center gap-2"><span class="font-mono-tech font-bold text-slate-700">${r.length} alumnos</span><button type="button" onclick="openAulaFromKpi('${esc(c.id)}','asistencia')" class="px-3 py-1 rounded-full bg-[#1d4ed8] text-white font-bold">Abrir</button></div>
+        <div class="flex items-center gap-2"><span class="font-mono-tech font-bold text-slate-700">${r.length} alumnos</span><button type="button" onclick="openAulaFromKpi('${esc(c.id)}','asistencia')" class="px-3 py-1 rounded-full bg-[#b91c3c] hover:bg-[#9f1239] text-white font-bold">Abrir</button></div>
       </div>`;
     }).join('') || '<p class="text-xs text-slate-500">Sin aulas registradas.</p>';
   } else if (key === 'asistencia') {

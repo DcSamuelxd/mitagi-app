@@ -47,8 +47,8 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261226g">
-  <link rel="stylesheet" href="./design-system.css?v=20261226g">
+  <link rel="stylesheet" href="./styles.css?v=20261226h">
+  <link rel="stylesheet" href="./design-system.css?v=20261226h">
 </head>
 <body class="min-h-screen flex flex-col">
   <a href="#top" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#b91c3c] focus:text-white focus:text-xs focus:font-semibold">Saltar al contenido</a>
@@ -305,7 +305,7 @@
                 </button>
               </div>
               <div id="landingMathPreview" class="py-3.5 px-3 rounded-xl bg-[#0e0c10] border border-white/10 text-center text-base text-stone-100 overflow-x-auto"></div>
-              <p id="landingFormulaName" class="text-[11px] font-mono-tech text-stone-400 text-center">Fórmula de evaluación académica 40 / 30 / 30</p>
+              <p id="landingFormulaName" class="text-[11px] font-mono-tech text-stone-400 text-center">Teorema Fundamental del Cálculo</p>
             </div>
 
             <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-stone-300">
@@ -1117,40 +1117,6 @@
                 <div id="aulaConfigMetaSummary" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
               </div>
             </div>
-            </div>
-
-            <!-- SUB-TAB 4: ALUMNOS & CONFIGURACIÓN -->
-            <div id="aulaSubConfig" class="hidden space-y-4 panel-fade-in">
-              <div class="mitagi-card p-5 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span class="font-mono-tech text-xs font-bold text-emerald-700">GESTIÓN DE ALUMNOS DEL AULA</span>
-                    <h3 class="font-display font-bold text-base text-slate-900">Padrón, Importación Excel y Pegado Rápido</h3>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="toggleAddStudentAulaBox()" class="px-3.5 py-2 rounded-full bg-[#0a1628] text-white text-xs font-bold">+ Alumno</button>
-                    <button type="button" onclick="openPasteRosterModal()" class="px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-paste"></i><span>Pegar Excel</span></button>
-                    <button type="button" onclick="createAccountsForActiveCourse()" class="px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-user-plus"></i><span>Crear cuentas reales</span></button>
-                    <button type="button" onclick="sortCourseRosterAZ()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Ordenar A-Z</button>
-                    <button type="button" onclick="downloadStudentTemplateExcel()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5">
-                      <i class="fa-solid fa-download"></i><span>Descargar Plantilla</span>
-                    </button>
-                    <button type="button" onclick="openStudentImportModal()" class="px-3.5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold inline-flex items-center gap-1.5">
-                      <i class="fa-solid fa-file-arrow-up"></i><span>Subir Excel</span>
-                    </button>
-                    <button type="button" onclick="exportStudentCredentialsExcel()" class="px-3.5 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
-                      <i class="fa-solid fa-key"></i><span>Exportar Claves (.xlsx)</span>
-                    </button>
-                  </div>
-                </div>
-                <form id="addStudentAulaForm" onsubmit="event.preventDefault(); submitNewStudentFromAulaConfig();" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
-                  <input type="text" id="aulaNsName" required placeholder="Apellidos y Nombres *" class="sm:col-span-6 rounded-lg bg-white border border-slate-300 px-3 py-2">
-                  <input type="text" id="aulaNsCode" placeholder="Código" class="sm:col-span-4 rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono">
-                  <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-[#1d4ed8] text-white font-bold">Guardar</button>
-                </form>
-                <div id="aulaConfigMetaSummary" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
-              </div>
-            </div>
         </section>
 
         <!-- ==================== TAB 3: HORARIOS SEMANALES ==================== -->
@@ -1726,35 +1692,7 @@
     </nav>
   </div>
 
-  <!-- Popover Interactivo de Paleta según Momento del Día -->
-  <div id="dayPalettePopover" class="palette-popover hidden space-y-3" role="dialog" aria-label="Paleta según momento del día">
-    <div class="flex items-center justify-between">
-      <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">PALETA DEL DÍA</span>
-      <button type="button" onclick="closeDayPalettePopover()" class="text-xs font-bold opacity-70 hover:opacity-100">✕</button>
-    </div>
-    <div class="grid grid-cols-1 gap-1.5 text-xs font-bold">
-      <button type="button" onclick="setDayPhase('auto')" data-phase-opt="auto" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
-        <span><i class="fa-solid fa-clock mr-2 text-[#1d4ed8]"></i>Automático (según hora)</span>
-        <span class="font-mono-tech text-[10px] opacity-75">AUTO</span>
-      </button>
-      <button type="button" onclick="setDayPhase('amanecer')" data-phase-opt="amanecer" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
-        <span><i class="fa-solid fa-sun mr-2 text-orange-500"></i>Amanecer (05:00–08:59)</span>
-        <span class="w-4 h-4 rounded-full bg-[#c2410c] border border-white"></span>
-      </button>
-      <button type="button" onclick="setDayPhase('dia')" data-phase-opt="dia" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
-        <span><i class="fa-solid fa-cloud-sun mr-2 text-sky-500"></i>Día (09:00–16:59)</span>
-        <span class="w-4 h-4 rounded-full bg-[#1d4ed8] border border-white"></span>
-      </button>
-      <button type="button" onclick="setDayPhase('atardecer')" data-phase-opt="atardecer" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
-        <span><i class="fa-solid fa-mountain-sun mr-2 text-amber-600"></i>Atardecer (17:00–19:59)</span>
-        <span class="w-4 h-4 rounded-full bg-[#9a3412] border border-white"></span>
-      </button>
-      <button type="button" onclick="setDayPhase('noche')" data-phase-opt="noche" class="day-phase-opt w-full text-left px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between">
-        <span><i class="fa-solid fa-moon mr-2 text-sky-400"></i>Noche (20:00–04:59)</span>
-        <span class="w-4 h-4 rounded-full bg-[#081020] border border-sky-300"></span>
-      </button>
-    </div>
-  </div>
+  <!-- Popover legacy de paleta removido (modo único Claro / Oscuro) -->
 
 
   <!-- ==================== MODAL CAMBIO DE CONTRASEÑA ==================== -->
@@ -1824,7 +1762,7 @@
   <script src="./reports.js?v=20261226f"></script>
   <script src="./ui-glass.js?v=20261214c"></script>
   <script src="./expo-rubric.js?v=20261214a"></script>
-  <script src="./app.js?v=20261226g"></script>
+  <script src="./app.js?v=20261226h"></script>
   <script src="./admin-panel.js?v=20261214a"></script>
   <a id="landingContactFab" href="#" target="_blank" rel="noopener noreferrer" class="hidden no-print fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xl inline-flex items-center gap-2">
     <i class="fa-brands fa-whatsapp text-base"></i><span>Contactar al Docente</span>
@@ -1962,8 +1900,8 @@
     </div>
   </div>
 
-  <script src="./landing-pro.js?v=20261226f"></script>
-  <script src="./router.js?v=20261225c"></script>
+  <script src="./landing-pro.js?v=20261226h"></script>
+  <script src="./router.js?v=20261226h"></script>
   <!-- ==================== MODAL MI PERFIL ==================== -->
   <div id="profileModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeProfileModal()">
     <form onsubmit="event.preventDefault(); saveProfileChanges();" onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl text-xs">
@@ -2026,7 +1964,7 @@
     </div>
   </div>
 
-  <script src="./semesters.js?v=20261226g"></script>
+  <script src="./semesters.js?v=20261226h"></script>
   <script src="./tesseract-brand.js?v=20261226f"></script>
 </body>
 </html>

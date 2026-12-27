@@ -58,8 +58,21 @@ app.post('/api/sync', staffOnly[0], staffOnly[1], (req, res) => {
   res.redirect('/api/academic/sync');
 });
 
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Endpoint no encontrado' });
+});
+
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
+});
+
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'JSON inválido en la solicitud' });
+  }
+  console.error(err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: 'Error interno del servidor' });
 });
 
 const port = process.env.PORT || 3002;

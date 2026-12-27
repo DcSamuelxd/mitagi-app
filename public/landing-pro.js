@@ -7,9 +7,14 @@ let pendingTeacherPhotoUrl = null;
 let deferredPwaPrompt = null;
 
 const LANDING_FORMULA_NAMES = [
-  'Fórmula de evaluación académica 40 / 30 / 30',
   'Teorema Fundamental del Cálculo',
-  'Límite notable y ecuación característica'
+  'Integración por Partes',
+  'Integral Gaussiana',
+  'Transformada de Laplace',
+  'Propiedad de Linealidad de la Integral',
+  'Identidad de Euler',
+  'Serie de Taylor',
+  'Desigualdad de Cauchy–Schwarz'
 ];
 
 function updateFormulaCaption(idx) {

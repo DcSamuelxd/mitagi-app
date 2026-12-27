@@ -230,7 +230,7 @@ const _origRenderAudit = window.renderFilteredAuditLogs;
 window.goToPublicLanding = function () {
   if (typeof _origGoToLanding === 'function') _origGoToLanding();
   pushMitagiUrl('/');
-  document.title = 'MITAGI — Intranet Universitaria';
+  document.title = 'MITAGI — Consultorio Matemático';
 };
 window.openAuthView = function (uni) {
   if (typeof _origOpenAuthView === 'function') _origOpenAuthView(uni);
@@ -286,13 +286,26 @@ if (typeof _origRenderAudit === 'function') {
   window.renderFilteredAuditLogs = function () { _origRenderAudit(); updateAdminTableCounters(); };
 }
 
-// Cierre global con Esc + atajo '?' + clic fuera del menú de header
+// Cierre global con Esc (cierra solo el modal superior sin cerrar menús detrás) + atajo '?' + clic fuera
 document.addEventListener('keydown', (e) => {
   const tag = (e.target?.tagName || '').toLowerCase();
   if (e.key === 'Escape') {
-    ['profileModal', 'teacherProfileEditorModal', 'publicSyllabusModal', 'createUserModal', 'bulkUsersModal', 'shortcutsHelpModal', 'changePassModal', 'headerUserMenuDropdown', 'noticesDrawer'].forEach(id => {
-      document.getElementById(id)?.classList.add('hidden');
-    });
+    const modals = [
+      'mitagiDialogModal', 'semesterManagerModal', 'profileModal',
+      'teacherProfileEditorModal', 'publicSyllabusModal', 'createUserModal',
+      'bulkUsersModal', 'shortcutsHelpModal', 'changePassModal'
+    ];
+    for (const id of modals) {
+      const m = document.getElementById(id);
+      if (m && !m.classList.contains('hidden')) {
+        m.classList.add('hidden');
+        return; // No cerrar el sidebar ni los menús que estaban detrás
+      }
+    }
+    const dd = document.getElementById('headerUserMenuDropdown');
+    if (dd && !dd.classList.contains('hidden')) { dd.classList.add('hidden'); return; }
+    const dr = document.getElementById('noticesDrawer');
+    if (dr && !dr.classList.contains('hidden')) { dr.classList.add('hidden'); return; }
     document.body.classList.remove('mobile-sidebar-open');
   } else if (e.key === '?' && !['input', 'textarea', 'select'].includes(tag)) {
     e.preventDefault();
@@ -304,6 +317,10 @@ document.addEventListener('click', (e) => {
   const btn = document.getElementById('headerUserMenuBtn');
   if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && btn && !btn.contains(e.target)) {
     dd.classList.add('hidden');
+  }
+  const dr = document.getElementById('noticesDrawer');
+  if (dr && !dr.classList.contains('hidden') && !dr.contains(e.target) && !e.target.closest('[onclick*="toggleNoticesDrawer"]')) {
+    dr.classList.add('hidden');
   }
 });
 

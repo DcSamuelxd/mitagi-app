@@ -138,7 +138,7 @@ router.get('/courses/:id/overview', requireAuth, async (req, res) => {
 
     res.json({ kpis: { totalStudents, avgGrade, approvalRate, atRiskCount }, segments, top5 });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   }
 });
 
@@ -154,7 +154,7 @@ router.get('/courses/:id/attendance', requireAuth, async (req, res) => {
     );
     res.json({ enrollments, attendance });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   }
 });
 
@@ -177,7 +177,7 @@ router.put('/courses/:id/attendance', requireAuth, async (req, res) => {
     }
     res.status(400).json({ error: 'Body inválido' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   }
 });
 
@@ -196,7 +196,7 @@ router.get('/courses/:id/grades', requireAuth, async (req, res) => {
     }
     res.json(out);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   }
 });
 
@@ -212,7 +212,7 @@ router.put('/courses/:id/grades', requireAuth, async (req, res) => {
     );
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   }
 });
 
@@ -246,7 +246,7 @@ router.get('/courses/:id/ranking', requireAuth, async (req, res) => {
 
     res.json({ top3, fullRanking: ranking, distributionRanges });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   }
 });
 
@@ -255,7 +255,7 @@ router.get('/courses/:id/materials', requireAuth, async (req, res) => {
     const materials = await query('SELECT * FROM course_materials WHERE course_id = ? ORDER BY uploaded_at DESC', [req.params.id]);
     res.json(materials);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   }
 });
 
@@ -266,7 +266,7 @@ router.post('/courses/:id/materials', requireAuth, async (req, res) => {
     const id = r && r.insertId != null ? r.insertId : (r && r.id) || null;
     res.status(201).json({ id, course_id: req.params.id, title, url });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   }
 });
 
@@ -275,7 +275,7 @@ router.delete('/materials/:id', requireAuth, async (req, res) => {
     await db.query('DELETE FROM course_materials WHERE id = ?', [req.params.id]);
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   }
 });
 
@@ -331,7 +331,7 @@ router.post('/sync', requireAuth, async (req, res) => {
       if (client) await client.query('ROLLBACK');
       else await db.query('ROLLBACK');
     } catch (_) {}
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Error interno al procesar la solicitud académica' });
   } finally {
     if (client && client.release) client.release();
   }

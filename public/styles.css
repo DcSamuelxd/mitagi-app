@@ -122,7 +122,7 @@ body.in-intranet {
 }
 
 body.in-intranet.theme-dark {
-  background-color: #0b0f19 !important;
+  background-color: #141316 !important;
 }
 
 body:not(.in-intranet) #appleAmbientBg {
@@ -251,6 +251,14 @@ body:not(.theme-dark) #appShell > header .text-slate-300 {
   color: #6e6e73 !important;
 }
 
+body:not(.theme-dark) #appShell > header .bg-white\/10 {
+  background-color: rgba(28, 25, 23, 0.06) !important;
+  border: 1px solid rgba(28, 25, 23, 0.12) !important;
+  color: #1c1917 !important;
+}
+body:not(.theme-dark) #appShell > header .bg-white\/10:hover {
+  background-color: rgba(28, 25, 23, 0.12) !important;
+}
 body:not(.theme-dark) #appShell > header .bg-rose-700,
 body:not(.theme-dark) #appShell > header .bg-\[\#1d4ed8\],
 body:not(.theme-dark) #appShell > header .bg-\[\#c81e3a\],
@@ -686,14 +694,33 @@ body.theme-dark .border-slate-100 {
 body.theme-dark input,
 body.theme-dark select,
 body.theme-dark textarea {
-  background-color: #0b1322 !important;
-  border-color: #314366 !important;
-  color: #f8fafc !important;
+  background-color: #141316 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #f5f3f0 !important;
 }
 
 body.theme-dark input::placeholder,
 body.theme-dark textarea::placeholder {
-  color: #94a3b8 !important;
+  color: #8c857e !important;
+}
+
+body.theme-dark .bg-slate-200 {
+  background-color: #2c2832 !important;
+  color: #ece8e3 !important;
+}
+
+body.theme-dark .border-black\/10 {
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+body.theme-dark #noticesDrawer,
+body.theme-dark #headerUserMenuDropdown,
+body.theme-dark #semesterManagerModal > div,
+body.theme-dark #publicSyllabusModal > div,
+body.theme-dark #teacherProfileEditorModal > form {
+  background-color: #1c1a1f !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f5f3f0 !important;
 }
 
 body.theme-dark .week-item-btn {
@@ -1028,60 +1055,7 @@ body.theme-dark .text-sky-800 {
   color: #7dd3fc !important;
 }
 
-/* ==================== PALETA INTERACTIVA POR MOMENTO DEL DÍA ==================== */
-body[data-day-phase="amanecer"] {
-  --mitagi-bg: #fdf6ee;
-  --mitagi-surface: #ffffff;
-  --mitagi-ink: #1c1917;
-  --mitagi-muted: #57534e;
-  --mitagi-border: #ead8c7;
-  --mitagi-blue: #c2410c;
-  --mitagi-blue-hover: #9a3412;
-}
-body[data-day-phase="amanecer"] .mitagi-hero-bg {
-  background: radial-gradient(760px 420px at 88% 12%, rgba(251, 146, 60, 0.25), transparent 65%), #2c140d;
-}
-body[data-day-phase="amanecer"] .mitagi-topbar,
-body[data-day-phase="amanecer"] .mitagi-sidebar {
-  background-color: #2c140d;
-}
-
-body[data-day-phase="dia"] {
-  --mitagi-bg: #eef2f8;
-  --mitagi-surface: #ffffff;
-  --mitagi-ink: #0b1120;
-  --mitagi-muted: #475569;
-  --mitagi-border: #d2dce8;
-  --mitagi-blue: #1d4ed8;
-  --mitagi-blue-hover: #1e40af;
-}
-
-body[data-day-phase="atardecer"] {
-  --mitagi-bg: #f6efe9;
-  --mitagi-surface: #fffdf9;
-  --mitagi-ink: #1e1b2e;
-  --mitagi-muted: #5b536b;
-  --mitagi-border: #e2d4cc;
-  --mitagi-blue: #9a3412;
-  --mitagi-blue-hover: #7c2d12;
-}
-body[data-day-phase="atardecer"] .mitagi-hero-bg {
-  background: radial-gradient(760px 420px at 88% 12%, rgba(245, 158, 11, 0.24), transparent 65%), #1e1633;
-}
-body[data-day-phase="atardecer"] .mitagi-topbar,
-body[data-day-phase="atardecer"] .mitagi-sidebar {
-  background-color: #1e1633;
-}
-
-body[data-day-phase="noche"] {
-  --mitagi-bg: #081020;
-  --mitagi-surface: #101b33;
-  --mitagi-ink: #f1f5f9;
-  --mitagi-muted: #94a3b8;
-  --mitagi-border: rgba(255, 255, 255, 0.14);
-  --mitagi-blue: #38bdf8;
-  --mitagi-blue-hover: #0ea5e9;
-}
+/* Tema unificado Claro / Oscuro (legacy day-phase removido) */
 
 /* ==================== 3 PESTAÑAS ANIMADAS DOCENTE (UNFV · UNMSM · UCV) ==================== */
 .uni-tab-bar {
