@@ -46,8 +46,8 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261226b">
-  <link rel="stylesheet" href="./design-system.css?v=20261226b">
+  <link rel="stylesheet" href="./styles.css?v=20261226c">
+  <link rel="stylesheet" href="./design-system.css?v=20261226c">
 </head>
 <body class="min-h-screen flex flex-col">
   <div id="appleAmbientBg" class="apple-ambient-bg no-print" aria-hidden="true"><span class="ambient-orb orb-1"></span><span class="ambient-orb orb-2"></span><span class="ambient-orb orb-3"></span></div>
@@ -226,10 +226,10 @@
           </div>
         </a>
         <nav class="hidden md:flex items-center gap-5 text-xs font-medium text-slate-300">
-          <a href="#docente" class="hover:text-white transition">Docente</a>
-          <a href="#biblioteca" class="hover:text-white transition">Biblioteca Gratuita</a>
-          <a href="#catedras" class="hover:text-white transition">Cátedras</a>
-          <a href="#plataforma" class="hover:text-white transition">Sistema de Notas</a>
+          <a href="#docente" class="mitagi-nav-link hover:text-white">Docente</a>
+          <a href="#biblioteca" class="mitagi-nav-link hover:text-white">Biblioteca Gratuita</a>
+          <a href="#catedras" class="mitagi-nav-link hover:text-white">Cátedras</a>
+          <a href="#plataforma" class="mitagi-nav-link hover:text-white">Sistema de Notas</a>
         </nav>
         <div class="flex items-center gap-2">
           <button type="button" id="landingPwaInstallBtn" onclick="promptMitagiPwaInstall()" class="hidden px-3 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5">
@@ -238,8 +238,8 @@
           <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-medium inline-flex items-center gap-1.5">
             <i class="fa-solid fa-palette text-slate-300"></i><span class="hidden sm:inline day-phase-label">Paleta</span>
           </button>
-          <button type="button" onclick="openAuthView()" class="px-4 py-2 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-right-to-bracket"></i><span>Ingresar a la Intranet</span>
+          <button type="button" onclick="openAuthView()" class="mitagi-btn-nudge px-4 py-2 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+            <span>Ingresar a la Intranet</span><i class="fa-solid fa-arrow-right text-[11px]"></i>
           </button>
         </div>
       </div>
@@ -259,10 +259,10 @@
             Espacio académico del <strong class="text-white">Mg. Miguel Ángel Tarazona Giraldo</strong>: biblioteca gratuita de acceso libre, aulas virtuales, asistencia Excel y notas 40/30/30 con Examen Sustitutorio.
           </p>
           <div class="stagger-item flex flex-wrap items-center gap-3" style="--stagger-i:2">
-            <button type="button" onclick="openAuthView()" class="px-6 py-3 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-sm font-semibold inline-flex items-center gap-2 transition">
-              <i class="fa-solid fa-right-to-bracket"></i><span>Ingresar a la Intranet</span>
+            <button type="button" onclick="openAuthView()" class="mitagi-btn-nudge px-6 py-3 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-sm font-semibold inline-flex items-center gap-2">
+              <span>Ingresar a la Intranet</span><i class="fa-solid fa-arrow-right text-xs"></i>
             </button>
-            <a href="#biblioteca" class="px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-semibold inline-flex items-center gap-2 transition">
+            <a href="#biblioteca" class="mitagi-btn-nudge-down px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-semibold inline-flex items-center gap-2">
               <i class="fa-solid fa-book-open text-xs"></i><span>Biblioteca Gratuita</span>
             </a>
           </div>
@@ -307,7 +307,7 @@
     <!-- Semblanza del Docente Principal -->
     <section id="docente" class="landing-reveal py-12 bg-white border-b border-[rgba(24,20,26,0.10)]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-4">
+        <div class="lg:col-span-4 reveal-child" style="--rc:0">
           <div class="rounded-2xl bg-[#0b0a10] text-white p-6 flex flex-col items-center text-center space-y-3 border border-white/10">
             <div id="docPhotoBox" class="w-32 h-32 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-3xl font-display font-bold text-slate-200 overflow-hidden">
               MT
@@ -319,21 +319,20 @@
             </div>
           </div>
         </div>
-        <div class="lg:col-span-8 space-y-4">
-          <span class="font-mono-tech text-xs font-bold text-[#c81e3a]">SOBRE EL DOCENTE</span>
-          <h2 id="docFullName" class="font-display font-bold text-2xl sm:text-3xl text-[#18141a]">Mg. Miguel Ángel Tarazona Giraldo</h2>
-          <p id="docBio" class="text-sm text-slate-600 leading-relaxed max-w-2xl">
+        <div class="lg:col-span-8 space-y-4 reveal-child" style="--rc:1">
+          <h2 id="docFullName" class="font-display font-bold text-2xl sm:text-3xl mitagi-ink">Mg. Miguel Ángel Tarazona Giraldo</h2>
+          <p id="docBio" class="text-sm mitagi-muted leading-relaxed max-w-2xl">
             Magíster y catedrático universitario especializado en Matemática Aplicada, Cálculo Diferencial e Integral, Álgebra Lineal, Ecuaciones Diferenciales y Estadística. Ejerce la docencia en la <strong>UNMSM</strong>, <strong>UNFV</strong> y <strong>UCV</strong>, combinando rigor teórico con seguimiento académico personalizado.
           </p>
           <div id="docSpecialties" class="flex flex-wrap items-center gap-2"></div>
           <div class="flex flex-wrap items-center gap-3 pt-1">
             <div id="docUniversities" class="flex flex-wrap items-center gap-2">
-              <span class="px-3 py-1.5 rounded-full bg-[#f5f0f1] text-[#18141a] text-xs font-bold">UNMSM · San Marcos</span>
-              <span class="px-3 py-1.5 rounded-full bg-[#f5f0f1] text-[#18141a] text-xs font-bold">UNFV · Villarreal</span>
-              <span class="px-3 py-1.5 rounded-full bg-[#f5f0f1] text-[#18141a] text-xs font-bold">UCV · César Vallejo</span>
+              <span class="px-3 py-1.5 rounded-full mitagi-surface-subtle border text-xs font-semibold">UNMSM · San Marcos</span>
+              <span class="px-3 py-1.5 rounded-full mitagi-surface-subtle border text-xs font-semibold">UNFV · Villarreal</span>
+              <span class="px-3 py-1.5 rounded-full mitagi-surface-subtle border text-xs font-semibold">UCV · César Vallejo</span>
             </div>
-            <button type="button" onclick="openAuthView()" class="px-5 py-2 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-xs font-semibold transition">
-              Ir a sus Cátedras →
+            <button type="button" onclick="openAuthView()" class="mitagi-btn-nudge px-5 py-2 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+              <span>Ir a sus Cátedras</span><i class="fa-solid fa-arrow-right text-[10px]"></i>
             </button>
           </div>
         </div>
@@ -343,57 +342,56 @@
     <!-- Biblioteca Gratuita de Acceso Libre -->
     <section id="biblioteca" class="landing-reveal py-12 bg-[#faf8f8] border-b border-[rgba(24,20,26,0.10)]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-wrap items-end justify-between gap-4 reveal-child" style="--rc:0">
           <div class="space-y-1.5">
-            <span class="font-mono-tech text-xs font-bold text-[#c81e3a]">MATERIAL DE ACCESO LIBRE</span>
-            <h2 class="font-display font-bold text-2xl sm:text-3xl text-[#18141a]">Biblioteca Gratuita</h2>
-            <p class="text-sm text-slate-600 max-w-2xl">
+            <h2 class="font-display font-bold text-2xl sm:text-3xl mitagi-ink">Biblioteca Gratuita</h2>
+            <p class="text-sm mitagi-muted max-w-2xl">
               Repositorios abiertos del Consultorio Matemático con guías, formularios, libros y solucionarios. No necesitas iniciar sesión para descargar.
             </p>
           </div>
-          <span class="font-mono-tech text-xs text-slate-500 px-3 py-1 rounded-full bg-white border border-[rgba(24,20,26,0.10)]">Acceso libre · Sin registro</span>
+          <span class="text-xs font-medium mitagi-muted px-3 py-1 rounded-full mitagi-surface-subtle border">Acceso libre · Sin registro</span>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <article class="rounded-2xl bg-white border border-[rgba(24,20,26,0.10)] p-6 flex flex-col justify-between gap-5 hover:border-[rgba(24,20,26,0.22)] transition">
+          <article class="reveal-child rounded-2xl mitagi-surface border p-6 flex flex-col justify-between gap-5" style="--rc:1">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2">
-                <span class="w-10 h-10 rounded-xl bg-[#f5f0f1] text-[#18141a] flex items-center justify-center text-lg">
+                <span class="w-10 h-10 rounded-xl mitagi-surface-subtle border flex items-center justify-center text-lg">
                   <i class="fa-brands fa-google-drive"></i>
                 </span>
-                <span class="font-mono-tech text-[11px] font-medium text-slate-500">PDF · Guías · Formularios</span>
+                <span class="text-xs font-medium mitagi-muted">PDF · Guías · Formularios</span>
               </div>
               <div>
-                <h3 class="font-display font-bold text-lg text-[#18141a]">Google Drive — Material de Estudio</h3>
-                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                <h3 class="font-display font-bold text-lg mitagi-ink">Google Drive — Material de Estudio</h3>
+                <p class="text-xs mitagi-muted mt-1 leading-relaxed">
                   Lectura directa en línea desde celular o computadora: separatas, prácticas resueltas, formularios y bibliografía universitaria seleccionada.
                 </p>
               </div>
             </div>
             <a href="https://drive.google.com/drive/folders/13wUcsz-y94XFnRzuvIkPmVaAu7dHwJud?usp=sharing" target="_blank" rel="noopener noreferrer"
-              class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#18141a] hover:bg-[#c81e3a] text-white text-xs font-semibold transition w-fit">
+              class="mitagi-btn-nudge-up inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#18141a] hover:bg-[#c81e3a] text-white text-xs font-semibold w-fit">
               <span>Abrir en Google Drive</span>
               <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
             </a>
           </article>
 
-          <article class="rounded-2xl bg-white border border-[rgba(24,20,26,0.10)] p-6 flex flex-col justify-between gap-5 hover:border-[rgba(24,20,26,0.22)] transition">
+          <article class="reveal-child rounded-2xl mitagi-surface border p-6 flex flex-col justify-between gap-5" style="--rc:2">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2">
-                <span class="w-10 h-10 rounded-xl bg-[#f5f0f1] text-[#c81e3a] flex items-center justify-center text-lg">
+                <span class="w-10 h-10 rounded-xl mitagi-surface-subtle border text-[#e11d48] flex items-center justify-center text-lg">
                   <i class="fa-solid fa-cloud-arrow-down"></i>
                 </span>
-                <span class="font-mono-tech text-[11px] font-medium text-slate-500">Compendios · Archivo completo</span>
+                <span class="text-xs font-medium mitagi-muted">Compendios · Archivo completo</span>
               </div>
               <div>
-                <h3 class="font-display font-bold text-lg text-[#18141a]">MEGA — Repositorio Completo</h3>
-                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                <h3 class="font-display font-bold text-lg mitagi-ink">MEGA — Repositorio Completo</h3>
+                <p class="text-xs mitagi-muted mt-1 leading-relaxed">
                   Descarga rápida de compendios completos, libros de Cálculo, Álgebra Lineal, Ecuaciones Diferenciales y bancos históricos de exámenes.
                 </p>
               </div>
             </div>
             <a href="https://mega.nz/folder/PsRXiLSa#4eA9Q09FxwOljl5CIilqhQ" target="_blank" rel="noopener noreferrer"
-              class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-xs font-semibold transition w-fit">
+              class="mitagi-btn-nudge-up inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#c81e3a] hover:bg-[#9f1239] text-white text-xs font-semibold w-fit">
               <span>Abrir en MEGA</span>
               <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
             </a>
@@ -534,8 +532,8 @@
     <div class="lg:col-span-6 p-6 sm:p-12 flex items-center justify-center bg-[#faf8f8]">
       <div class="w-full max-w-md mitagi-card p-7 sm:p-8 space-y-6 stagger-item" style="--stagger-i:1">
         <div class="space-y-1">
-          <h2 class="font-display font-bold text-2xl text-[#18141a]">Ingresar a la Intranet</h2>
-          <p class="text-xs text-slate-600">Inicia sesión con tu usuario y contraseña asignados.</p>
+          <h2 class="font-display font-bold text-2xl mitagi-ink">Ingresar a la Intranet</h2>
+          <p class="text-xs mitagi-muted">Inicia sesión con tu usuario y contraseña asignados.</p>
         </div>
 
         <form onsubmit="event.preventDefault(); submitLocalLogin();" class="space-y-3.5">
@@ -1933,7 +1931,7 @@
     </div>
   </div>
 
-  <script src="./landing-pro.js?v=20261225a"></script>
+  <script src="./landing-pro.js?v=20261226c"></script>
   <script src="./router.js?v=20261225c"></script>
   <!-- ==================== MODAL MI PERFIL ==================== -->
   <div id="profileModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeProfileModal()">
@@ -1966,6 +1964,6 @@
     </form>
   </div>
 
-  <script src="./tesseract-brand.js?v=20261226b"></script>
+  <script src="./tesseract-brand.js?v=20261226c"></script>
 </body>
 </html>

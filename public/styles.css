@@ -637,48 +637,48 @@ button:active {
 
 /* ==================== MODO OSCURO COMPLETO ==================== */
 body.theme-dark {
-  --mitagi-bg: #0b1120;
-  --mitagi-surface: #131c31;
-  --mitagi-ink: #f1f5f9;
-  --mitagi-muted: #a8b6cb;
-  --mitagi-border: #24324d;
-  background-color: #0b1120;
-  color: #f1f5f9;
+  --mitagi-bg: #0b0a10;
+  --mitagi-surface: #141018;
+  --mitagi-ink: #f4f1f3;
+  --mitagi-muted: #b8afb8;
+  --mitagi-border: rgba(255, 255, 255, 0.10);
+  background-color: #0b0a10;
+  color: #f4f1f3;
 }
 
 body.theme-dark .mitagi-card {
-  background-color: #131c31;
-  border-color: #24324d;
-  color: #f1f5f9;
+  background-color: #141018;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: #f4f1f3;
   box-shadow: none;
 }
 
 body.theme-dark .bg-white,
 body.theme-dark .bg-slate-50 {
-  background-color: #131c31 !important;
-  color: #f1f5f9;
+  background-color: #141018 !important;
+  color: #f4f1f3;
 }
 
 body.theme-dark .bg-slate-100 {
-  background-color: #1b2742 !important;
-  color: #e2e8f0;
+  background-color: #1c1622 !important;
+  color: #ece6eb;
 }
 
 body.theme-dark .text-slate-900,
 body.theme-dark .text-slate-800 {
-  color: #f1f5f9 !important;
+  color: #f8f6f7 !important;
 }
 
 body.theme-dark .text-slate-700,
 body.theme-dark .text-slate-600,
 body.theme-dark .text-slate-500 {
-  color: #a8b6cb !important;
+  color: #b8afb8 !important;
 }
 
 body.theme-dark .border-slate-200,
 body.theme-dark .border-slate-300,
 body.theme-dark .border-slate-100 {
-  border-color: #24324d !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 body.theme-dark input,
@@ -1746,46 +1746,72 @@ body:not(.theme-dark) .uni-tab-btn.is-active {
 /* ==================== LANDING PRO: MODO OSCURO & SCROLL REVEAL ==================== */
 .landing-reveal {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(18px);
+  transition: opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1), transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .landing-reveal.is-visible {
   opacity: 1;
   transform: translateY(0);
 }
 @media (prefers-reduced-motion: reduce) {
-  .landing-reveal { opacity: 1; transform: none; transition: none; }
+  .landing-reveal { opacity: 1; transform: none; transition: opacity 0.2s ease; }
 }
 
 body.theme-dark #viewLanding,
-body.theme-dark #viewLanding #catedras {
-  background-color: #060e1f;
-  color: #e2e8f0;
+body.theme-dark #viewLanding #catedras,
+body.theme-dark #viewLanding #biblioteca {
+  background-color: #0b0a10 !important;
+  color: #f4f1f3;
 }
 body.theme-dark #viewLanding #docente,
 body.theme-dark #viewLanding #plataforma {
-  background-color: #0b162b !important;
-  border-color: rgba(148, 163, 184, 0.16) !important;
+  background-color: #120f16 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+body.theme-dark #viewLanding #biblioteca article {
+  background-color: #16121b !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  color: #f4f1f3 !important;
+}
+body.theme-dark #viewLanding #biblioteca article:hover {
+  border-color: rgba(255, 255, 255, 0.22) !important;
 }
 body.theme-dark #viewLanding #docente h2,
+body.theme-dark #viewLanding #biblioteca h2,
+body.theme-dark #viewLanding #biblioteca h3,
 body.theme-dark #viewLanding #catedras h2,
 body.theme-dark #viewLanding #plataforma h2,
 body.theme-dark #viewLanding #plataforma h3,
-body.theme-dark #viewLanding details summary {
-  color: #f8fafc !important;
+body.theme-dark #viewLanding details summary,
+body.theme-dark #viewLanding .mitagi-ink,
+body.theme-dark #viewAuth .mitagi-ink {
+  color: #f8f6f7 !important;
 }
 body.theme-dark #viewLanding .bg-slate-50,
 body.theme-dark #viewLanding details {
-  background-color: rgba(15, 23, 42, 0.85) !important;
-  border-color: rgba(148, 163, 184, 0.2) !important;
+  background-color: #16121b !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
 }
-body.theme-dark #viewLanding .bg-slate-100 {
-  background-color: rgba(30, 41, 59, 0.9) !important;
-  color: #e2e8f0 !important;
+body.theme-dark #viewLanding .bg-slate-100,
+body.theme-dark #viewLanding .mitagi-surface-subtle {
+  background-color: #1e1824 !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  color: #ece6eb !important;
 }
 body.theme-dark #viewLanding .text-slate-600,
-body.theme-dark #viewLanding .text-slate-700 {
-  color: #cbd5e1 !important;
+body.theme-dark #viewLanding .text-slate-700,
+body.theme-dark #viewLanding .text-slate-500,
+body.theme-dark #viewLanding .mitagi-muted {
+  color: #cbc5cc !important;
+}
+body.theme-dark #viewLanding #biblioteca .border-\[rgba\(24\,20\,26\,0\.10\)\],
+body.theme-dark #viewLanding #docente .border-\[rgba\(24\,20\,26\,0\.10\)\],
+body.theme-dark #viewLanding #biblioteca,
+body.theme-dark #viewLanding #docente {
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+body.theme-dark #viewAuth > div:last-child {
+  background-color: #0e0b12 !important;
 }
 
 

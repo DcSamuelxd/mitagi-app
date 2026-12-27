@@ -3571,8 +3571,8 @@ function renderLibraryTab() {
           <p class="text-xs text-slate-600">${esc(item.description || '')}</p>
         </div>
         <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 text-xs font-bold">
-          ${item.driveUrl ? `<a href="${esc(item.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#1d4ed8] text-white inline-flex items-center gap-1.5"><i class="fa-brands fa-google-drive"></i><span>Drive</span></a>` : ''}
-          ${item.megaUrl ? `<a href="${esc(item.megaUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white inline-flex items-center gap-1.5"><i class="fa-solid fa-cloud-arrow-down"></i><span>MEGA</span></a>` : ''}
+          ${item.driveUrl ? `<a href="${esc(item.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#18141a] hover:bg-[#c81e3a] text-white inline-flex items-center gap-1.5 transition"><i class="fa-brands fa-google-drive"></i><span>Drive</span></a>` : ''}
+          ${item.megaUrl ? `<a href="${esc(item.megaUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#c81e3a] hover:bg-[#9f1239] text-white inline-flex items-center gap-1.5 transition"><i class="fa-solid fa-cloud-arrow-down"></i><span>MEGA</span></a>` : ''}
         </div>
       </div>`).join('') || '<p class="col-span-full text-xs text-slate-500">Sin temas en Biblioteca General.</p>';
   }
@@ -3607,8 +3607,8 @@ function renderLibraryTab() {
           <p class="text-xs text-slate-600">${esc(item.description || '')}</p>
         </div>
         <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 text-xs font-bold">
-          ${item.driveUrl ? `<a href="${esc(item.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#1d4ed8] text-white inline-flex items-center gap-1.5"><i class="fa-brands fa-google-drive"></i><span>Drive</span></a>` : ''}
-          ${item.megaUrl ? `<a href="${esc(item.megaUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white inline-flex items-center gap-1.5"><i class="fa-solid fa-cloud-arrow-down"></i><span>MEGA</span></a>` : ''}
+          ${item.driveUrl ? `<a href="${esc(item.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#18141a] hover:bg-[#c81e3a] text-white inline-flex items-center gap-1.5 transition"><i class="fa-brands fa-google-drive"></i><span>Drive</span></a>` : ''}
+          ${item.megaUrl ? `<a href="${esc(item.megaUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#c81e3a] hover:bg-[#9f1239] text-white inline-flex items-center gap-1.5 transition"><i class="fa-solid fa-cloud-arrow-down"></i><span>MEGA</span></a>` : ''}
         </div>
       </div>`).join('') || `<p class="col-span-full text-xs text-slate-500">Sin recursos cargados para ${esc(activeUni)}.</p>`;
   }

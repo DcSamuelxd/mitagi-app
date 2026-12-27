@@ -32,7 +32,7 @@ async function promptMitagiPwaInstall() {
   document.getElementById('landingPwaInstallBtn')?.classList.add('hidden');
 }
 
-// #8 Scroll reveal suave
+// #8 Scroll reveal suave + revelado inmediato de secciones visibles
 function initLandingRevealObserver() {
   const items = document.querySelectorAll('.landing-reveal');
   if (!('IntersectionObserver' in window)) {
@@ -46,8 +46,15 @@ function initLandingRevealObserver() {
         obs.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.08 });
-  items.forEach(el => obs.observe(el));
+  }, { threshold: 0.05, rootMargin: '0px 0px -24px 0px' });
+  items.forEach(el => {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.95) {
+      el.classList.add('is-visible');
+    } else {
+      obs.observe(el);
+    }
+  });
 }
 
 // #11 Cargar datos públicos desde SQLite
@@ -86,11 +93,11 @@ function applyTeacherProfileToLanding(p) {
 
   const spec = document.getElementById('docSpecialties');
   if (spec) {
-    spec.innerHTML = (p.specialties || []).map(s => `<span class="px-3 py-1 rounded-full bg-blue-50 text-[#1d4ed8] border border-blue-200 text-xs font-bold">${esc(s)}</span>`).join('');
+    spec.innerHTML = (p.specialties || []).map(s => `<span class="px-3 py-1 rounded-full mitagi-surface-subtle border text-xs font-semibold">${esc(s)}</span>`).join('');
   }
   const unis = document.getElementById('docUniversities');
   if (unis && Array.isArray(p.universities) && p.universities.length) {
-    unis.innerHTML = p.universities.map(u => `<span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">${esc(u)}</span>`).join('');
+    unis.innerHTML = p.universities.map(u => `<span class="px-3 py-1.5 rounded-full mitagi-surface-subtle border text-xs font-semibold">${esc(u)}</span>`).join('');
   }
   const links = document.getElementById('docLinks');
   if (links) {
@@ -168,7 +175,7 @@ function renderPublicLandingCourses() {
         </div>
         <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs">
           <span class="font-mono-tech text-slate-600 truncate">${esc(c.horario || 'Por definir')}</span>
-          <span class="font-bold text-[#1d4ed8] shrink-0">Ver temario →</span>
+          <span class="font-bold text-[#c81e3a] shrink-0">Ver temario →</span>
         </div>
       </article>`;
   }).join('') || '<div class="col-span-full mitagi-card p-6 text-center text-xs text-slate-500">No hay cátedras que coincidan con la búsqueda.</div>';
@@ -183,7 +190,7 @@ function openPublicSyllabusModal(courseId) {
   const wBox = document.getElementById('pubSylWeeks');
   wBox.innerHTML = (c.weeks || []).map(w => `
     <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2">
-      <span class="font-mono-tech font-bold text-[#1d4ed8] shrink-0">${esc(w.label)}</span>
+      <span class="font-mono-tech font-bold text-[#c81e3a] shrink-0">${esc(w.label)}</span>
       <span class="text-slate-800">${esc(w.title)}</span>
     </div>`).join('') || '<p class="text-slate-500">Temario en actualización.</p>';
   document.getElementById('publicSyllabusModal')?.classList.remove('hidden');
