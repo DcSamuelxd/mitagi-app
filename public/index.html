@@ -45,8 +45,8 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="./styles.css?v=20261225c">
-  <link rel="stylesheet" href="./design-system.css?v=20261225d">
+  <link rel="stylesheet" href="./styles.css?v=20261226a">
+  <link rel="stylesheet" href="./design-system.css?v=20261226a">
 </head>
 <body class="min-h-screen flex flex-col">
   <div id="appleAmbientBg" class="apple-ambient-bg no-print" aria-hidden="true"><span class="ambient-orb orb-1"></span><span class="ambient-orb orb-2"></span><span class="ambient-orb orb-3"></span></div>
@@ -55,10 +55,12 @@
   <div id="mitagiVignettePortal" class="dc-flip-portal is-hidden" role="dialog" aria-modal="true" aria-label="Menú de Viñetas MITAGI">
     <div class="px-5 sm:px-8 py-4 border-b border-white/10 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center font-display font-bold text-lg">∑</div>
+        <div class="w-9 h-9 rounded-xl mitagi-brand-badge flex items-center justify-center overflow-hidden shrink-0">
+          <canvas data-mitagi-tesseract="micro" class="w-8 h-8"></canvas>
+        </div>
         <div>
           <span class="font-display text-sm font-bold text-white block">MITAGI • Navegación Rápida</span>
-          <span class="font-mono-tech text-xs text-sky-300">UNFV · UNMSM · UCV</span>
+          <span class="font-mono-tech text-xs text-rose-300">UNFV · UNMSM · UCV</span>
         </div>
       </div>
       <button type="button" onclick="closeMitagiVignettes()"
@@ -215,13 +217,15 @@
 <div id="mitagiTopProgress" class="no-print" aria-hidden="true"></div>
   <!-- ==================== VISTA 0: PÁGINA PRINCIPAL PÚBLICA ==================== -->
   <div id="viewLanding" class="flex-1 flex flex-col">
-    <header class="no-print sticky top-0 z-40 bg-[#071124]/95 backdrop-blur-xl border-b border-white/10 text-white shadow-lg">
+    <header class="no-print sticky top-0 z-40 bg-[#0b0a10]/95 backdrop-blur-xl border-b border-rose-500/15 text-white shadow-lg">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <a href="#top" class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center font-display font-bold text-lg">∑</div>
+          <div class="w-9 h-9 rounded-xl mitagi-brand-badge flex items-center justify-center overflow-hidden shrink-0">
+            <canvas data-mitagi-tesseract="micro" class="w-8 h-8"></canvas>
+          </div>
           <div>
-            <span class="font-display font-bold text-base leading-none block">MITAGI</span>
-            <span class="text-xs text-sky-300 font-semibold">Mg. Miguel Ángel Tarazona Giraldo</span>
+            <span class="font-display font-bold text-base leading-none block tracking-[0.08em]">MITAGI</span>
+            <span class="text-xs text-rose-300 font-semibold">Mg. Miguel Ángel Tarazona Giraldo</span>
           </div>
         </a>
         <nav class="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-200">
@@ -234,9 +238,9 @@
             <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Instalar App</span>
           </button>
           <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-palette text-sky-300"></i><span class="hidden sm:inline day-phase-label">Paleta</span>
+            <i class="fa-solid fa-palette text-rose-300"></i><span class="hidden sm:inline day-phase-label">Paleta</span>
           </button>
-          <button type="button" onclick="openAuthView()" class="px-4 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+          <button type="button" onclick="openAuthView()" class="px-4 py-2 rounded-full bg-gradient-to-r from-[#e11d48] to-[#be123c] hover:from-[#be123c] hover:to-[#9f1239] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-lg shadow-rose-950/50 transition">
             <i class="fa-solid fa-right-to-bracket"></i><span>Ingresar a la Intranet</span>
           </button>
         </div>
@@ -244,17 +248,17 @@
     </header>
 
     <!-- Hero Editorial -->
-    <section id="top" class="mitagi-hero-bg text-white py-14 sm:py-20 border-b border-white/10">
+    <section id="top" class="mitagi-hero-bg text-white py-14 sm:py-20 border-b border-rose-500/15">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-7 space-y-6">
           <h1 class="stagger-item font-display font-bold text-4xl sm:text-6xl leading-[1.06]" style="--stagger-i:0">
-            Matemática Universitaria con <span class="text-sky-300">rigor y seguimiento real</span>.
+            Matemática Universitaria con <span class="text-rose-400">rigor y seguimiento real</span>.
           </h1>
           <p class="stagger-item text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl" style="--stagger-i:1">
             Plataforma académica del <strong>Mg. Miguel Ángel Tarazona Giraldo</strong> para sus cátedras en <strong>UNFV, UNMSM y UCV</strong>: aulas virtuales, asistencia Excel, horarios y notas 40/30/30 con Examen Sustitutorio.
           </p>
           <div class="stagger-item flex flex-wrap items-center gap-3" style="--stagger-i:2">
-            <button type="button" onclick="openAuthView()" class="px-7 py-3.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-sm font-bold inline-flex items-center gap-2 transition">
+            <button type="button" onclick="openAuthView()" class="px-7 py-3.5 rounded-full bg-gradient-to-r from-[#e11d48] to-[#be123c] hover:from-[#be123c] hover:to-[#9f1239] text-white text-sm font-bold inline-flex items-center gap-2 shadow-lg shadow-rose-950/50 transition">
               <i class="fa-solid fa-right-to-bracket"></i><span>Ingresar a la Intranet</span>
             </button>
             <a href="#catedras" class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-bold inline-flex items-center gap-2 transition">
@@ -265,18 +269,63 @@
         </div>
 
         <div class="lg:col-span-5 stagger-item" style="--stagger-i:2">
-          <div class="rounded-2xl bg-[#0d1d3a] border border-white/15 p-6 space-y-5">
-            <div class="flex items-center justify-between">
-              <span class="font-mono-tech text-xs font-bold text-sky-300">TEOREMA EN VIVO</span>
-              <button type="button" onclick="cycleLandingFormula()" class="text-xs font-bold text-emerald-300 hover:underline">
-                <i class="fa-solid fa-rotate mr-1"></i>Otra fórmula
-              </button>
+          <div class="rounded-2xl bg-[#130d15]/90 border border-rose-500/25 p-5 sm:p-6 space-y-4 backdrop-blur-sm shadow-2xl shadow-rose-950/40">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="heroTesseractModeLabel" class="font-mono-tech text-[11px] font-bold text-rose-300 tracking-wider">CUBO + 4D</span>
+              <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg p-0.5" role="group" aria-label="Modo del Teseracto 4D">
+                <button type="button" data-tmode="hybrid" onclick="setMitagiTesseractMode('hybrid')" class="mitagi-tmode-btn px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#e11d48] text-white transition">Cubo + 4D</button>
+                <button type="button" data-tmode="pure" onclick="setMitagiTesseractMode('pure')" class="mitagi-tmode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition">4D Puro</button>
+                <button type="button" data-tmode="blueprint" onclick="setMitagiTesseractMode('blueprint')" class="mitagi-tmode-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition">Blueprint</button>
+              </div>
             </div>
-            <div id="landingMathPreview" class="py-5 px-3 rounded-xl bg-[#060e1f] text-center text-lg text-cyan-100 overflow-x-auto"></div>
-            <p id="landingFormulaName" class="text-[11px] font-mono-tech text-slate-300 text-center">Fórmula de evaluación académica 40 / 30 / 30</p>
+
+            <div class="h-48 sm:h-52 rounded-xl bg-[#08060b] border border-rose-500/15 relative flex items-center justify-center overflow-hidden">
+              <canvas id="heroTesseractCanvas" data-mitagi-tesseract="hero" class="mitagi-tesseract-canvas w-44 h-44 sm:w-48 sm:h-48 relative z-10"></canvas>
+              <svg id="heroHybridCubeOverlay" viewBox="0 0 300 300" class="w-44 h-44 sm:w-48 sm:h-48 absolute z-20 opacity-100 scale-100" aria-hidden="true">
+                <defs>
+                  <linearGradient id="hOvTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fda4af" stop-opacity="0.92"/>
+                    <stop offset="100%" stop-color="#e11d48" stop-opacity="0.88"/>
+                  </linearGradient>
+                  <linearGradient id="hOvLeft" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.88"/>
+                    <stop offset="100%" stop-color="#9f1239" stop-opacity="0.9"/>
+                  </linearGradient>
+                  <linearGradient id="hOvRight" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#9f1239" stop-opacity="0.9"/>
+                    <stop offset="100%" stop-color="#4c0519" stop-opacity="0.92"/>
+                  </linearGradient>
+                </defs>
+                <polygon points="44,102 44,200 128,248 128,150 108,138 108,212 64,187 64,114" fill="url(#hOvLeft)"/>
+                <polygon points="44,102 64,90 144,136 128,150" fill="url(#hOvTop)"/>
+                <polygon points="256,102 256,200 172,248 172,150 192,138 192,212 236,187 236,114" fill="url(#hOvRight)"/>
+                <polygon points="256,102 236,90 156,136 172,150" fill="url(#hOvTop)"/>
+                <polygon points="150,126 62,75 112,46 112,70 86,85 150,122 214,85 188,70 188,46 238,75" fill="url(#hOvTop)"/>
+                <polygon points="62,75 62,96 150,147 150,126" fill="url(#hOvLeft)"/>
+                <polygon points="238,75 238,96 150,147 150,126" fill="url(#hOvRight)"/>
+                <g stroke="#fff1f2" stroke-opacity="0.45" stroke-width="1" fill="none" stroke-linejoin="round">
+                  <polyline points="62,75 150,126 238,75"/>
+                  <polyline points="44,102 128,150 128,248"/>
+                  <polyline points="256,102 172,150 172,248"/>
+                </g>
+              </svg>
+              <span class="absolute bottom-2 right-2.5 font-mono-tech text-[10px] text-rose-300/65 pointer-events-none">ℝ⁴ → ℝ³ → ℝ² · arrastra</span>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-mono-tech text-[11px] font-bold text-rose-300">TEOREMA EN VIVO</span>
+                <button type="button" onclick="cycleLandingFormula()" class="text-xs font-bold text-rose-300 hover:text-white hover:underline transition">
+                  <i class="fa-solid fa-rotate mr-1"></i>Otra fórmula
+                </button>
+              </div>
+              <div id="landingMathPreview" class="py-3.5 px-3 rounded-xl bg-[#08060b] border border-rose-500/15 text-center text-base text-rose-100 overflow-x-auto"></div>
+              <p id="landingFormulaName" class="text-[11px] font-mono-tech text-slate-300 text-center">Fórmula de evaluación académica 40 / 30 / 30</p>
+            </div>
+
             <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-200">
               <span>Acceso seguro con cuenta institucional o Google</span>
-              <button type="button" onclick="openAuthView()" class="text-amber-300 font-bold hover:underline">Ir al Login →</button>
+              <button type="button" onclick="openAuthView()" class="text-rose-300 font-bold hover:text-white hover:underline">Ir al Login →</button>
             </div>
           </div>
         </div>
@@ -287,19 +336,19 @@
     <section id="docente" class="landing-reveal py-12 bg-white border-b border-slate-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div class="lg:col-span-4">
-          <div class="rounded-2xl bg-[#0a1628] text-white p-6 flex flex-col items-center text-center space-y-3 border border-slate-200">
-            <div id="docPhotoBox" class="w-32 h-32 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-3xl font-display font-bold text-sky-300 overflow-hidden">
+          <div class="rounded-2xl bg-[#0b0a10] text-white p-6 flex flex-col items-center text-center space-y-3 border border-rose-500/20 shadow-lg">
+            <div id="docPhotoBox" class="w-32 h-32 rounded-2xl bg-white/10 border border-rose-400/25 flex items-center justify-center text-3xl font-display font-bold text-rose-300 overflow-hidden">
               MT
             </div>
             <div>
-              <span id="docHeadline" class="font-mono-tech text-xs text-sky-300 block">DOCENTE TITULAR</span>
+              <span id="docHeadline" class="font-mono-tech text-xs text-rose-300 block">DOCENTE TITULAR</span>
               <p id="docCardName" class="font-display font-bold text-lg text-white">Mg. Miguel Ángel Tarazona Giraldo</p>
               <div id="docLinks" class="flex flex-wrap justify-center gap-2 pt-2"></div>
             </div>
           </div>
         </div>
         <div class="lg:col-span-8 space-y-4">
-          <span class="font-mono-tech text-xs font-bold text-[#1d4ed8]">SOBRE EL DOCENTE</span>
+          <span class="font-mono-tech text-xs font-bold text-[#be123c]">SOBRE EL DOCENTE</span>
           <h2 id="docFullName" class="font-display font-bold text-2xl sm:text-3xl text-slate-900">Mg. Miguel Ángel Tarazona Giraldo</h2>
           <p id="docBio" class="text-sm text-slate-600 leading-relaxed max-w-2xl">
             Magíster y catedrático universitario especializado en Matemática Aplicada, Cálculo Diferencial e Integral, Álgebra Lineal, Ecuaciones Diferenciales y Estadística. Ejerce la docencia en la <strong>UNMSM</strong>, <strong>UNFV</strong> y <strong>UCV</strong>, combinando rigor teórico con seguimiento académico personalizado.
@@ -311,7 +360,7 @@
               <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UNFV · Villarreal</span>
               <span class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">UCV · César Vallejo</span>
             </div>
-            <button type="button" onclick="openAuthView()" class="px-5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold transition">
+            <button type="button" onclick="openAuthView()" class="px-5 py-2 rounded-full bg-[#e11d48] hover:bg-[#be123c] text-white text-xs font-bold transition">
               Ir a sus Cátedras →
             </button>
           </div>
@@ -344,7 +393,7 @@
           <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">¿Qué incluye la Intranet MITAGI?</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <span class="font-mono-tech font-bold text-[#1d4ed8]">01 · NOTAS 40/30/30</span>
+              <span class="font-mono-tech font-bold text-[#be123c]">01 · NOTAS 40/30/30</span>
               <h3 class="font-display font-bold text-base text-slate-900">Con Sustitutorio</h3>
               <p class="text-slate-600 leading-relaxed">40% prácticas + 30% parcial + 30% final. El sustitutorio reemplaza automáticamente la nota menor.</p>
             </div>
@@ -354,7 +403,7 @@
               <p class="text-slate-600 leading-relaxed">Sube tu lista en .xlsx/.csv, toma asistencia diaria y exporta reportes con escudo universitario.</p>
             </div>
             <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <span class="font-mono-tech font-bold text-[#1d4ed8]">03 · HORARIOS</span>
+              <span class="font-mono-tech font-bold text-[#be123c]">03 · HORARIOS</span>
               <h3 class="font-display font-bold text-base text-slate-900">Grilla Lunes–Sábado</h3>
               <p class="text-slate-600 leading-relaxed">Organiza aulas físicas o virtuales por universidad con detección de cruces y exportación .ics.</p>
             </div>
@@ -369,9 +418,9 @@
         <div class="space-y-4">
           <h3 class="font-display font-bold text-xl text-slate-900">Cómo funciona en 3 pasos</h3>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#1d4ed8]">PASO 1</span><p class="font-display font-bold text-sm text-slate-900">Recibe tus credenciales</p><p class="text-slate-600">Tu docente o soporte te entrega tu usuario y clave temporal (te pedirá cambiarla al ingresar).</p></div>
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#1d4ed8]">PASO 2</span><p class="font-display font-bold text-sm text-slate-900">Revisa tu horario y temas</p><p class="text-slate-600">Accede a tus clases grabadas en YouTube, materiales, biblioteca virtual y exporta tu horario.</p></div>
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#1d4ed8]">PASO 3</span><p class="font-display font-bold text-sm text-slate-900">Controla notas y asistencia</p><p class="text-slate-600">Consulta tu promedio en tiempo real, alertas de inasistencia y usa el simulador de Examen Final.</p></div>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#be123c]">PASO 1</span><p class="font-display font-bold text-sm text-slate-900">Recibe tus credenciales</p><p class="text-slate-600">Tu docente o soporte te entrega tu usuario y clave temporal (te pedirá cambiarla al ingresar).</p></div>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#be123c]">PASO 2</span><p class="font-display font-bold text-sm text-slate-900">Revisa tu horario y temas</p><p class="text-slate-600">Accede a tus clases grabadas en YouTube, materiales, biblioteca virtual y exporta tu horario.</p></div>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"><span class="font-mono-tech font-bold text-[#be123c]">PASO 3</span><p class="font-display font-bold text-sm text-slate-900">Controla notas y asistencia</p><p class="text-slate-600">Consulta tu promedio en tiempo real, alertas de inasistencia y usa el simulador de Examen Final.</p></div>
           </div>
         </div>
 
@@ -387,21 +436,21 @@
       </div>
     </section>
 
-    <footer class="bg-[#040a17] text-slate-300 py-8 border-t border-white/10 text-xs">
+    <footer class="bg-[#08060b] text-slate-300 py-8 border-t border-rose-500/15 text-xs">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
         <div class="space-y-1">
           <span class="block"><strong>MITAGI</strong> — Mg. Miguel Ángel Tarazona Giraldo · UNFV · UNMSM · UCV</span>
-          <span class="text-slate-400 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sistema Online · <a href="https://www.dccorp.lat" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:text-white underline font-semibold">Soporte DC Corp</a></span>
+          <span class="text-slate-400 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sistema Online · <a href="https://www.dccorp.lat" target="_blank" rel="noopener noreferrer" class="text-rose-300 hover:text-white underline font-semibold">Soporte DC Corp</a></span>
         </div>
         <div class="flex flex-wrap items-center gap-4">
           <a href="#docente" class="hover:text-white">Docente</a>
           <a href="#catedras" class="hover:text-white">Cátedras</a>
           <a href="#faq" class="hover:text-white">FAQ</a>
-          <button type="button" onclick="openAuthView()" class="text-amber-300 font-bold hover:underline">Ingresar a la Intranet →</button>
+          <button type="button" onclick="openAuthView()" class="text-rose-300 font-bold hover:text-white hover:underline">Ingresar a la Intranet →</button>
         </div>
       </div>
     </footer>
-    <button type="button" id="btnScrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Volver arriba" class="hidden no-print fixed bottom-20 right-5 z-40 w-10 h-10 rounded-full bg-[#0a1628] text-white shadow-xl hover:bg-[#1d4ed8] flex items-center justify-center text-sm">
+    <button type="button" id="btnScrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Volver arriba" class="hidden no-print fixed bottom-20 right-5 z-40 w-10 h-10 rounded-full bg-[#0b0a10] border border-rose-500/30 text-white shadow-xl hover:bg-[#e11d48] flex items-center justify-center text-sm transition">
       <i class="fa-solid fa-arrow-up"></i>
     </button>
   </div>
@@ -409,13 +458,15 @@
   <!-- ==================== VISTA 1: LOGIN & REGISTRO (GOOGLE / OUTLOOK / LOCAL) ==================== -->
   <main id="viewAuth" class="hidden flex-1 min-h-screen grid grid-cols-1 lg:grid-cols-12">
     <!-- Panel Izquierdo Editorial + Logos de Universidades -->
-    <div class="lg:col-span-6 bg-[#0a1628] text-white p-8 sm:p-12 flex flex-col justify-between gap-8">
+    <div class="lg:col-span-6 bg-[#0b0a10] text-white p-8 sm:p-12 flex flex-col justify-between gap-8">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center font-display font-bold text-xl">∑</div>
+          <div class="w-10 h-10 rounded-xl mitagi-brand-badge flex items-center justify-center overflow-hidden shrink-0">
+            <canvas data-mitagi-tesseract="micro" class="w-9 h-9"></canvas>
+          </div>
           <div>
-            <span class="font-display font-bold text-lg block leading-none">MITAGI</span>
-            <span class="text-xs text-sky-300 font-semibold">Intranet Académica Universitaria</span>
+            <span class="font-display font-bold text-lg block leading-none tracking-[0.08em]">MITAGI</span>
+            <span class="text-xs text-rose-300 font-semibold">Intranet Académica Universitaria</span>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -423,14 +474,14 @@
             ← Web Principal
           </button>
           <button type="button" onclick="toggleDayPalettePopover(event)" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold">
-            <i class="fa-solid fa-palette mr-1 text-sky-300"></i><span class="day-phase-label">Paleta</span>
+            <i class="fa-solid fa-palette mr-1 text-rose-300"></i><span class="day-phase-label">Paleta</span>
           </button>
         </div>
       </div>
 
       <div class="space-y-6 max-w-xl">
         <h2 class="stagger-item font-display font-bold text-3xl sm:text-5xl leading-[1.08]" style="--stagger-i:0">
-          Gestión universitaria unificada para <span class="text-sky-300">UNFV, UNMSM y UCV</span>.
+          Gestión universitaria unificada para <span class="text-rose-400">UNFV, UNMSM y UCV</span>.
         </h2>
         <p class="stagger-item text-sm sm:text-base text-slate-200 leading-relaxed" style="--stagger-i:1">
           Cátedras del <strong>Mg. Miguel Ángel Tarazona Giraldo</strong>: control de asistencia desde Excel, horarios semanales, aulas virtuales y notas 40/30/30 con Examen Sustitutorio.
@@ -441,13 +492,13 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300 pt-4 border-t border-white/10">
-        <span>Desarrollado por <a href="https://www.dccorp.lat" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:text-white underline font-semibold">DC Corp</a></span>
+        <span>Desarrollado por <a href="https://www.dccorp.lat" target="_blank" rel="noopener noreferrer" class="text-rose-300 hover:text-white underline font-semibold">DC Corp</a></span>
         <span class="font-mono-tech">v3.0 • Escala 0–20 + Sustitutorio</span>
       </div>
     </div>
 
     <!-- Panel Derecho: Formulario de Acceso + Google & Outlook -->
-    <div class="lg:col-span-6 p-6 sm:p-12 flex items-center justify-center bg-[#eef2f8]">
+    <div class="lg:col-span-6 p-6 sm:p-12 flex items-center justify-center bg-[#faf8f8]">
       <div class="w-full max-w-md mitagi-card p-7 sm:p-8 space-y-6 stagger-item" style="--stagger-i:1">
         <div class="space-y-1">
           <h2 class="font-display font-bold text-2xl text-slate-900">Ingresar a la Intranet</h2>
@@ -469,7 +520,7 @@
             </div>
           </div>
           <p id="loginErrorMsg" class="hidden text-xs font-bold text-rose-700 bg-rose-50 px-3 py-2 rounded-xl"></p>
-          <button type="submit" class="w-full py-3 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold transition">
+          <button type="submit" class="w-full py-3 rounded-full bg-gradient-to-r from-[#e11d48] to-[#be123c] hover:from-[#be123c] hover:to-[#9f1239] text-white text-xs font-bold shadow-lg shadow-rose-950/30 transition">
             Iniciar Sesión
           </button>
         </form>
@@ -487,21 +538,23 @@
   <!-- ==================== SHELL INTRANET AUTENTICADA ==================== -->
   <div id="appShell" class="hidden flex-1 flex flex-col min-h-screen">
     <!-- Topbar -->
-    <header class="no-print sticky top-0 z-40 bg-[#071124]/95 backdrop-blur-xl border-b border-white/10 text-white shadow-lg">
+    <header class="no-print sticky top-0 z-40 bg-[#0b0a10]/95 backdrop-blur-xl border-b border-rose-500/15 text-white shadow-lg">
       <div class="px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-3">
           <button type="button" onclick="switchWorkspaceTab('hub')" class="flex items-center gap-2.5 text-left">
-            <div class="w-9 h-9 rounded-xl bg-[#1d4ed8] text-white flex items-center justify-center font-display font-bold text-lg">∑</div>
+            <div class="w-9 h-9 rounded-xl mitagi-brand-badge flex items-center justify-center overflow-hidden shrink-0">
+              <canvas data-mitagi-tesseract="micro" class="w-8 h-8"></canvas>
+            </div>
             <div>
-              <span class="font-display font-bold text-base leading-none block">MITAGI</span>
-              <span class="text-xs text-sky-300 font-semibold">Mg. M. Tarazona</span>
+              <span class="font-display font-bold text-base leading-none block tracking-[0.08em]">MITAGI</span>
+              <span class="text-xs text-rose-300 font-semibold">Mg. M. Tarazona</span>
             </div>
           </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="openMitagiVignettes(this)" title="Viñetas (⌘K)"
-            class="px-3.5 py-2 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold inline-flex items-center gap-2">
+            class="px-3.5 py-2 rounded-full bg-[#e11d48] hover:bg-[#be123c] text-white text-xs font-bold inline-flex items-center gap-2">
             <i class="fa-solid fa-table-cells-large"></i><span>Viñetas</span>
             <span class="hidden sm:inline font-mono-tech text-xs px-1.5 py-0.5 rounded bg-white/15">⌘K</span>
           </button>
@@ -1882,5 +1935,6 @@
     </form>
   </div>
 
+  <script src="./tesseract-brand.js?v=20261226a"></script>
 </body>
 </html>

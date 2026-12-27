@@ -4,25 +4,25 @@
    ============================================================================ */
 
 :root {
-  --ds-bg: #f6f7f9;
+  --ds-bg: #faf8f8;
   --ds-surface: #ffffff;
-  --ds-surface-subtle: #f1f3f6;
+  --ds-surface-subtle: #f5f0f1;
   --ds-border: rgba(15, 23, 42, 0.09);
   --ds-border-strong: rgba(15, 23, 42, 0.16);
   --ds-ink: #0f172a;
   --ds-ink-muted: #475569;
   --ds-ink-subtle: #64748b;
-  --ds-hero-bg: #08101f;
-  --ds-accent: var(--uni-primary, #1d4ed8);
+  --ds-hero-bg: #0b0a10;
+  --ds-accent: var(--uni-primary, #e11d48);
   --ds-radius-sm: 10px;
   --ds-radius-md: 14px;
   --ds-radius-lg: 18px;
 }
 
 body.theme-dark {
-  --ds-bg: #0a0e17;
-  --ds-surface: #111827;
-  --ds-surface-subtle: #172033;
+  --ds-bg: #0b0a10;
+  --ds-surface: #141018;
+  --ds-surface-subtle: #1c1522;
   --ds-border: rgba(255, 255, 255, 0.08);
   --ds-border-strong: rgba(255, 255, 255, 0.14);
   --ds-ink: #f1f5f9;
@@ -60,16 +60,36 @@ h1, h2, h3 {
 #viewLanding .mitagi-hero-bg {
   background-color: var(--ds-hero-bg);
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-    radial-gradient(ellipse 70% 55% at 80% 15%, rgba(29, 78, 216, 0.22), transparent 65%);
-  background-size: 40px 40px, 40px 40px, 100% 100%;
+    linear-gradient(to right, rgba(251, 113, 133, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 113, 133, 0.055) 1px, transparent 1px),
+    radial-gradient(ellipse 68% 58% at 78% 24%, rgba(225, 29, 72, 0.22), transparent 66%),
+    radial-gradient(ellipse 46% 42% at 18% 82%, rgba(136, 19, 55, 0.14), transparent 65%);
+  background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%;
 }
 
 #viewLanding header {
-  background: rgba(8, 16, 31, 0.88);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(11, 10, 16, 0.90);
+  border-bottom: 1px solid rgba(251, 113, 133, 0.16);
   box-shadow: none;
+}
+
+.mitagi-brand-badge {
+  background: #140d15;
+  border: 1px solid rgba(251, 113, 133, 0.34);
+  box-shadow: 0 0 18px -6px rgba(225, 29, 72, 0.55);
+}
+
+.mitagi-tesseract-canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.mitagi-tesseract-canvas:active {
+  cursor: grabbing;
+}
+
+#heroHybridCubeOverlay {
+  pointer-events: none;
+  transition: opacity 0.32s ease, transform 0.32s ease;
 }
 
 #viewLanding .mitagi-card {
@@ -104,8 +124,8 @@ h1, h2, h3 {
 #viewAuth > div:first-child {
   background-color: var(--ds-hero-bg);
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, rgba(251, 113, 133, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 113, 133, 0.05) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 #viewAuth > div:last-child {
