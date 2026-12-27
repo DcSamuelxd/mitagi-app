@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="bgAura" cx="50%" cy="48%" r="52%">
+      <stop offset="0%" stop-color="#e11d48" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#881337" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0b0a10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="topF" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="55%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+    <linearGradient id="leftF" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="55%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
+    <linearGradient id="rightF" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9f1239"/>
+      <stop offset="55%" stop-color="#881337"/>
+      <stop offset="100%" stop-color="#4c0519"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fondo Obsidiana Cálida -->
+  <rect width="512" height="512" rx="112" fill="#0b0a10"/>
+  <rect width="512" height="512" rx="112" fill="url(#bgAura)"/>
+
+  <!-- Cubo Isométrico Dividido MITAGI (escala centrada con margen de seguridad) -->
+  <g transform="translate(256 258) scale(1.62) translate(-150 -145)">
+    <!-- Módulo Izquierdo -->
+    <polygon points="44,102 44,200 128,248 128,150 106,137 106,210 66,187 66,115" fill="url(#leftF)"/>
+    <polygon points="44,102 66,89 150,137 128,150" fill="url(#topF)"/>
+    <polygon points="128,150 150,137 150,235 128,248" fill="url(#rightF)"/>
+    <polygon points="66,187 86,175 128,199 106,210" fill="url(#topF)"/>
+
+    <!-- Módulo Derecho -->
+    <polygon points="256,102 256,200 172,248 172,150 194,137 194,210 234,187 234,115" fill="url(#rightF)"/>
+    <polygon points="256,102 234,89 150,137 172,150" fill="url(#topF)"/>
+    <polygon points="172,150 150,137 150,235 172,248" fill="url(#leftF)"/>
+    <polygon points="234,187 214,175 172,199 194,210" fill="url(#topF)"/>
+
+    <!-- Corona Superior en V / Diamante -->
+    <polygon points="150,134 62,83 114,53 114,79 88,94 150,130 212,94 186,79 186,53 238,83" fill="url(#topF)"/>
+    <polygon points="62,83 62,106 150,157 150,134" fill="url(#leftF)"/>
+    <polygon points="238,83 238,106 150,157 150,134" fill="url(#rightF)"/>
+    <polygon points="114,53 134,42 134,64 114,76" fill="url(#topF)"/>
+    <polygon points="186,53 166,42 166,64 186,76" fill="url(#topF)"/>
+
+    <!-- Núcleo Teseracto Rubí luminoso en la cruz negativa -->
+    <polygon points="150,152 170,164 170,188 150,200 130,188 130,164" fill="#fb7185" fill-opacity="0.22" stroke="#fda4af" stroke-width="2.4" stroke-linejoin="round"/>
+    <polygon points="150,163 160,169 160,181 150,187 140,181 140,169" fill="#ffe4e6"/>
+
+    <!-- Filos especulares sutiles -->
+    <g stroke="#fff1f2" stroke-opacity="0.45" stroke-width="1.6" stroke-linejoin="round">
+      <polyline points="62,83 150,134 238,83"/>
+      <polyline points="44,102 128,150 128,248"/>
+      <polyline points="256,102 172,150 172,248"/>
+    </g>
+  </g>
+</svg>
